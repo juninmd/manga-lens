@@ -47,7 +47,7 @@ e um visualizador no estilo Picasa. Nada sai da sua máquina além do texto reco
 
 | | |
 |---|---|
-| 🔍 **Catálogo multi-provider** | 89 fontes online de mangás e HQs em quatro idiomas, ~37 mil livros em domínio público (Project Gutenberg), mais a sua pasta — busca em paralelo, resultados intercalados |
+| 🔍 **Catálogo multi-provider** | 82 fontes online de mangás e HQs em quatro idiomas, ~37 mil livros em domínio público (Project Gutenberg), mais a sua pasta — busca em paralelo, resultados intercalados |
 | 📂 **Três abas** | Mangá, HQ e Livro, cada obra classificada pelo formato e pelo `ComicInfo.xml` |
 | 👁️ **OCR na máquina** | detector neural de balões + Tesseract WASM; só o texto reconhecido vai para o LLM |
 | 🎨 **Tradução letreirada** | composta *no lugar* do texto original, na cor do balão e na cor da tinta — não é caixa branca por cima |
