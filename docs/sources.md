@@ -1,6 +1,6 @@
 # Fontes de HQs, mangás e livros
 
-Foram adicionadas **82 fontes**: 81 de mangás e uma de HQs (HQ Now, em português). Com a fonte de livros (Project Gutenberg), o catálogo padrão tem **79 fontes online** — 75 de mangá, 3 de HQ e 1 de livros — e a biblioteca local. As fontes novas e MangaRead cobrem português, inglês, espanhol e francês. Em 20/11/2026 foram removidas 11 fontes cujo site estava fora do ar (DNS, HTTP 403, 500, 526 ou tempo esgotado): MangaLivre, RichtoScan, Harmony-Scan, Ver Manhwas, Fleur Blanche, Anisa Scans, MangaYY, Tsundoku Traduções, CulturedWorks, Galaxy Manga e Raven Scans.
+Foram adicionadas **82 fontes**: 81 de mangás e uma de HQs (HQ Now, em português). Com a fonte de livros (Project Gutenberg), o catálogo padrão tem **72 fontes online** — 68 de mangá, 3 de HQ e 1 de livros — e a biblioteca local. As fontes novas e MangaRead cobrem português, inglês, espanhol e francês. Em 20/11/2026 foram removidas 11 fontes cujo site estava fora do ar (DNS, HTTP 403, 500, 526 ou tempo esgotado): MangaLivre, RichtoScan, Harmony-Scan, Ver Manhwas, Fleur Blanche, Anisa Scans, MangaYY, Tsundoku Traduções, CulturedWorks, Galaxy Manga e Raven Scans. Em 29/11/2026 saíram 7 fontes cujo foco é conteúdo adulto, yaoi ou yuri: Manga District, Toonily, Decadence Scans, Café com Yaoi, Amuy, Yuri-Online e Yuri on Air.
 
 ## Livros: Project Gutenberg
 
@@ -43,9 +43,7 @@ Os testes locais passaram: `bun run check` (280 testes) e `bun run build:client`
 | [MangaRead](https://www.mangaread.org) | mangaread | en | Mangá | Madara | Leitura validada |
 
 | [Manhua Plus](https://manhuaplus.com) | manhuaplus | en | Mangá | Madara | Leitura validada |
-| [Manga District](https://mangadistrict.com) | mangadistrict | en | Mangá | Madara | Leitura validada |
 | [Zinmanga](https://mangazin.org) | zinmanga | en | Mangá | Madara | Leitura validada |
-| [Toonily](https://toonily.com) | toonily | en | Mangá | Madara | Leitura validada |
 | [ApollComics](https://apollcomics.es) | apollcomics | es | Mangá | Madara | Leitura validada |
 | [Inventario Oculto](https://inventariooculto.com) | inventariooculto | es | Mangá | Madara | Leitura validada |
 | [Hades no Fansub](https://lectorhades.latamtoon.com) | hadesnofansub | es | Mangá | Madara | Leitura validada |
@@ -57,13 +55,10 @@ Os testes locais passaram: `bun run check` (280 testes) e `bun run build:client`
 | [Mundo Manhwa](https://mundomanhwa.com) | mundomanhwa | es | Mangá | Madara | Leitura validada |
 | [Ragnarok Scanlation](https://ragnarokscanlation.org) | ragnarokscanlation | es | Mangá | Madara | Leitura validada |
 
-| [Yuri-Online](https://yuri-online.com) | yurionline | es | Mangá | Madara | Leitura validada |
 
 
 | [Euphoria Scan](https://euphoriascan.com) | euphoriascan | pt-br | Mangá | Madara | Leitura validada |
-| [Café com Yaoi](https://cafecomyaoi.com.br) | cafecomyaoi | pt-br | Mangá | Madara | Leitura validada |
 
-| [Amuy](https://www.apenasmaisumyaoi.com) | amuy | pt-br | Mangá | Madara | Leitura validada |
 | [Hunters Scans](https://readhunters.xyz) | huntersscans | pt-br | Mangá | Madara | Leitura validada |
 | [Kami Sama Explorer](https://leitor.kamisama.com.br) | kamisamaexplorer | pt-br | Mangá | Madara | Leitura validada |
 | [Inkapk](https://inkapk.net) | inkapk | pt-br | Mangá | Madara | Leitura validada |
@@ -73,10 +68,8 @@ Os testes locais passaram: `bun run check` (280 testes) e `bun run build:client`
 | [Nebulosa Scan](https://nebulosascan.com) | nebulosascan | pt-br | Mangá | Madara | Leitura validada |
 | [Hanami Heaven](https://hanamiheaven.org) | noindexscan | pt-br | Mangá | Madara | Leitura validada |
 | [Nocturne Summer](https://nocfsb.com) | nocturnesummer | pt-br | Mangá | Madara | Leitura validada |
-| [Yuri on Air](https://yurionair.top) | yuriverso | pt-br | Mangá | Madara | Leitura validada |
 | [MR Tenzus](https://mrtenzus.com) | mrtenzus | pt-br | Mangá | Madara | Leitura validada |
 
-| [Decadence Scans](https://reader.decadencescans.com) | decadencescans | en | Mangá | Madara | Leitura validada |
 | [Bun Manga](https://bunmanga.com) | bunmanga | en | Mangá | Madara | Leitura validada |
 | [Cocomic](https://cocomic.co) | cocomic | en | Mangá | Madara | Leitura validada |
 | [GakaMangas](https://gakamangas.com) | gakamangas | en | Mangá | Madara | Leitura validada |
@@ -142,7 +135,6 @@ Sites estacionados, com leitor protegido por login/senha, TLS inválido, página
 | borutoexplorer | Error: Boruto Explorer: capitulo sem paginas |
 | hotcabaretscan | Error: Hot Cabaret Scan: capitulo sem paginas |
 | mangahubfr | Error: MangaHub.fr: capitulo sem paginas |
-| portalyaoi | Error: Portal Yaoi: capitulo sem paginas |
 | galaxydegenscans | Error: sem capitulos |
 | jinmangas | Error: busca vazia |
 | kunmangaonline | Error: imagem invalida |
@@ -170,7 +162,7 @@ Com o servidor aberto (bun run start), execute:
 bun run smoke:sources
 # Apenas fontes escolhidas, com servidor em outra porta:
 $env:SOURCE_SMOKE_BASE = 'http://127.0.0.1:7798'
-$env:SOURCE_SMOKE_IDS = 'hqnow,mangakatana,amuy'
+$env:SOURCE_SMOKE_IDS = 'hqnow,mangakatana,mangaread'
 bun run smoke:sources
 ```
 

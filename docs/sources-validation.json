@@ -16,29 +16,11 @@
       "checkedAt": "2026-09-30T20:43:07.301Z"
     },
     {
-      "provider": "mangadistrict",
-      "ok": true,
-      "series": "my-doll-diary-uncensored",
-      "chapters": 21,
-      "pages": 3,
-      "images": 4,
-      "checkedAt": "2026-09-30T20:43:07.301Z"
-    },
-    {
       "provider": "zinmanga",
       "ok": true,
       "series": "contract-marriage-rewritten",
       "chapters": 1,
       "pages": 14,
-      "images": 4,
-      "checkedAt": "2026-09-30T20:43:07.301Z"
-    },
-    {
-      "provider": "toonily",
-      "ok": true,
-      "series": "a-dream-escape-82a3f797",
-      "chapters": 78,
-      "pages": 16,
       "images": 4,
       "checkedAt": "2026-09-30T20:43:07.301Z"
     },
@@ -133,38 +115,11 @@
       "checkedAt": "2026-09-30T20:43:07.301Z"
     },
     {
-      "provider": "yurionline",
-      "ok": true,
-      "series": "damdam",
-      "chapters": 1,
-      "pages": 51,
-      "images": 4,
-      "checkedAt": "2026-09-30T20:43:07.301Z"
-    },
-    {
       "provider": "euphoriascan",
       "ok": true,
       "series": "lights-camera-action",
       "chapters": 17,
       "pages": 6,
-      "images": 4,
-      "checkedAt": "2026-09-30T20:43:07.301Z"
-    },
-    {
-      "provider": "cafecomyaoi",
-      "ok": true,
-      "series": "meninos-tambem-podem-ficar-fofos-vestidos-de-maid",
-      "chapters": 4,
-      "pages": 9,
-      "images": 4,
-      "checkedAt": "2026-09-30T20:43:07.301Z"
-    },
-    {
-      "provider": "amuy",
-      "ok": true,
-      "series": "3970",
-      "chapters": 32,
-      "pages": 13,
       "images": 4,
       "checkedAt": "2026-09-30T20:43:07.301Z"
     },
@@ -250,30 +205,12 @@
       "checkedAt": "2026-09-30T20:43:07.301Z"
     },
     {
-      "provider": "yuriverso",
-      "ok": true,
-      "series": "a-noite-e-o-mar",
-      "chapters": 19,
-      "pages": 32,
-      "images": 4,
-      "checkedAt": "2026-09-30T20:43:07.301Z"
-    },
-    {
       "provider": "mrtenzus",
       "ok": true,
       "series": "me-ame-mais",
       "chapters": 2,
       "pages": 9,
       "images": 4,
-      "checkedAt": "2026-09-30T20:43:07.301Z"
-    },
-    {
-      "provider": "decadencescans",
-      "ok": true,
-      "series": "christmas",
-      "chapters": 1,
-      "pages": 1,
-      "images": 2,
       "checkedAt": "2026-09-30T20:43:07.301Z"
     },
     {
@@ -652,9 +589,7 @@
       "mangakatana": 16,
       "mangaread": 5,
       "manhuaplus": 0,
-      "mangadistrict": 0,
       "zinmanga": 0,
-      "toonily": 0,
       "apollcomics": 0,
       "inventariooculto": 1,
       "hadesnofansub": 0,
@@ -666,13 +601,10 @@
       "mundomanhwa": 0,
       "ragnarokscanlation": 0,
       "richtoscan": 20,
-      "yurionline": 0,
       "bananascan": 0,
       "vermanhwas": 12,
       "euphoriascan": 0,
-      "cafecomyaoi": 0,
       "fleurblanche": 0,
-      "amuy": 0,
       "huntersscans": 0,
       "kamisamaexplorer": 1,
       "inkapk": 0,
@@ -682,10 +614,8 @@
       "nebulosascan": 0,
       "noindexscan": 0,
       "nocturnesummer": 1,
-      "yuriverso": 0,
       "mrtenzus": 0,
       "anisascans": 0,
-      "decadencescans": 0,
       "bunmanga": 0,
       "cocomic": 1,
       "gakamangas": 1,
