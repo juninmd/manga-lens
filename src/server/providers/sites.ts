@@ -23,18 +23,6 @@ export const builtinMadaraSites: MadaraSite[] = [
     ]
   },
   {
-    "id": "mangadistrict",
-    "name": "Manga District",
-    "base": "https://mangadistrict.com",
-    "lang": "en",
-    "contentType": "manga",
-    "seriesPath": "series",
-    "userAgent": "MangaLens/0.1.0",
-    "imageHosts": [
-      "cdn.mangadistrict.com"
-    ]
-  },
-  {
     "id": "zinmanga",
     "name": "Zinmanga",
     "base": "https://mangazin.org",
@@ -45,19 +33,6 @@ export const builtinMadaraSites: MadaraSite[] = [
     "imageHosts": [
       "manhuatop.org",
       "img-1.mangazin.org"
-    ]
-  },
-  {
-    "id": "toonily",
-    "name": "Toonily",
-    "base": "https://toonily.com",
-    "lang": "en",
-    "contentType": "manga",
-    "seriesPath": "serie",
-    "userAgent": "MangaLens/0.1.0",
-    "imageHosts": [
-      "data.tnlycdn.com",
-      "static.tnlycdn.com"
     ]
   },
   {
@@ -167,39 +142,9 @@ export const builtinMadaraSites: MadaraSite[] = [
     "imageHosts": []
   },
   {
-    "id": "yurionline",
-    "name": "Yuri-Online",
-    "base": "https://yuri-online.com",
-    "lang": "es",
-    "contentType": "manga",
-    "seriesPath": "manga",
-    "userAgent": "MangaLens/0.1.0",
-    "imageHosts": []
-  },
-  {
     "id": "euphoriascan",
     "name": "Euphoria Scan",
     "base": "https://euphoriascan.com",
-    "lang": "pt-br",
-    "contentType": "manga",
-    "seriesPath": "manga",
-    "userAgent": "MangaLens/0.1.0",
-    "imageHosts": []
-  },
-  {
-    "id": "cafecomyaoi",
-    "name": "Café com Yaoi",
-    "base": "https://cafecomyaoi.com.br",
-    "lang": "pt-br",
-    "contentType": "manga",
-    "seriesPath": "manga",
-    "userAgent": "MangaLens/0.1.0",
-    "imageHosts": []
-  },
-  {
-    "id": "amuy",
-    "name": "Amuy",
-    "base": "https://www.apenasmaisumyaoi.com",
     "lang": "pt-br",
     "contentType": "manga",
     "seriesPath": "manga",
@@ -299,30 +244,10 @@ export const builtinMadaraSites: MadaraSite[] = [
     "imageHosts": []
   },
   {
-    "id": "yuriverso",
-    "name": "Yuri on Air",
-    "base": "https://yurionair.top",
-    "lang": "pt-br",
-    "contentType": "manga",
-    "seriesPath": "manga",
-    "userAgent": "MangaLens/0.1.0",
-    "imageHosts": []
-  },
-  {
     "id": "mrtenzus",
     "name": "MR Tenzus",
     "base": "https://mrtenzus.com",
     "lang": "pt-br",
-    "contentType": "manga",
-    "seriesPath": "manga",
-    "userAgent": "MangaLens/0.1.0",
-    "imageHosts": []
-  },
-  {
-    "id": "decadencescans",
-    "name": "Decadence Scans",
-    "base": "https://reader.decadencescans.com",
-    "lang": "en",
     "contentType": "manga",
     "seriesPath": "manga",
     "userAgent": "MangaLens/0.1.0",
