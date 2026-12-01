@@ -65,3 +65,58 @@ describe('baixar capitulo como CBZ', () => {
     expect(res.headers.get('content-disposition')).toContain('Obra%20-%20Cap%202.cbz');
   });
 });
+
+describe('POST /api/download/translated', () => {
+  const postForm = (form: FormData, origin?: string) =>
+    server.fetch(
+      new Request('http://127.0.0.1/api/download/translated', {
+        method: 'POST',
+        body: form,
+        headers: origin ? { Origin: origin } : {},
+      }),
+    );
+  const JPEG = [0xff, 0xd8, 0xff, 0xe0, 1, 1];
+  const PNG = [0x89, 0x50, 0x4e, 0x47, 2, 2];
+  const page = (bytes: number[]) => new File([new Uint8Array(bytes)], 'p', { type: 'image/jpeg' });
+
+  test('empacota as paginas em ordem e grava ao lado do original na biblioteca', async () => {
+    config.localRoots = [lib];
+    const form = new FormData();
+    form.append('series', 'Obra X');
+    form.append('label', 'Cap. 3');
+    form.append('page', page(JPEG));
+    form.append('page', page(PNG));
+    const res = await postForm(form);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { saved: string; pages: number };
+    expect(body.pages).toBe(2);
+    expect(body.saved).toBe(join(lib, 'Obra X', 'Cap. 3 (traduzido).cbz'));
+    expect((await readZipIndex(body.saved)).map((e) => e.name)).toEqual(['001.jpg', '002.png']);
+  });
+
+  test('sem biblioteca volta como anexo', async () => {
+    config.localRoots = [];
+    const form = new FormData();
+    form.append('series', 'Obra X');
+    form.append('label', 'Cap. 3');
+    form.append('page', page(JPEG));
+    const res = await postForm(form);
+    expect(res.headers.get('content-type')).toBe('application/vnd.comicbook+zip');
+    expect(res.headers.get('content-disposition')).toContain(encodeURIComponent('Obra X - Cap. 3 (traduzido).cbz'));
+  });
+
+  test('recusa pagina que nao e imagem e corpo sem paginas', async () => {
+    const bad = new FormData();
+    bad.append('page', page([0x3c, 0x68, 0x74, 0x6d, 0x6c]));
+    expect((await postForm(bad)).status).toBe(415);
+    const empty = new FormData();
+    empty.append('series', 'x');
+    expect((await postForm(empty)).status).toBe(400);
+  });
+
+  test('POST de outro site e recusado (CSRF)', async () => {
+    const form = new FormData();
+    form.append('page', page(JPEG));
+    expect((await postForm(form, 'https://evil.example')).status).toBe(403);
+  });
+});

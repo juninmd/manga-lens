@@ -373,6 +373,25 @@ export async function ttsSpeak(body: { engine: TtsEngineId; text: string; voice?
 }
 
 /**
+ * Envia as paginas ja' traduzidas (compostas no leitor) para virar CBZ. Mesmo
+ * retorno de `downloadChapter`: caminho na biblioteca ou arquivo para salvar.
+ */
+export async function uploadTranslatedChapter(form: FormData): Promise<{ saved: string; pages: number } | { file: Blob; name: string }> {
+  let res: Response;
+  try {
+    res = await fetch(api('/api/download/translated'), { method: 'POST', body: form });
+  } catch (err) {
+    if (isNetworkError(err)) throw new ApiError('servidor indisponivel', 0);
+    throw err;
+  }
+  if (!res.ok) throw new ApiError(errorMessage(res.status, await res.text().catch(() => '')), res.status);
+  if ((res.headers.get('content-type') ?? '').includes('json')) return (await res.json()) as { saved: string; pages: number };
+  const disposition = res.headers.get('content-disposition') ?? '';
+  const name = decodeURIComponent(/filename\*=UTF-8''([^;]+)/.exec(disposition)?.[1] ?? 'capitulo (traduzido).cbz');
+  return { file: await res.blob(), name };
+}
+
+/**
  * Baixa o capitulo como CBZ. Com biblioteca local o servidor grava no disco e
  * devolve o caminho; sem ela, devolve o arquivo para salvar pelo navegador.
  */
