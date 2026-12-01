@@ -22,6 +22,8 @@ export const config = {
   port: num('PORT', 7788),
   cacheDir: env('CACHE_DIR', '.cache'),
   cacheTtlMs: num('CACHE_TTL_MS', 30 * 60 * 1000),
+  /** teto do cache de imagens em disco, em MB; `0` desliga */
+  imageCacheMb: env('IMAGE_CACHE_MB') === '0' ? 0 : num('IMAGE_CACHE_MB', 512),
   /** prazo total da busca agregada: provider que nao responder vira aviso */
   searchTimeoutMs: num('SEARCH_TIMEOUT_MS', 10_000),
   ai: {
