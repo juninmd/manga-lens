@@ -5,10 +5,10 @@ import { Reader } from './reader.ts';
 import { BookReader } from './book.ts';
 import { mountChrome } from './chrome.ts';
 import { el, qs, toast } from './ui.ts';
-import { getProgress, nextUnreadChapter } from './state.ts';
+import { getProgress, nextUnreadChapter, store } from './state.ts';
 import { syncNow } from './sync.ts';
 import { restoreFromMirror } from './state-mirror.ts';
-import { CHECK_EVERY_MS, checkFavorites, updatesMessage } from './updates.ts';
+import { CHECK_EVERY_MS, checkFavorites, notifyNewChapters, updatesMessage } from './updates.ts';
 import { isDesktop, resolveApiBase, waitForApi } from './base.ts';
 
 // o localStorage cheio ou bloqueado fazia o progresso sumir calado no proximo boot
@@ -155,16 +155,23 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') runSync();
 });
 
-// capitulo novo nos favoritos: confere no boot e a cada 6 h com o app aberto
+// capitulo novo nos favoritos: confere no boot, a cada 6 h com o app aberto e
+// ao voltar para a janela (o app esquecido minimizado perdia o intervalo).
+// `checkFavorites` so' consulta a obra vencida, entao a volta a' janela e' barata.
 const runUpdateCheck = (): void => {
   void checkFavorites().then((found) => {
     if (!found.length) return;
     toast(updatesMessage(found));
+    // aviso do sistema so' faz sentido com a janela fora de vista
+    if (store.settings.notifyNewChapters && document.visibilityState === 'hidden') notifyNewChapters(found, goToSeries);
     window.dispatchEvent(new CustomEvent('ml:favorites-updated'));
   });
 };
 window.setTimeout(runUpdateCheck, 5_000);
 window.setInterval(runUpdateCheck, CHECK_EVERY_MS);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') runUpdateCheck();
+});
 
 /**
  * Progresso salvo na ultima pagina significa "terminei": reabrir o capitulo

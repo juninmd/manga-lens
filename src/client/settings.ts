@@ -6,6 +6,7 @@ import { persist, resetSettings, store, type Settings } from './state.ts';
 import { applyTheme, getThemeMode, type ThemeMode } from './theme.ts';
 import { getSyncConfig, setSyncConfig, syncNow } from './sync.ts';
 import { el, plural, toast } from './ui.ts';
+import { notificationsSupported } from './updates.ts';
 import {
   REPO_URL,
   checkUpdate,
@@ -154,6 +155,38 @@ function flag<K extends Key>(key: K, label: string, then?: () => void, disabled 
   }, disabled);
 }
 
+/**
+ * Aviso do sistema para capitulo novo. Ligar pede a permissao na hora (o
+ * navegador so' aceita o pedido vindo de um clique); negada, o switch volta.
+ */
+function notifyRow(): HTMLElement {
+  const supported = notificationsSupported();
+  // ligado e permitido nesta sessao: alguns webviews seguem dizendo 'denied' depois do sim
+  const denied = supported && Notification.permission === 'denied' && !store.settings.notifyNewChapters;
+  const hint = !supported
+    ? 'Este navegador/app não oferece avisos do sistema.'
+    : denied
+      ? 'Os avisos estão bloqueados para este app nas permissões do sistema/navegador.'
+      : 'Mostra um aviso do sistema quando um favorito ganha capítulo, com o app em segundo plano.';
+  return row(
+    'Avisar capítulos novos',
+    hint,
+    toggle('Avisar capítulos novos', store.settings.notifyNewChapters && supported, (next) => {
+      if (!next) {
+        store.settings.notifyNewChapters = false;
+        changed();
+        return;
+      }
+      void Notification.requestPermission().then((perm) => {
+        store.settings.notifyNewChapters = perm === 'granted';
+        changed();
+        if (perm !== 'granted') toast('permissão de aviso negada pelo sistema', 'error');
+        rerender();
+      });
+    }, !supported || denied),
+  );
+}
+
 const button = (label: string, onclick: () => void, kind: 'primary' | 'ghost' | '' = ''): HTMLButtonElement =>
   el('button', { class: `ml-btn ${kind ? `ml-btn-${kind}` : ''}`, type: 'button', onclick }, label);
 
@@ -184,6 +217,7 @@ const sections: Section[] = [
         }),
       ),
       row('Traduzir ao abrir o capítulo', 'Começa a traduzir sozinho, sem apertar Traduzir.', flag('autoTranslate', 'Traduzir ao abrir')),
+      notifyRow(),
       row('Detector neural de balões', 'Acha balões e texto solto com um modelo local (11 MB, baixado uma vez). Desligado, volta à detecção por manchas brancas.', flag('neuralDetect', 'Detector neural')),
     ],
   },

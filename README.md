@@ -232,6 +232,12 @@ sinopse, gêneros, idioma e o campo `Manga`, que define a aba e o sentido de lei
 O que ele **omite** não decide nada — ler a ausência de `Manga` como "é HQ" mandava
 todo CBZ para a aba errada.
 
+Capítulo de fonte online pode ser baixado como CBZ: um por vez pelo botão do leitor,
+ou vários pelo **baixar capítulos** do painel da obra (intervalo "do capítulo X ao Y",
+com opção de só os não lidos). A fila roda um capítulo por vez, mostra o progresso no
+canto e segue se um falhar. Com `LOCAL_LIBRARY` o arquivo vai para
+`<biblioteca>/<obra>/` e abre offline; sem ela, o navegador salva cada capítulo.
+
 ---
 
 ## 🔤 OCR e tradução
@@ -443,6 +449,11 @@ No EPUB a ordem de leitura vem do *spine* do OPF, e item marcado `linear="no"`
   linha tem `○/✓` para alternar à mão e `⤓` para marcar aquele e **todos os
   anteriores** (útil ao pegar uma série no meio). O painel mostra `X de Y lidos`
   e o card do catálogo traz o contador.
+- **Capítulos novos** — os favoritos são conferidos na abertura, a cada 6 h e ao
+  voltar para a janela (cada obra no máximo a cada 6 h). Capítulo novo vira o selo
+  `+N` no card e um aviso na tela; com **Avisar capítulos novos** ligado em
+  Configurações › Geral, também um aviso do sistema quando o app está em segundo
+  plano — o clique abre a obra.
 
 Tudo fica na máquina: no `localStorage` do app e numa cópia em disco do servidor
 (`<CACHE_DIR>/state.json`, gravada a cada mudança). Se o `localStorage` encher ou for
