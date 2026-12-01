@@ -46,7 +46,7 @@ import { FITS, MODES, iconLabel, imageReady, loadPageImage, plural, type RunCtx,
 import { buildChatInput, closeChat, openChat, pushMessage } from './reader-chat.ts';
 import { checkBalloonHover, editScope, findBlockAt, hideTooltip, scheduleHideTooltip, showTooltip } from './reader-tooltip.ts';
 import { Lens } from './lens.ts';
-import { contextSection, engineSelect, fontSelect, ocrLangSelect, providerSelect, styleSection, targetSelect } from './reader-settings.ts';
+import { buildPopover } from './reader-settings.ts';
 
 export class Reader {
   private host = el('section', { class: 'ml-reader', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Leitor', tabindex: '-1' });
@@ -104,7 +104,8 @@ export class Reader {
   tooltipSig = '';
   /** @internal usado pelos modulos reader-* */
   highlightBox = el('div', { class: 'ml-balloon-highlight', hidden: true });
-  private popoverEl = el('div', { class: 'ml-popover', hidden: true });
+  /** @internal usado pelos modulos reader-* */
+  popoverEl = el('div', { class: 'ml-popover', hidden: true });
   private popoverBackdrop = el('div', { class: 'ml-popover-backdrop', hidden: true });
   private popoverOpen = false;
   /** tela estreita ou baixa (celular deitado): a barra vira "voltar / titulo / traduzir / mais" e o resto vai para o popover */
@@ -717,135 +718,15 @@ export class Reader {
 
   /** @internal usado pelos modulos reader-* */
   buildPopover(): void {
-    const s = store.settings;
-    this.popoverEl.innerHTML = '';
-
-    const head = el(
-      'div',
-      { class: 'ml-popover-head' },
-      el('span', { class: 'ml-popover-title' }, 'Configuracoes de traducao'),
-      el('button', {
-        class: 'ml-btn ml-btn-ghost ml-btn-sm',
-        onclick: (e: MouseEvent) => {
-          e.stopPropagation();
-          this.togglePopover(false);
-        },
-        title: 'Fechar opcoes',
-      }, '✕'),
-    );
-
-    const isAi = s.translateMode === 'ai';
-    const isVision = s.translateMode === 'vision';
-    const visionModel = this.aiProviders.find((p) => p.id === s.aiProvider)?.visionModel;
-    const pickMode = (next: TranslateMode): ((e: MouseEvent) => void) => (e) => {
-      e.stopPropagation();
-      s.translateMode = next;
-      persist();
-      this.invalidateTranslations();
-      this.refreshBars();
-      this.buildPopover();
-    };
-    const modeBtn = (label: string, on: boolean, next: TranslateMode, title: string, disabled = false): HTMLElement =>
-      el('button', {
-        class: `ml-segmented-btn ${on ? 'is-active' : ''}`,
-        onclick: pickMode(next),
-        title,
-        disabled,
-        'aria-pressed': String(on),
-      }, label);
-    const modeSection = el(
-      'div',
-      { class: 'ml-popover-section' },
-      el('span', { class: 'ml-popover-label' }, 'Modo de traducao'),
-      el(
+    buildPopover(this, {
+      reading: this.compact ? this.readingSection() : null,
+      foot: el(
         'div',
-        { class: 'ml-segmented' },
-        modeBtn('✨ IA (contexto)', isAi, 'ai', 'O LLM traduz o texto que o OCR leu, com glossario e contexto da obra'),
-        modeBtn(
-          '👁️ IA com visao',
-          isVision,
-          'vision',
-          visionModel
-            ? `O modelo de visao (${visionModel}) le os baloes direto da imagem: resolve japones vertical e letra estilizada, que o OCR erra. Gasta mais tokens por pagina`
-            : 'Defina um modelo de visao no provedor de IA para usar este modo',
-          !visionModel,
-        ),
-        modeBtn('🌐 Tradutor Web', !isAi && !isVision, 'ocr', 'Google/MyMemory sobre o texto do OCR, sem IA e sem chave'),
+        { class: 'ml-popover-foot' },
+        el('button', { class: 'ml-btn ml-btn-sm ml-btn-ghost', onclick: () => this.toggleHelp(true), title: 'Lista de atalhos (tecla ?)' }, '⌨ atalhos'),
+        el('button', { class: 'ml-btn ml-btn-sm ml-btn-ghost', onclick: () => this.restoreDefaults() }, 'restaurar padroes'),
       ),
-      this.toggle(
-        s.autoTranslate ? '⚡ Traduzir ao abrir (ligado)' : '⚡ Traduzir ao abrir',
-        s.autoTranslate,
-        () => {
-          s.autoTranslate = !s.autoTranslate;
-          persist();
-          this.buildPopover();
-        },
-        'Comeca a traduzir o capitulo inteiro assim que ele abre, sem apertar Traduzir',
-      ),
-    );
-
-    const providerSection = el(
-      'div',
-      { class: 'ml-popover-section' },
-      el('span', { class: 'ml-popover-label' }, isAi || isVision ? 'Provedor de IA' : 'Motor de traducao'),
-      isAi || isVision ? providerSelect(this) : engineSelect(this),
-    );
-
-    const targetSection = el(
-      'div',
-      { class: 'ml-popover-section' },
-      el('span', { class: 'ml-popover-label' }, 'Traduzir para'),
-      targetSelect(this),
-    );
-
-    const fontSection = el(
-      'div',
-      { class: 'ml-popover-section' },
-      el('span', { class: 'ml-popover-label' }, 'Letra dos baloes'),
-      fontSelect(this),
-    );
-
-    const ocrLangSection = el(
-      'div',
-      { class: 'ml-popover-section' },
-      el('span', { class: 'ml-popover-label' }, 'Idioma do OCR'),
-      ocrLangSelect(this),
-      this.toggle(
-        s.neuralDetect ? '🎯 Detector neural (ligado)' : '🎯 Detector neural',
-        s.neuralDetect,
-        () => {
-          s.neuralDetect = !s.neuralDetect;
-          persist();
-          // os baloes achados mudam: o OCR em cache envelhece
-          this.ocrAbort?.abort();
-          this.ocrCache.clear();
-          this.translatedAs.clear();
-          this.paintOverlays();
-          this.buildPopover();
-          this.ocrStatus.textContent = 'detector alterado — pressione O ou R';
-        },
-        'Acha baloes e texto solto com um modelo local (11 MB, baixado uma vez). Desligue para voltar a deteccao antiga por manchas brancas',
-      ),
-    );
-
-    const foot = el(
-      'div',
-      { class: 'ml-popover-foot' },
-      el('button', { class: 'ml-btn ml-btn-sm ml-btn-ghost', onclick: () => this.toggleHelp(true), title: 'Lista de atalhos (tecla ?)' }, '⌨ atalhos'),
-      el('button', { class: 'ml-btn ml-btn-sm ml-btn-ghost', onclick: () => this.restoreDefaults() }, 'restaurar padroes'),
-    );
-
-    this.popoverEl.append(head);
-    if (this.compact) this.popoverEl.append(this.readingSection());
-    this.popoverEl.append(
-      modeSection,
-      providerSection,
-      ...(isAi || isVision ? [contextSection(this), styleSection(this)] : []),
-      targetSection,
-      ocrLangSection,
-      fontSection,
-      foot,
-    );
+    });
   }
 
   private bookmarkButton(): HTMLElement {
@@ -1004,7 +885,8 @@ export class Reader {
     );
   }
 
-  private refreshBars(): void {
+  /** @internal usado pelos modulos reader-* */
+  refreshBars(): void {
     const top = this.host.querySelector('.ml-reader-top');
     // a barra e' reconstruida inteira a cada troca de modo/ajuste/marcador, e o
     // controle que o usuario acabou de acionar deixa de existir: sem devolver o
