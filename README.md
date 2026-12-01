@@ -444,7 +444,10 @@ No EPUB a ordem de leitura vem do *spine* do OPF, e item marcado `linear="no"`
   anteriores** (útil ao pegar uma série no meio). O painel mostra `X de Y lidos`
   e o card do catálogo traz o contador.
 
-Tudo vive no `localStorage` do app — nada sai da máquina. O botão **⭳ Backup** na
+Tudo fica na máquina: no `localStorage` do app e numa cópia em disco do servidor
+(`<CACHE_DIR>/state.json`, gravada a cada mudança). Se o `localStorage` encher ou for
+limpo, a cópia em disco devolve favoritos, progresso, lidos, marcadores e preferências
+no próximo boot. Nada sai da máquina. O botão **⭳ Backup** na
 barra de cima baixa um `.json` com favoritos, progresso, marcadores e capítulos
 lidos; **⭱ Importar** restaura esse arquivo (em qualquer máquina) sem precisar de
 conta nem serviço externo.

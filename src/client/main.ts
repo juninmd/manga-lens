@@ -7,12 +7,13 @@ import { mountChrome } from './chrome.ts';
 import { el, qs, toast } from './ui.ts';
 import { getProgress, nextUnreadChapter } from './state.ts';
 import { syncNow } from './sync.ts';
+import { restoreFromMirror } from './state-mirror.ts';
 import { CHECK_EVERY_MS, checkFavorites, updatesMessage } from './updates.ts';
 import { isDesktop, resolveApiBase, waitForApi } from './base.ts';
 
 // o localStorage cheio ou bloqueado fazia o progresso sumir calado no proximo boot
 window.addEventListener('ml:storage-failed', () => {
-  toast('nao consegui salvar progresso e favoritos (armazenamento cheio ou bloqueado) — exporte um backup em Configuracoes', 'error');
+  toast('armazenamento do navegador cheio ou bloqueado: progresso e favoritos seguem salvos na copia em disco do app', 'error');
 });
 
 // no desktop a API vive num sidecar: descobre a porta antes de qualquer fetch.
@@ -57,6 +58,9 @@ document.addEventListener('drop', (e) => {
   e.preventDefault();
   toast('para ler arquivos locais, configure a biblioteca local em Fontes');
 });
+
+// antes de montar a tela: favoritos e progresso que o localStorage perdeu voltam do disco
+if (await restoreFromMirror()) toast('progresso e favoritos restaurados da copia em disco');
 
 mountChrome();
 const app = qs<HTMLElement>('#app');
