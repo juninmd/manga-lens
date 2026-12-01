@@ -199,6 +199,11 @@ export class Catalog {
       }
     });
 
+    // clique no aviso de "varias obras com capitulo novo": abre a aba de favoritos
+    window.addEventListener('ml:show-favorites', () => {
+      if (!this.showFavorites) this.favBtn?.click();
+    });
+
     // painel de serie sem capitulos pede "buscar em outras fontes"
     window.addEventListener('ml:search', (e) => {
       const q = (e as CustomEvent<{ q?: string }>).detail?.q ?? '';

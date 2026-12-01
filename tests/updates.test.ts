@@ -15,7 +15,7 @@ const memory = new Map<string, string>();
 (globalThis as { document?: Pick<Document, 'addEventListener'> }).document ??= { addEventListener: () => {} };
 
 const { store, toggleFavorite, markChaptersSeen } = await import('../src/client/state.ts');
-const { applyCount, checkFavorites, updatesMessage, CHECK_EVERY_MS } = await import('../src/client/updates.ts');
+const { applyCount, chapterNotices, checkFavorites, notifyNewChapters, updatesMessage, CHECK_EVERY_MS, MAX_NOTIFICATIONS } = await import('../src/client/updates.ts');
 
 const detail = (n: number) => ({ chapters: Array.from({ length: n }, (_, i) => ({ id: `c${i}` })) }) as never;
 
@@ -77,5 +77,47 @@ describe('capitulos novos nos favoritos', () => {
     expect(updatesMessage([{ provider: 'p', id: 'a', title: 'X', count: 1 }, { provider: 'p', id: 'b', title: 'Y', count: 1 }])).toBe(
       '2 obras favoritas com capitulos novos',
     );
+  });
+});
+
+describe('aviso do sistema de capitulo novo', () => {
+  const f = (n: number, count = 1) => ({ provider: 'p', id: `s${n}`, title: `Obra ${n}`, count });
+
+  test('um aviso por obra, com o clique apontando para ela', () => {
+    expect(chapterNotices([f(1, 2), f(2)])).toEqual([
+      { title: 'Obra 1', body: '2 capitulos novos', series: { provider: 'p', id: 's1' } },
+      { title: 'Obra 2', body: '1 capitulo novo', series: { provider: 'p', id: 's2' } },
+    ]);
+  });
+
+  test('muitas obras viram um resumo so', () => {
+    const many = Array.from({ length: MAX_NOTIFICATIONS + 4 }, (_, i) => f(i));
+    const notices = chapterNotices(many);
+    expect(notices).toHaveLength(1);
+    expect(notices[0]!.series).toBeUndefined();
+    expect(notices[0]!.body).toContain(`${many.length} obras`);
+  });
+
+  test('sem permissao nao cria aviso; com permissao, o clique abre a obra', () => {
+    const created: { title: string; onclick?: () => void }[] = [];
+    class FakeNotification {
+      static permission = 'default';
+      onclick?: () => void;
+      constructor(public title: string) {
+        created.push(this);
+      }
+      close(): void {}
+    }
+    (globalThis as { Notification?: unknown }).Notification = FakeNotification;
+    (globalThis as { focus?: () => void }).focus ??= () => {};
+    const opened: string[] = [];
+    notifyNewChapters([f(1)], (_p, id) => opened.push(id));
+    expect(created).toHaveLength(0);
+    FakeNotification.permission = 'granted';
+    notifyNewChapters([f(1)], (_p, id) => opened.push(id));
+    expect(created.map((n) => n.title)).toEqual(['Obra 1']);
+    created[0]!.onclick?.();
+    expect(opened).toEqual(['s1']);
+    delete (globalThis as { Notification?: unknown }).Notification;
   });
 });
