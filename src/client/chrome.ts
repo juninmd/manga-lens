@@ -1,4 +1,5 @@
 import { el, toast } from './ui.ts';
+import { BOOK_SHORTCUTS, GLOBAL_SHORTCUTS, MANGA_SHORTCUTS, toggleShortcutHelp } from './shortcuts.ts';
 import { openSettings } from './settings.ts';
 import { applyTheme, getThemeMode, toggleTheme } from './theme.ts';
 import { fmtVersion, getUpdate, onUpdate, openUpdateDialog, startUpdateChecks } from './update.ts';
@@ -119,6 +120,7 @@ const ACTIONS: Action[] = [
   { label: 'Versão e atualizações', hint: 'Sobre', run: openUpdateDialog },
   { label: 'Preferências de atualização', hint: 'Configurações', run: () => openSettings('atualizacao') },
   { label: 'Alternar tema claro/escuro', hint: 'Aparência', run: toggleTheme },
+  { label: 'Atalhos de teclado', hint: '?', run: () => toggleShortcutHelp([GLOBAL_SHORTCUTS, MANGA_SHORTCUTS, BOOK_SHORTCUTS]) },
 ];
 
 function renderPalette(query: string): void {
@@ -277,6 +279,19 @@ export function mountChrome(): void {
     if (e.key === '/' && !t?.closest('input, textarea, select, [contenteditable]') && !document.body.classList.contains('is-reading')) {
       e.preventDefault();
       focusSearch();
+      return;
+    }
+    // leitores tratam o `?` deles; fora deles a lista mostra tudo
+    if (
+      e.key === '?' &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !t?.closest('input, textarea, select, [contenteditable]') &&
+      !document.body.classList.contains('is-reading') &&
+      !document.querySelector('.ml-book.is-open')
+    ) {
+      e.preventDefault();
+      toggleShortcutHelp([GLOBAL_SHORTCUTS, MANGA_SHORTCUTS, BOOK_SHORTCUTS]);
     }
   });
 }

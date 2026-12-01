@@ -15,6 +15,7 @@ import { openGlossary } from './glossary.ts';
 import { markChapterRead, persist, saveProgress, store, translateStyle, type BookTheme, type Honorifics, type Tone } from './state.ts';
 import { browserSpeechAvailable, Speaker, systemVoices } from './tts.ts';
 import { el, toast } from './ui.ts';
+import { BOOK_SHORTCUTS, closeShortcutHelp, toggleShortcutHelp } from './shortcuts.ts';
 
 interface Para {
   id: number;
@@ -296,6 +297,7 @@ export class BookReader {
   }
 
   close(): void {
+    closeShortcutHelp();
     this.speakOnOpen = false;
     this.stopSpeech();
     this.cancel();
@@ -899,6 +901,9 @@ export class BookReader {
     } else if (e.key === 'g' || e.key === 'G') {
       e.preventDefault();
       this.showGlossary();
+    } else if (e.key === '?') {
+      e.preventDefault();
+      toggleShortcutHelp([BOOK_SHORTCUTS], this.host);
     } else if (e.key === '[') this.goChapter(-1);
     else if (e.key === ']') this.goChapter(1);
   }

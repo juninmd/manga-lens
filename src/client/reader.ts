@@ -14,6 +14,7 @@ import {
   type TranslateEngineInfo,
 } from './api.ts';
 import { el, langLabel, toast } from './ui.ts';
+import { closeShortcutHelp, MANGA_SHORTCUTS, shortcutHelpOpen, toggleShortcutHelp } from './shortcuts.ts';
 import { edits, } from './edits.ts';
 import {
   hasBookmark,
@@ -153,8 +154,6 @@ export class Reader {
   private busy = false;
   /** cartao de fim de obra: uma vez por pagina, nao um toast por tecla */
   private endCard?: HTMLElement;
-  private helpEl?: HTMLElement;
-  private helpReturnFocus?: HTMLElement;
   /** @internal usado pelos modulos reader-* */
   chatAbort?: AbortController;
   /** cancela o OCR/traducao em voo: virar a pagina ou fechar nao espera o Tesseract terminar */
@@ -565,46 +564,10 @@ export class Reader {
   // ---------- atalhos (ajuda) ----------
 
   private toggleHelp(open?: boolean): void {
-    const isOpen = Boolean(this.helpEl);
-    const want = open ?? !isOpen;
-    if (want === isOpen) return;
-    if (!want) {
-      this.helpEl?.remove();
-      this.helpEl = undefined;
-      // fechar com o ✕ focado mandava o foco para o body (Tab recomecava do documento)
-      const back = this.helpReturnFocus;
-      this.helpReturnFocus = undefined;
-      if (back?.isConnected) back.focus();
-      else this.host.focus();
-      return;
+    if (open === undefined || open !== shortcutHelpOpen()) {
+      if (open === false) closeShortcutHelp();
+      else toggleShortcutHelp([MANGA_SHORTCUTS], this.host);
     }
-    this.helpReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
-    const rows: [string, string][] = [
-      ['← → ↑ ↓ / espaco', 'virar pagina (setas seguem o sentido RTL)'],
-      ['R', 'traduzir o capitulo'],
-      ['O', 'so OCR nas paginas visiveis, sem traduzir'],
-      ['T', 'mostrar/esconder o original'],
-      ['L', 'lente: segure o ponteiro para espiar a traducao'],
-      ['F', 'tela cheia'],
-      ['0 / 1', 'ajustar a pagina / tamanho real'],
-      ['+ / −', 'zoom'],
-      ['Shift+D', 'deslocar a dupla (capa sozinha)'],
-      ['?', 'esta lista'],
-      ['Esc', 'fechar painel / sair do leitor'],
-    ];
-    this.helpEl = el(
-      'div',
-      { class: 'ml-help', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Atalhos de teclado' },
-      el(
-        'div',
-        { class: 'ml-popover-head' },
-        el('span', { class: 'ml-popover-title' }, 'Atalhos de teclado'),
-        el('button', { class: 'ml-btn ml-btn-ghost ml-btn-sm', 'aria-label': 'fechar', onclick: () => this.toggleHelp(false) }, '✕'),
-      ),
-      el('dl', {}, ...rows.flatMap(([k, v]) => [el('dt', {}, el('kbd', {}, k)), el('dd', {}, v)])),
-    );
-    this.host.append(this.helpEl);
-    this.helpEl.querySelector<HTMLElement>('button')?.focus();
   }
 
   /** volta modo, ajuste, motor, idiomas e fonte ao padrao — sem isto so' limpando o localStorage */
@@ -1951,7 +1914,6 @@ export class Reader {
     if (e.key === 'Escape') {
       if (this.tooltipPinned) hideTooltip(this);
       else if (this.popoverOpen) this.togglePopover(false);
-      else if (this.helpEl) this.toggleHelp(false);
       else if (this.chat.classList.contains('is-open')) closeChat(this);
       else if (this.endCard) this.hideEndCard();
       else if (document.fullscreenElement) void document.exitFullscreen();
