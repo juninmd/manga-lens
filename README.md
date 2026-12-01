@@ -536,6 +536,16 @@ bun run test            # bun test: assinatura HMAC, allowlist de host, travessi
                         # agregação, versão da release
 ```
 
+Os **testes de interface** (`tests-e2e/`) abrem o app no Chromium e percorrem
+catálogo, painel da obra, leitor (virar página, progresso salvo), atalhos, paleta
+e configurações. A biblioteca local é montada pelo próprio teste e a API que iria a
+sites de terceiro é respondida ali, então também rodam sem rede, num job separado do CI.
+
+```powershell
+bun run e2e             # build do cliente + testes de interface (~10s)
+# navegador fora do cache do Playwright: CHROMIUM_PATH=/caminho/do/chrome bun run e2e
+```
+
 O **linter é o Biome**. `style` e `a11y` ficam de fora para a regra do linter não
 virar refactor de arquivo inteiro; as cinco categorias que apontam *defeito* estão
 ligadas, e cada exceção tem o motivo escrito ao lado dela em `biome.jsonc`.
