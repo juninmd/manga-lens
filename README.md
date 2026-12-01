@@ -449,6 +449,11 @@ No EPUB a ordem de leitura vem do *spine* do OPF, e item marcado `linear="no"`
   linha tem `○/✓` para alternar à mão e `⤓` para marcar aquele e **todos os
   anteriores** (útil ao pegar uma série no meio). O painel mostra `X de Y lidos`
   e o card do catálogo traz o contador.
+- **Capítulos novos** — os favoritos são conferidos na abertura, a cada 6 h e ao
+  voltar para a janela (cada obra no máximo a cada 6 h). Capítulo novo vira o selo
+  `+N` no card e um aviso na tela; com **Avisar capítulos novos** ligado em
+  Configurações › Geral, também um aviso do sistema quando o app está em segundo
+  plano — o clique abre a obra.
 
 Tudo vive no `localStorage` do app — nada sai da máquina. O botão **⭳ Backup** na
 barra de cima baixa um `.json` com favoritos, progresso, marcadores e capítulos

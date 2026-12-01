@@ -65,3 +65,45 @@ export function updatesMessage(found: NewChapters[]): string {
   }
   return `${found.length} obras favoritas com capitulos novos`;
 }
+
+/** Avisos do sistema por rodada: um por obra ate' 3; mais que isso vira um resumo so'. */
+export const MAX_NOTIFICATIONS = 3;
+
+export interface ChapterNotice {
+  title: string;
+  body: string;
+  /** obra para abrir no clique; ausente no resumo (abre os favoritos) */
+  series?: { provider: string; id: string };
+}
+
+export function chapterNotices(found: NewChapters[]): ChapterNotice[] {
+  if (found.length > MAX_NOTIFICATIONS) {
+    return [{ title: 'MangaLens', body: `${found.length} obras favoritas com capitulos novos: ${found.map((f) => f.title).slice(0, 5).join(', ')}${found.length > 5 ? '...' : ''}` }];
+  }
+  return found.map((f) => ({
+    title: f.title,
+    body: `${f.count} capitulo${f.count > 1 ? 's' : ''} novo${f.count > 1 ? 's' : ''}`,
+    series: { provider: f.provider, id: f.id },
+  }));
+}
+
+export const notificationsSupported = (): boolean => typeof Notification !== 'undefined';
+
+/** Mostra os avisos do sistema, se o usuario ligou e o sistema permitiu. */
+export function notifyNewChapters(found: NewChapters[], open: (provider: string, id: string) => void): void {
+  if (!found.length || !notificationsSupported() || Notification.permission !== 'granted') return;
+  for (const n of chapterNotices(found)) {
+    try {
+      const note = new Notification(n.title, { body: n.body, tag: n.series ? `ml:${n.series.provider}:${n.series.id}` : 'ml:updates' });
+      note.onclick = () => {
+        window.focus();
+        note.close();
+        if (n.series) open(n.series.provider, n.series.id);
+        else window.dispatchEvent(new CustomEvent('ml:show-favorites'));
+      };
+    } catch {
+      // Chrome Android e alguns webviews so' aceitam aviso via service worker
+      return;
+    }
+  }
+}

@@ -54,6 +54,8 @@ export interface Settings {
   ttsEngine: TtsEngineId;
   ttsVoice: string;
   ttsRate: number;
+  /** aviso do sistema quando um favorito ganha capitulo novo (pede permissao ao ligar) */
+  notifyNewChapters: boolean;
 }
 
 export interface Bookmark {
@@ -123,6 +125,7 @@ const DEFAULTS: Store = {
     ttsEngine: 'kokoro',
     ttsVoice: '',
     ttsRate: 1,
+    notifyNewChapters: false,
   },
   favorites: {},
   progress: {},
