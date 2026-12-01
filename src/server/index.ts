@@ -16,7 +16,7 @@ import { readZipEntry, readZipIndex } from './zip.ts';
 import { readSync, setSyncDir, SyncError, syncDir, writeSync } from './sync.ts';
 import { AiBodyError, parseExplainBody, parseVisionBody } from './ai-body.ts';
 import { AiConfigError, type AiConfigPatch, parseAiConfigBody } from './ai-config-body.ts';
-import { buildStoredZip, imageExt, safeFileName, type ZipInput } from './zip-write.ts';
+import { buildStoredZip, imageExt, MAX_ZIP_BYTES, safeFileName, type ZipInput } from './zip-write.ts';
 import { readRarEntry } from './rar.ts';
 import { pdfPageImage } from './pdf.ts';
 import {
@@ -317,6 +317,65 @@ app.post('/api/download', async (c) => {
 
   const series = safeFileName(typeof body.series === 'string' ? body.series : '', 'obra');
   const label = safeFileName(typeof body.label === 'string' ? body.label : '', 'capitulo');
+  const root = config.localRoots[0];
+  if (root) {
+    const dir = join(root, series);
+    await mkdir(dir, { recursive: true });
+    const path = join(dir, `${label}.cbz`);
+    const tmp = `${path}.${process.pid}.tmp`;
+    await Bun.write(tmp, zip);
+    await rename(tmp, path);
+    return c.json({ saved: path, pages: files.length, bytes: zip.length });
+  }
+  return new Response(zip, {
+    headers: {
+      'Content-Type': 'application/vnd.comicbook+zip',
+      'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`${series} - ${label}.cbz`)}`,
+    },
+  });
+});
+
+/** Corpo maximo aceito pelo servidor: cobre o CBZ traduzido montado no cliente. */
+const MAX_BODY_BYTES = 512 * 1024 * 1024;
+
+/** Tipo pela assinatura do arquivo: so' o que o leitor gera (JPEG, PNG, WebP). */
+function sniffImage(d: Uint8Array): string | undefined {
+  if (d[0] === 0xff && d[1] === 0xd8 && d[2] === 0xff) return 'image/jpeg';
+  if (d[0] === 0x89 && d[1] === 0x50 && d[2] === 0x4e && d[3] === 0x47) return 'image/png';
+  const ascii = (from: number, to: number): string => String.fromCharCode(...d.subarray(from, to));
+  if (d.length >= 12 && ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return 'image/webp';
+  return undefined;
+}
+
+/**
+ * Capitulo traduzido como CBZ. As paginas chegam ja' compostas pelo leitor
+ * (scan + baloes traduzidos, campos `page` em ordem) — a traducao vive no
+ * cliente, o servidor so' empacota e grava na biblioteca, ao lado do original.
+ */
+app.post('/api/download/translated', async (c) => {
+  const form = await c.req.formData().catch(() => null);
+  if (!form) return c.json({ error: 'corpo multipart obrigatorio' }, 400);
+  const pages = form.getAll('page').filter((p): p is File => typeof p !== 'string');
+  if (!pages.length) return c.json({ error: 'nenhuma pagina' }, 400);
+  if (pages.length > 2000) return c.json({ error: 'capitulo com paginas demais' }, 422);
+  let total = 0;
+  for (const p of pages) total += p.size;
+  if (total > MAX_ZIP_BYTES) return c.json({ error: 'capitulo grande demais' }, 413);
+
+  const width = Math.max(3, String(pages.length).length);
+  const files: ZipInput[] = [];
+  for (const [i, p] of pages.entries()) {
+    const data = new Uint8Array(await p.arrayBuffer());
+    // o tipo vem dos bytes, nao do cabecalho da parte (que o cliente escolhe)
+    const type = sniffImage(data);
+    if (!type) return c.json({ error: `pagina ${i + 1} nao e JPEG, PNG nem WebP` }, 415);
+    files.push({ name: `${String(i + 1).padStart(width, '0')}${imageExt(type)}`, data });
+  }
+  const zip = buildStoredZip(files);
+  const seriesRaw = form.get('series');
+  const labelRaw = form.get('label');
+  const series = safeFileName(typeof seriesRaw === 'string' ? seriesRaw : '', 'obra');
+  const label = safeFileName(`${typeof labelRaw === 'string' && labelRaw ? labelRaw : 'capitulo'} (traduzido)`, 'capitulo');
   const root = config.localRoots[0];
   if (root) {
     const dir = join(root, series);
@@ -906,7 +965,7 @@ if (parentPid > 0) {
  * morria com "Failed to fetch" apenas no Tauri. Loopback tambem e' o alcance
  * certo: este processo faz proxy de imagem e nao deve atender a rede.
  */
-export default { hostname: '127.0.0.1', port: config.port, fetch: app.fetch, idleTimeout: 60 };
+export default { hostname: '127.0.0.1', port: config.port, fetch: app.fetch, idleTimeout: 60, maxRequestBodySize: MAX_BODY_BYTES };
 
 console.log(`manga-lens em http://localhost:${config.port}`);
 const activeProv = getProviderConfig(config.ai.provider);

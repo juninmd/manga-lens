@@ -328,6 +328,11 @@ O resultado fica em cache por `capítulo:página`, então virar a página ou ava
 capítulo já encontra a tradução pronta. Ligue **traduzir sozinho ao abrir** nas
 opções para o capítulo começar traduzido. Desligar o botão para a fila na hora.
 
+Com o capítulo traduzido, **⬇ Traduzido** no leitor baixa um CBZ com os balões já
+letreirados (`<capítulo> (traduzido).cbz`, ao lado do original na biblioteca local).
+Dá para reler offline, em qualquer leitor de CBZ, sem rodar o OCR e o LLM de novo.
+Página ainda sem tradução entra como o scan original.
+
 O idioma do OCR é o do **scan**, não o da obra: Naruto é japonês, mas o capítulo
 publicado em inglês é reconhecido com `eng`. Modelos (`.traineddata`) são baixados
 uma vez e ficam no cache do app.

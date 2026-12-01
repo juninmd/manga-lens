@@ -12,7 +12,9 @@ import {
   type SeriesDetail,
   type TargetLangInfo,
   type TranslateEngineInfo,
+  uploadTranslatedChapter,
 } from './api.ts';
+import { composeTranslatedPage } from './translated-export.ts';
 import { el, langLabel, toast } from './ui.ts';
 import { closeShortcutHelp, MANGA_SHORTCUTS, shortcutHelpOpen, toggleShortcutHelp } from './shortcuts.ts';
 import { edits, } from './edits.ts';
@@ -535,6 +537,12 @@ export class Reader {
         title: 'Baixa o capitulo como CBZ para ler offline (vai para a pasta da obra na biblioteca local, se configurada)',
         ...iconLabel('⬇ Baixar').aria,
       }, ...iconLabel('⬇ Baixar').children),
+      el('button', {
+        class: 'ml-btn ml-btn-sm',
+        onclick: (e: MouseEvent) => void this.downloadTranslated(e.currentTarget as HTMLButtonElement),
+        title: 'Baixa o capitulo com os baloes traduzidos como CBZ (traduza antes com R; paginas sem traducao saem como o original)',
+        ...iconLabel('⬇ Traduzido').aria,
+      }, ...iconLabel('⬇ Traduzido').children),
       // iPhone nao tem requestFullscreen: botao inerte confunde mais que a ausencia
       document.fullscreenEnabled
         ? el('button', {
@@ -1094,19 +1102,9 @@ export class Reader {
   }
 
   private repaintNow(): void {
-    // os dois carimbos valem: o fallback web num capitulo nao pode esconder a
-    // traducao por IA ja' feita em outro capitulo da mesma obra
-    const stamps = new Set([this.stamp(), this.activeStamp ?? this.stamp()]);
-    // a execucao pode ter recuado do modo visao para o tradutor web (IA offline):
-    // os blocos ficaram sob a chave do OCR, e so' a preferencia atual nao acha
-    const kinds = new Set([this.ocrKind(), this.activeKind ?? this.ocrKind()]);
+    const { stamps, kinds } = this.paintKeys();
     for (const sheet of this.viewer.visibleSheets()) {
-      const key = [...kinds].map((k) => this.pageKey(sheet.page, this.chapter?.id, k)).find((k) => this.ocrCache.has(k)) ?? this.pageKey(sheet.page);
-      let blocks = this.ocrCache.get(key);
-      // traducao feita com outro motor/idioma nao e' repintada: melhor o balao
-      // original que um texto no idioma errado passando por atual
-      const made = this.translatedAs.get(key);
-      if (blocks?.length && (made === undefined || !stamps.has(made))) blocks = blocks.map((b) => ({ ...b, pt: undefined }));
+      const blocks = this.paintableBlocks(sheet.page, stamps, kinds);
       const width = sheet.img.naturalWidth || 1;
       const height = sheet.img.naturalHeight || 1;
       paintPage(sheet.ocr, blocks ?? [], {
@@ -1117,6 +1115,28 @@ export class Reader {
         height,
       });
     }
+  }
+
+  private paintKeys(): { stamps: Set<string>; kinds: Set<'v' | 't'> } {
+    return {
+      // os dois carimbos valem: o fallback web num capitulo nao pode esconder a
+      // traducao por IA ja' feita em outro capitulo da mesma obra
+      stamps: new Set([this.stamp(), this.activeStamp ?? this.stamp()]),
+      // a execucao pode ter recuado do modo visao para o tradutor web (IA offline):
+      // os blocos ficaram sob a chave do OCR, e so' a preferencia atual nao acha
+      kinds: new Set([this.ocrKind(), this.activeKind ?? this.ocrKind()]),
+    };
+  }
+
+  /** Blocos da pagina como o leitor os pinta (traducao de outro motor/idioma sai sem texto). */
+  private paintableBlocks(page: number, stamps: Set<string>, kinds: Set<'v' | 't'>): OcrBlock[] | undefined {
+    const key = [...kinds].map((k) => this.pageKey(page, this.chapter?.id, k)).find((k) => this.ocrCache.has(k)) ?? this.pageKey(page);
+    const blocks = this.ocrCache.get(key);
+    // traducao feita com outro motor/idioma nao e' repintada: melhor o balao
+    // original que um texto no idioma errado passando por atual
+    const made = this.translatedAs.get(key);
+    if (blocks?.length && (made === undefined || !stamps.has(made))) return blocks.map((b) => ({ ...b, pt: undefined }));
+    return blocks;
   }
 
   /**
@@ -1758,6 +1778,58 @@ export class Reader {
     } catch (err) {
       this.setStatus(`download falhou: ${humanizeError(err)}`, true);
       toast(`nao consegui baixar o capitulo: ${humanizeError(err)}`, 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  /**
+   * CBZ com a traducao aplicada: cada pagina e' composta aqui (scan + camada dos
+   * baloes, igual a tela) e o servidor so' empacota. Le offline sem rodar o LLM de novo.
+   */
+  private async downloadTranslated(btn: HTMLButtonElement): Promise<void> {
+    const detail = this.detail;
+    const chapter = this.chapter;
+    if (!detail || !chapter || !this.pages.length) return;
+    const { stamps, kinds } = this.paintKeys();
+    const blocks = this.pages.map((_, i) => this.paintableBlocks(i, stamps, kinds) ?? []);
+    const translated = blocks.filter((b) => b.some((x) => x.pt?.trim())).length;
+    if (!translated) return toast('traduza o capitulo antes (tecla R) para baixar a versao traduzida');
+    if (translated < this.pages.length && !confirm(`So ${translated} de ${this.pages.length} paginas estao traduzidas. Baixar assim mesmo?`)) return;
+    btn.disabled = true;
+    const ctrl = new AbortController();
+    const chapterId = chapter.id;
+    try {
+      const form = new FormData();
+      form.append('series', detail.title);
+      form.append('label', this.chapterLabel());
+      for (const [i, page] of this.pages.entries()) {
+        if (this.chapter?.id !== chapterId) throw new DOMException('capitulo trocado', 'AbortError');
+        this.setStatus(`montando pagina ${i + 1}/${this.pages.length}...`);
+        const img = await loadPageImage(page.url, ctrl.signal);
+        form.append('page', await composeTranslatedPage(img, blocks[i]!, store.settings.font), `${i + 1}.jpg`);
+      }
+      this.setStatus('gerando CBZ...');
+      const res = await uploadTranslatedChapter(form);
+      if ('saved' in res) {
+        toast(`capitulo traduzido salvo na biblioteca local (${res.pages} paginas)`);
+        this.setStatus(`salvo em ${res.saved}`);
+      } else {
+        const url = URL.createObjectURL(res.file);
+        const a = el('a', { href: url, download: res.name }) as HTMLAnchorElement;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+        this.setStatus('capitulo traduzido baixado');
+      }
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        this.setStatus('download cancelado: o capitulo mudou');
+        return;
+      }
+      this.setStatus(`download falhou: ${humanizeError(err)}`, true);
+      toast(`nao consegui baixar o capitulo traduzido: ${humanizeError(err)}`, 'error');
     } finally {
       btn.disabled = false;
     }
