@@ -16,6 +16,7 @@
     "secrets:history": "bun run scripts/secret-scan.ts --all",
     "check": "bun run lint && bun run typecheck && bun run secrets && bun run test",
     "bench:page": "bun run scripts/bench-local-page.ts",
+    "e2e": "bun run build:client && node --test tests-e2e/ui.e2e.mjs",
     "smoke": "bun run scripts/smoke.ts",
     "smoke:sources": "bun run scripts/source-smoke.ts",
     "smoke:browser": "node scripts/browser-smoke.mjs",

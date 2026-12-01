@@ -3,7 +3,7 @@
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   // `useIgnoreFile` ja' respeita o .gitignore (public/, .cache/, .testlib/,
   // src-tauri/target); aqui so' o que o linter deve olhar.
-  "files": { "includes": ["src/**", "scripts/**", "tests/**"] },
+  "files": { "includes": ["src/**", "scripts/**", "tests/**", "tests-e2e/**"] },
   // Desligado de proposito: ligar reescreveria todo arquivo do repo num diff que
   // esconderia a troca de linter. Fica para um passo proprio, se for o caso.
   "formatter": { "enabled": false },
@@ -36,7 +36,7 @@
   "javascript": { "globals": ["Bun"] },
   "overrides": [
     {
-      "includes": ["scripts/**", "tests/**"],
+      "includes": ["scripts/**", "tests/**", "tests-e2e/**"],
       "linter": {
         "rules": {
           "suspicious": {
