@@ -7,7 +7,7 @@ import { openGlossary } from './glossary.ts';
 import { TESS_LANG_OPTIONS } from './ocr.ts';
 import { plural } from './reader-util.ts';
 import type { Reader } from './reader.ts';
-import { persist, store, type AiProviderName, type LetterFont, type TranslateEngine } from './state.ts';
+import { persist, store, type AiProviderName, type LetterFont, type TranslateEngine, type TranslateMode } from './state.ts';
 import { el, toast } from './ui.ts';
 
 type ReaderHost = Reader;
@@ -251,5 +251,135 @@ export function providerSelect(host: ReaderHost): HTMLElement {
     ...host.aiProviders.map((p) =>
       el('option', { value: p.id, selected: p.id === store.settings.aiProvider }, `IA: ${p.name}`),
     ),
+  );
+}
+
+/**
+ * Popover de opcoes de traducao do leitor: modo (IA, visao, web), provedor ou
+ * motor, memoria e estilo da obra, idioma, OCR e letra. `extra.reading` e' a
+ * secao de leitura que no celular sai da barra; `extra.foot`, os botoes do rodape.
+ */
+export function buildPopover(r: ReaderHost, extra: { reading: HTMLElement | null; foot: HTMLElement }): void {
+  const s = store.settings;
+  r.popoverEl.innerHTML = '';
+
+  const head = el(
+    'div',
+    { class: 'ml-popover-head' },
+    el('span', { class: 'ml-popover-title' }, 'Configuracoes de traducao'),
+    el('button', {
+      class: 'ml-btn ml-btn-ghost ml-btn-sm',
+      onclick: (e: MouseEvent) => {
+        e.stopPropagation();
+        r.togglePopover(false);
+      },
+      title: 'Fechar opcoes',
+    }, '✕'),
+  );
+
+  const isAi = s.translateMode === 'ai';
+  const isVision = s.translateMode === 'vision';
+  const visionModel = r.aiProviders.find((p) => p.id === s.aiProvider)?.visionModel;
+  const pickMode = (next: TranslateMode): ((e: MouseEvent) => void) => (e) => {
+    e.stopPropagation();
+    s.translateMode = next;
+    persist();
+    r.invalidateTranslations();
+    r.refreshBars();
+    r.buildPopover();
+  };
+  const modeBtn = (label: string, on: boolean, next: TranslateMode, title: string, disabled = false): HTMLElement =>
+    el('button', {
+      class: `ml-segmented-btn ${on ? 'is-active' : ''}`,
+      onclick: pickMode(next),
+      title,
+      disabled,
+      'aria-pressed': String(on),
+    }, label);
+  const modeSection = el(
+    'div',
+    { class: 'ml-popover-section' },
+    el('span', { class: 'ml-popover-label' }, 'Modo de traducao'),
+    el(
+      'div',
+      { class: 'ml-segmented' },
+      modeBtn('✨ IA (contexto)', isAi, 'ai', 'O LLM traduz o texto que o OCR leu, com glossario e contexto da obra'),
+      modeBtn(
+        '👁️ IA com visao',
+        isVision,
+        'vision',
+        visionModel
+          ? `O modelo de visao (${visionModel}) le os baloes direto da imagem: resolve japones vertical e letra estilizada, que o OCR erra. Gasta mais tokens por pagina`
+          : 'Defina um modelo de visao no provedor de IA para usar este modo',
+        !visionModel,
+      ),
+      modeBtn('🌐 Tradutor Web', !isAi && !isVision, 'ocr', 'Google/MyMemory sobre o texto do OCR, sem IA e sem chave'),
+    ),
+    r.toggle(
+      s.autoTranslate ? '⚡ Traduzir ao abrir (ligado)' : '⚡ Traduzir ao abrir',
+      s.autoTranslate,
+      () => {
+        s.autoTranslate = !s.autoTranslate;
+        persist();
+        r.buildPopover();
+      },
+      'Comeca a traduzir o capitulo inteiro assim que ele abre, sem apertar Traduzir',
+    ),
+  );
+
+  const providerSection = el(
+    'div',
+    { class: 'ml-popover-section' },
+    el('span', { class: 'ml-popover-label' }, isAi || isVision ? 'Provedor de IA' : 'Motor de traducao'),
+    isAi || isVision ? providerSelect(r) : engineSelect(r),
+  );
+
+  const targetSection = el(
+    'div',
+    { class: 'ml-popover-section' },
+    el('span', { class: 'ml-popover-label' }, 'Traduzir para'),
+    targetSelect(r),
+  );
+
+  const fontSection = el(
+    'div',
+    { class: 'ml-popover-section' },
+    el('span', { class: 'ml-popover-label' }, 'Letra dos baloes'),
+    fontSelect(r),
+  );
+
+  const ocrLangSection = el(
+    'div',
+    { class: 'ml-popover-section' },
+    el('span', { class: 'ml-popover-label' }, 'Idioma do OCR'),
+    ocrLangSelect(r),
+    r.toggle(
+      s.neuralDetect ? '🎯 Detector neural (ligado)' : '🎯 Detector neural',
+      s.neuralDetect,
+      () => {
+        s.neuralDetect = !s.neuralDetect;
+        persist();
+        // os baloes achados mudam: o OCR em cache envelhece
+        r.ocrAbort?.abort();
+        r.ocrCache.clear();
+        r.translatedAs.clear();
+        r.paintOverlays();
+        r.buildPopover();
+        r.ocrStatus.textContent = 'detector alterado — pressione O ou R';
+      },
+      'Acha baloes e texto solto com um modelo local (11 MB, baixado uma vez). Desligue para voltar a deteccao antiga por manchas brancas',
+    ),
+  );
+
+  r.popoverEl.append(head);
+  if (extra.reading) r.popoverEl.append(extra.reading);
+  r.popoverEl.append(
+    modeSection,
+    providerSection,
+    ...(isAi || isVision ? [contextSection(r), styleSection(r)] : []),
+    targetSection,
+    ocrLangSection,
+    fontSection,
+    extra.foot,
   );
 }

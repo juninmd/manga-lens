@@ -1,20 +1,15 @@
 import {
-  aiHealth,
-  getAiModels,
-  getAiProviders,
   getProviders,
   getSeries,
   getTags,
-  saveAiConfig,
   search,
-  type AiProviderInfo,
-  type AiProviderName,
   type ContentType,
   type ProviderInfo,
   type SearchResponse,
   type SeriesCard,
   type TagInfo,
 } from './api.ts';
+import { AiDrawer } from './ai-drawer.ts';
 import { debounce, el, langLabel, plural, STATUS_LABEL, toast, typeCover, TYPE_LABEL } from './ui.ts';
 import {
   bookmarks,
@@ -22,10 +17,8 @@ import {
   favorites,
   importStore,
   isFavorite,
-  persist,
   readCount,
   recentReads,
-  store,
   toggleFavorite,
   updateStoredCover,
 } from './state.ts';
@@ -123,10 +116,10 @@ export class Catalog {
   private drawer!: HTMLElement;
   private drawerBackdrop!: HTMLElement;
   private providerModal!: HTMLElement;
-  private aiDrawer!: HTMLElement;
-  private aiBackdrop!: HTMLElement;
-  private aiData?: { active: AiProviderName; providers: AiProviderInfo[] };
-  private selectedAiProvider: AiProviderName = 'ollama';
+  private ai = new AiDrawer({
+    into: (overlay) => this.focusInto(overlay),
+    restore: (fallback) => this.restoreFocus(fallback),
+  });
   private providerBtn?: HTMLElement;
   private providerLabel?: HTMLElement;
   private filtersBtn?: HTMLElement;
@@ -173,8 +166,8 @@ export class Catalog {
       this.buildDrawer(),
       this.drawerBackdrop,
       this.buildProviderModal(),
-      this.buildAiDrawer(),
-      this.aiBackdrop,
+      this.ai.build(),
+      this.ai.backdrop,
       (this.statusBar = el('div', { class: 'ml-status', role: 'status', 'aria-live': 'polite' })),
       (this.grid = el('div', { class: 'ml-grid' })),
     );
@@ -221,7 +214,7 @@ export class Catalog {
         // leitor e painel de serie ficam por cima: o Esc deles nao pode fechar o que esta' atras
         if (document.body.classList.contains('is-reading') || document.querySelector('.ml-series.is-open')) return;
         // so' a camada mais alta fecha — um Esc, um overlay
-        if (this.aiDrawer?.classList.contains('is-open')) void this.openAiDrawer(false);
+        if (this.ai.isOpen) void this.ai.open(false);
         else if (this.providerModal.classList.contains('is-open')) this.openProviders(false);
         else if (this.drawer.classList.contains('is-open')) this.openDrawer(false);
         else return;
@@ -1323,374 +1316,9 @@ export class Catalog {
     );
   }
 
-  // ---------- drawer de provedores de IA / LLM ----------
-
-  private buildAiDrawer(): HTMLElement {
-    this.aiBackdrop = el('div', {
-      class: 'ml-ai-backdrop',
-      hidden: true,
-      onclick: () => this.openAiDrawer(false),
-    });
-
-    this.aiDrawer = el(
-      'aside',
-      { class: 'ml-drawer ml-ai-drawer', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Provedores de IA' },
-      el(
-        'div',
-        { class: 'ml-drawer-head' },
-        el('strong', {}, '🤖 Provedores de IA / LLM'),
-        el(
-          'button',
-          {
-            class: 'ml-btn ml-btn-ghost',
-            onclick: () => void this.openAiDrawer(false),
-            title: 'Fechar painel',
-            'aria-label': 'Fechar painel de IA',
-          },
-          '✕',
-        ),
-      ),
-      el('div', { class: 'ml-drawer-body ml-ai-drawer-body', id: 'ai-drawer-content' }),
-    );
-    return this.aiDrawer;
-  }
-
-  async openAiDrawer(open = true): Promise<void> {
-    this.aiDrawer.classList.toggle('is-open', open);
-    this.aiBackdrop.classList.toggle('is-open', open);
-    this.aiBackdrop.hidden = !open;
-    if (open) this.focusInto(this.aiDrawer);
-    else this.restoreFocus();
-    if (open) {
-      const container = this.aiDrawer.querySelector('#ai-drawer-content');
-      if (container) container.innerHTML = '<div class="ml-loading-note">Carregando provedores de IA...</div>';
-      try {
-        this.aiData = await getAiProviders();
-        if (this.aiData.active) this.selectedAiProvider = this.aiData.active;
-      } catch (err) {
-        toast(`Erro ao carregar IA: ${(err as Error).message}`, 'error');
-      }
-      this.renderAiDrawer();
-    }
-  }
-
-  private renderAiDrawer(): void {
-    const container = this.aiDrawer.querySelector('#ai-drawer-content');
-    if (!container || !this.aiData) return;
-    container.innerHTML = '';
-
-    const currentActive = this.aiData.active;
-    const provConfig =
-      this.aiData.providers.find((p) => p.id === this.selectedAiProvider) ?? this.aiData.providers[0];
-    if (!provConfig) return;
-
-    // Tabs de seleção do provedor
-    const tabs = el(
-      'div',
-      { class: 'ml-ai-tabs' },
-      ...this.aiData.providers.map((p) => {
-        const isSelected = p.id === this.selectedAiProvider;
-        const isActiveDefault = p.id === currentActive;
-        const icon = p.id === 'ollama' ? '🦙' : p.id === 'openrouter' ? '🌐' : '⚡';
-        return el(
-          'button',
-          {
-            class: `ml-ai-tab ${isSelected ? 'is-selected' : ''} ${isActiveDefault ? 'is-active-provider' : ''}`,
-            onclick: () => {
-              this.selectedAiProvider = p.id;
-              this.renderAiDrawer();
-            },
-          },
-          `${icon} ${p.name}`,
-          isActiveDefault ? el('span', { class: 'ml-ai-active-badge' }, 'Padrao') : '',
-        );
-      }),
-    );
-
-    // Header do provedor selecionado
-    const isCurrentActive = this.selectedAiProvider === currentActive;
-    const activeToggle = el(
-      'div',
-      { class: 'ml-ai-status-row' },
-      el('span', { class: 'ml-ai-subhead' }, `Configuracao: ${provConfig.name}`),
-      el(
-        'button',
-        {
-          class: `ml-btn ml-btn-sm ${isCurrentActive ? 'is-on' : ''}`,
-          'aria-pressed': String(isCurrentActive),
-          disabled: isCurrentActive,
-          // grava no servidor na hora: so' mudar em memoria deixava a tela dizendo
-          // "ativo" enquanto o servidor seguia no provedor antigo
-          onclick: async (e: Event) => {
-            const btn = e.currentTarget as HTMLButtonElement;
-            btn.disabled = true;
-            btn.textContent = '⏳ ativando...';
-            try {
-              this.aiData = await saveAiConfig({ active: this.selectedAiProvider });
-              store.settings.aiProvider = this.aiData.active;
-              persist();
-              toast(`${provConfig.name} agora e o provedor ativo`);
-            } catch (err) {
-              toast(`Erro ao ativar provedor: ${(err as Error).message}`, 'error');
-            } finally {
-              this.renderAiDrawer();
-            }
-          },
-        },
-        isCurrentActive ? '✓ provedor ativo' : 'usar este provedor',
-      ),
-    );
-
-    // Form inputs
-    const baseUrlInput = el('input', {
-      class: 'ml-input',
-      type: 'text',
-      value: provConfig.baseUrl,
-      placeholder: provConfig.id === 'ollama' ? 'http://127.0.0.1:11434/v1' : 'https://openrouter.ai/api/v1',
-    }) as HTMLInputElement;
-
-    const apiKeyInput = el('input', {
-      class: 'ml-input',
-      type: 'password',
-      value: '',
-      // a chave nao volta do servidor: campo vazio mantem a salva
-      placeholder: provConfig.hasKey
-        ? `chave salva${provConfig.keyHint ? ` (${provConfig.keyHint})` : ''} — deixe vazio para manter`
-        : provConfig.id === 'ollama'
-          ? 'opcional para Ollama local'
-          : 'sk-or-v1-...',
-    }) as HTMLInputElement;
-
-    const clearKeyBtn = el(
-      'button',
-      {
-        class: 'ml-btn ml-btn-ghost ml-btn-sm',
-        title: 'Remover a chave salva deste provedor',
-        disabled: !provConfig.hasKey,
-        onclick: async (e: MouseEvent) => {
-          e.preventDefault();
-          this.aiData = await saveAiConfig({ provider: this.selectedAiProvider, clearKey: true });
-          apiKeyInput.value = '';
-          apiKeyInput.placeholder = 'chave removida';
-          (e.currentTarget as HTMLButtonElement).disabled = true;
-        },
-      },
-      'remover chave',
-    );
-
-    const toggleKeyVisibilityBtn = el(
-      'button',
-      {
-        class: 'ml-btn ml-btn-ghost ml-btn-sm',
-        title: 'Mostrar / Ocultar chave',
-        onclick: (e: MouseEvent) => {
-          e.preventDefault();
-          apiKeyInput.type = apiKeyInput.type === 'password' ? 'text' : 'password';
-        },
-      },
-      '👁️',
-    );
-
-    const modelInput = el('input', {
-      class: 'ml-input',
-      type: 'text',
-      value: provConfig.model,
-      placeholder: 'ex: qwen2.5:7b-instruct, meta-llama/llama-3.3-70b-instruct',
-    }) as HTMLInputElement;
-
-    const modelSelect = el('select', {
-      class: 'ml-select ml-select-sm',
-      style: 'display: none; margin-top: 4px;',
-      onchange: (e: Event) => {
-        const val = (e.target as HTMLSelectElement).value;
-        if (val) modelInput.value = val;
-      },
-    }) as HTMLSelectElement;
-
-    const fetchModelsBtn = el(
-      'button',
-      {
-        class: 'ml-btn ml-btn-sm',
-        // o servidor consulta o endpoint com a config gravada: nao tem como listar
-        // sem salvar URL/chave antes — o rotulo avisa em vez de esconder isso
-        title: 'Salva URL e chave, depois consulta o endpoint para listar os modelos',
-        onclick: async () => {
-          fetchModelsBtn.disabled = true;
-          fetchModelsBtn.textContent = '⏳ buscando...';
-          try {
-            await saveAiConfig({
-              provider: this.selectedAiProvider,
-              baseUrl: baseUrlInput.value,
-              apiKey: apiKeyInput.value || undefined,
-            });
-            const res = await getAiModels(this.selectedAiProvider);
-            if (res.ok && res.models?.length) {
-              modelSelect.innerHTML = '<option value="">selecione um modelo</option>';
-              for (const m of res.models) {
-                const opt = document.createElement('option');
-                opt.value = m;
-                opt.textContent = m;
-                if (m === modelInput.value) opt.selected = true;
-                modelSelect.appendChild(opt);
-              }
-              modelSelect.style.display = 'block';
-              toast(plural(res.models.length, 'modelo encontrado', 'modelos encontrados'));
-            } else {
-              toast('Nenhum modelo retornado pelo endpoint', 'error');
-            }
-          } catch (err) {
-            toast(`Erro ao buscar modelos: ${(err as Error).message}`, 'error');
-          } finally {
-            fetchModelsBtn.disabled = false;
-            fetchModelsBtn.textContent = '🔄 buscar modelos (salva antes)';
-          }
-        },
-      },
-      '🔄 buscar modelos (salva antes)',
-    );
-
-    const visionModelInput = el('input', {
-      class: 'ml-input',
-      type: 'text',
-      value: provConfig.visionModel ?? '',
-      placeholder: 'ex: llava, qwen2-vl (opcional)',
-    }) as HTMLInputElement;
-
-    const testResultEl = el('div', { class: 'ml-ai-test-result', hidden: true });
-
-    const testBtn = el(
-      'button',
-      {
-        class: 'ml-btn ml-btn-sm',
-        title: 'Salva a configuracao deste provedor e testa o endpoint',
-        onclick: async () => {
-          testBtn.disabled = true;
-          testBtn.textContent = '⏳ testando conexao...';
-          testResultEl.hidden = false;
-          testResultEl.className = 'ml-ai-test-result ml-ai-testing';
-          testResultEl.textContent = 'enviando requisicao ao endpoint...';
-          try {
-            await saveAiConfig({
-              provider: this.selectedAiProvider,
-              baseUrl: baseUrlInput.value,
-              apiKey: apiKeyInput.value || undefined,
-              model: modelInput.value,
-              visionModel: visionModelInput.value,
-            });
-            const start = performance.now();
-            const health = await aiHealth(this.selectedAiProvider);
-            const elapsed = Math.round(performance.now() - start);
-            if (health.ok) {
-              testResultEl.className = 'ml-ai-test-result ml-ai-success';
-              testResultEl.textContent = `🟢 conexao OK (${elapsed}ms). Modelo: ${health.model} · ${plural(
-                health.models?.length ?? 0,
-                'modelo encontrado',
-                'modelos encontrados',
-              )}.`;
-            } else {
-              testResultEl.className = 'ml-ai-test-result ml-ai-error';
-              testResultEl.textContent = `🔴 falha: ${health.error ?? 'sem resposta'}`;
-            }
-          } catch (err) {
-            testResultEl.className = 'ml-ai-test-result ml-ai-error';
-            testResultEl.textContent = `🔴 erro: ${(err as Error).message}`;
-          } finally {
-            testBtn.disabled = false;
-            testBtn.textContent = '⚡ testar conexao (salva antes)';
-          }
-        },
-      },
-      '⚡ testar conexao (salva antes)',
-    );
-
-    const saveBtn = el(
-      'button',
-      {
-        class: 'ml-btn ml-btn-action-primary',
-        style: 'width: 100%; margin-top: 8px;',
-        onclick: async () => {
-          saveBtn.disabled = true;
-          saveBtn.textContent = '⏳ salvando...';
-          try {
-            const updated = await saveAiConfig({
-              active: this.aiData?.active,
-              provider: this.selectedAiProvider,
-              baseUrl: baseUrlInput.value,
-              apiKey: apiKeyInput.value || undefined,
-              model: modelInput.value,
-              visionModel: visionModelInput.value,
-            });
-            this.aiData = updated;
-            if (this.aiData.active) {
-              store.settings.aiProvider = this.aiData.active;
-              persist();
-            }
-            toast('configuracoes de IA salvas');
-            this.renderAiDrawer();
-          } catch (err) {
-            toast(`Erro ao salvar: ${(err as Error).message}`, 'error');
-          } finally {
-            saveBtn.disabled = false;
-            saveBtn.textContent = '💾 salvar';
-          }
-        },
-      },
-      '💾 salvar',
-    );
-
-    // Monta o container
-    container.append(
-      tabs,
-      activeToggle,
-      // Endpoint Base URL
-      el(
-        'div',
-        { class: 'ml-field' },
-        el('label', {}, 'URL base do endpoint'),
-        baseUrlInput,
-        el(
-          'small',
-          { class: 'ml-field-hint' },
-          provConfig.id === 'ollama'
-            ? 'Padrao Ollama local: http://127.0.0.1:11434/v1'
-            : provConfig.id === 'openrouter'
-            ? 'Padrao OpenRouter: https://openrouter.ai/api/v1'
-            : 'Qualquer API compativel com OpenAI (ex: vLLM, LMStudio, FastChat)',
-        ),
-      ),
-      // API Key / Token
-      el(
-        'div',
-        { class: 'ml-field' },
-        el('label', {}, 'Chave de API (token)'),
-        el('div', { class: 'ml-input-with-btn' }, apiKeyInput, toggleKeyVisibilityBtn, clearKeyBtn),
-        el(
-          'small',
-          { class: 'ml-field-hint' },
-          provConfig.id === 'openrouter'
-            ? 'Precisa do token da sua conta em openrouter.ai'
-            : 'Opcional para servidores locais sem autenticacao',
-        ),
-      ),
-      // Modelo Principal
-      el(
-        'div',
-        { class: 'ml-field' },
-        el('label', {}, 'Modelo principal (traducao e chat)'),
-        el('div', { class: 'ml-input-with-btn' }, modelInput, fetchModelsBtn),
-        modelSelect,
-      ),
-      // Modelo de Visão
-      el(
-        'div',
-        { class: 'ml-field' },
-        el('label', {}, 'Modelo de visao (opcional)'),
-        visionModelInput,
-        el('small', { class: 'ml-field-hint' }, 'Usado pelo botao "Visao" do leitor (ex: llava, qwen2-vl)'),
-      ),
-      // Botões de Teste e Salvar
-      el('div', { class: 'ml-ai-actions' }, testBtn, testResultEl, saveBtn),
-    );
+  /** Abre ou fecha a gaveta de IA (badge de IA offline, paleta, configuracoes). */
+  openAiDrawer(open = true): Promise<void> {
+    return this.ai.open(open);
   }
 
   get response(): SearchResponse | undefined {
