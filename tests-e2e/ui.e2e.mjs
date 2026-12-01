@@ -89,7 +89,11 @@ async function open() {
 }
 
 async function openSeries(page) {
-  await page.locator('.ml-card', { hasText: SERIES }).first().click();
+  // foco + Enter em vez de clique: o trilho lateral expande sob o ponteiro e,
+  // conforme a fonte/viewport do runner, cobre o card (o clique cai no trilho)
+  const card = page.locator('.ml-card', { hasText: SERIES }).first();
+  await card.focus();
+  await page.keyboard.press('Enter');
   await page.locator('.ml-series .ml-chapter').first().waitFor();
 }
 
