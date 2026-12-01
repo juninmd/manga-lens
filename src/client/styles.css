@@ -2552,3 +2552,54 @@ body.ml-v2 .ml-book[data-theme='light'] .ml-book-top {
 body > .ml-help {
   background: var(--bg-2);
 }
+
+
+/* fila de download de capitulos */
+.ml-dl-queue {
+  position: fixed;
+  right: 16px;
+  /* acima do selo de status da IA, que mora no canto */
+  bottom: 64px;
+  z-index: calc(var(--z-popover) + 4);
+  display: flex;
+  width: min(360px, calc(100vw - 32px));
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 14px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 25%);
+  color: var(--fg);
+  font-size: 13px;
+  overflow: hidden;
+}
+.ml-dl-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ml-dl-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+}
+.ml-dl-bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--accent-2);
+  transition: width 0.3s ease;
+}
+.ml-dl-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--fg-dim);
+}
