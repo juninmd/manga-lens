@@ -1,4 +1,5 @@
 import { errorStatus, getSeries, humanizeError, type ChapterRef, type SeriesDetail } from './api.ts';
+import { chapterLabel, chapterRange, downloadChapters } from './download-queue.ts';
 import { appendAll, el, langLabel, plural, STATUS_LABEL, toast, typeCover, TYPE_LABEL } from './ui.ts';
 import {
   getProgress,
@@ -206,6 +207,18 @@ export class SeriesPanel {
           },
           'limpar leitura',
         ),
+        // biblioteca local ja' esta' no disco
+        d.provider === 'local'
+          ? null
+          : el(
+              'button',
+              {
+                class: 'ml-btn ml-btn-sm ml-btn-ghost',
+                'aria-expanded': 'false',
+                onclick: (e: Event) => this.toggleDownloadForm(e.currentTarget as HTMLButtonElement),
+              },
+              'baixar capitulos',
+            ),
       ),
       langs.length > 1
         ? el(
@@ -236,6 +249,54 @@ export class SeriesPanel {
         : null,
       this.chapterList(progress?.chapterId),
     );
+  }
+
+  /** Formulario "do capitulo X ao Y" logo abaixo do resumo de leitura. */
+  private toggleDownloadForm(btn: HTMLButtonElement): void {
+    const row = btn.closest('.ml-read-summary');
+    const existing = row?.nextElementSibling;
+    if (existing?.classList.contains('ml-dl-form')) {
+      existing.remove();
+      btn.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    const d = this.detail;
+    const chapters = this.chaptersForLang();
+    if (!d || !row || !chapters.length) return;
+    const options = (): HTMLOptionElement[] =>
+      chapters.map((c) => el('option', { value: c.id }, chapterLabel(c)) as HTMLOptionElement);
+    const from = el('select', { class: 'ml-select-sm', 'aria-label': 'do capitulo' }, ...options()) as HTMLSelectElement;
+    const to = el('select', { class: 'ml-select-sm', 'aria-label': 'ate o capitulo' }, ...options()) as HTMLSelectElement;
+    to.value = chapters[chapters.length - 1]!.id;
+    const unread = el('input', { type: 'checkbox' }) as HTMLInputElement;
+    const form = el(
+      'div',
+      { class: 'ml-dl-form' },
+      el('span', {}, 'do'),
+      from,
+      el('span', {}, 'ao'),
+      to,
+      el('label', {}, unread, ' so nao lidos'),
+      el(
+        'button',
+        {
+          class: 'ml-btn ml-btn-sm ml-btn-primary',
+          onclick: () => {
+            let pick = chapterRange(chapters, from.value, to.value);
+            if (unread.checked) pick = pick.filter((c) => !isChapterRead(d.provider, d.id, c.id));
+            if (!pick.length) return toast('nenhum capitulo nesse intervalo');
+            if (pick.length > 50 && !confirm(`Baixar ${pick.length} capitulos? Pode demorar.`)) return;
+            form.remove();
+            btn.setAttribute('aria-expanded', 'false');
+            void downloadChapters(d.title, pick);
+          },
+        },
+        'baixar',
+      ),
+    );
+    row.after(form);
+    btn.setAttribute('aria-expanded', 'true');
+    from.focus();
   }
 
   private favoriteButton(d: SeriesDetail): HTMLElement {
