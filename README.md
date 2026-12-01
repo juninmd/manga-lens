@@ -503,6 +503,7 @@ de `src/server/config.ts` e dos providers.
 | `PORT` | porta HTTP do servidor | padrão `7788` | `PORT=7788` |
 | `LOCAL_LIBRARY` | pastas da biblioteca local, separadas por `;` | padrão vazio (desativada) | `LOCAL_LIBRARY=D:\Mangas;E:\HQ` |
 | `CACHE_DIR` | cache de páginas, memória da obra e modelos | padrão `.cache` | `CACHE_DIR=.cache` |
+| `IMAGE_CACHE_MB` | teto do cache de imagens das fontes online em disco (`<CACHE_DIR>/img`); a menos usada sai primeiro | padrão `512`, `0` desliga | `IMAGE_CACHE_MB=1024` |
 | `MADARA_SITES` | sites Madara extras, no formato `nome\|título\|url\|idioma` | padrão vazio | `MADARA_SITES=meusite\|Meu Site\|https://exemplo.org\|pt-br` |
 | `ARCHIVE_SERIES` | séries extras do Internet Archive, separadas por `;` | padrão vazio | `ARCHIVE_SERIES=Serie Um;Serie Dois` |
 | `OPDS_CATALOGS` | [catálogos OPDS](#catálogo-opds-komga-kavita-calibre), no formato `id\|nome\|url\|usuario:senha\|tipo\|idioma` | padrão vazio | `OPDS_CATALOGS=komga\|Komga\|http://nas:25600/opds/v1.2/catalog\|eu:senha\|hq` |

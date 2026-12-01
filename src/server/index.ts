@@ -6,6 +6,7 @@ import { mkdir, rename, unlink } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import { config, getProviderConfig, hostAllowed, normalizeProvider, saveAiConfig } from './config.ts';
 import { normalizeProviderImage } from './provider-image.ts';
+import { getCachedImage, putCachedImage } from './image-cache.ts';
 import { signUrl, verifyUrl } from './sign.ts';
 import { HttpError, httpFetch } from './http.ts';
 import { enabledProviders, getProvider, providers, searchAll } from './providers/index.ts';
@@ -253,6 +254,21 @@ async function fetchImage(url: string, referer?: string): Promise<Response> {
   throw new HttpError('redirects demais', 502);
 }
 
+/**
+ * Imagem de pagina pelo cache em disco; sem ele, busca na fonte e grava. A chave
+ * e' so' a URL: o referer muda o acesso, nao o conteudo.
+ */
+async function loadImage(url: string, referer?: string): Promise<{ data: Uint8Array<ArrayBuffer>; type: string }> {
+  const hit = await getCachedImage(url);
+  if (hit) return hit;
+  const res = await fetchImage(url, referer);
+  if (!res.ok) throw new HttpError(`upstream ${res.status}`, 502);
+  const data = new Uint8Array(await res.arrayBuffer());
+  const type = res.headers.get('content-type') ?? 'image/jpeg';
+  await putCachedImage(url, data, type);
+  return { data, type };
+}
+
 app.get('/api/img', async (c) => {
   const { u = '', r = '', s = '' } = c.req.query();
   let target: { url: string; referer?: string };
@@ -261,19 +277,18 @@ app.get('/api/img', async (c) => {
   } catch {
     return c.text('assinatura invalida', 403);
   }
-  let res: Response;
+  let img: { data: Uint8Array<ArrayBuffer>; type: string };
   try {
-    res = await fetchImage(target.url, target.referer);
+    img = await loadImage(target.url, target.referer);
   } catch (err) {
     // host bloqueado (403), upstream esgotado ou redirect sem fim (502): o status
     // ja' vem certo do HttpError — subir para o onError viraria 500 generico
     if (err instanceof HttpError) return new Response(err.message, { status: err.status });
     throw err;
   }
-  if (!res.ok || !res.body) return c.text(`upstream ${res.status}`, 502);
-  return new Response(res.body, {
+  return new Response(img.data, {
     headers: {
-      'Content-Type': res.headers.get('content-type') ?? 'image/jpeg',
+      'Content-Type': img.type,
       'Cache-Control': 'public, max-age=86400',
       // liberado para o canvas do OCR conseguir ler os pixels no app desktop
       'Cross-Origin-Resource-Policy': 'cross-origin',
@@ -305,10 +320,10 @@ app.post('/api/download', async (c) => {
     while (next < pages.length) {
       const i = next++;
       const page = pages[i]!;
-      const res = await fetchImage(page.url, page.referer);
-      if (!res.ok) throw new HttpError(`pagina ${i + 1}: upstream ${res.status}`, 502);
-      const data = new Uint8Array(await res.arrayBuffer());
-      files[i] = { name: `${String(i + 1).padStart(width, '0')}${imageExt(res.headers.get('content-type') ?? '')}`, data };
+      const img = await loadImage(page.url, page.referer).catch((err: unknown) => {
+        throw new HttpError(`pagina ${i + 1}: ${err instanceof Error ? err.message : String(err)}`, 502);
+      });
+      files[i] = { name: `${String(i + 1).padStart(width, '0')}${imageExt(img.type)}`, data: img.data };
     }
   };
   // 3 por vez: rapido sem parecer ataque ao CDN da fonte
