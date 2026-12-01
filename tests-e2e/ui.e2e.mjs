@@ -172,3 +172,29 @@ describe('janelas globais', () => {
     await context.close();
   });
 });
+describe('opcoes e IA', () => {
+  test('popover de opcoes do leitor troca o modo de traducao', async () => {
+    const { page, context, errors } = await open();
+    await openReader(page);
+    await page.locator('#ml-btn-options').click();
+    await page.locator('.ml-popover .ml-segmented-btn', { hasText: 'Tradutor Web' }).waitFor();
+    await page.locator('.ml-popover .ml-segmented-btn', { hasText: 'IA (contexto)' }).click();
+    await page.waitForFunction(() => document.querySelector('.ml-popover .ml-segmented-btn.is-active')?.textContent?.includes('IA (contexto)'));
+    assert.ok(await page.locator('.ml-popover', { hasText: 'Provedor de IA' }).count());
+    assert.ok(await page.locator('.ml-popover-foot', { hasText: 'atalhos' }).count());
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  test('gaveta de IA abre pelo catalogo, mostra os provedores e fecha com Esc', async () => {
+    const { page, context, errors } = await open();
+    await page.locator('.ml-card').first().waitFor({ timeout: 20_000 });
+    await page.evaluate(() => document.querySelector('[data-act="ai"]')?.click());
+    await page.locator('.ml-ai-drawer.is-open').waitFor();
+    await page.locator('#ai-drawer-content select, #ai-drawer-content button').first().waitFor();
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.ml-ai-drawer.is-open'));
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+});
