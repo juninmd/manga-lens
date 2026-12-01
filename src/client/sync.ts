@@ -1,5 +1,5 @@
 import { api } from './base.ts';
-import { persist, store, type Bookmark, type Progress } from './state.ts';
+import { persist, resetReadCache, store, type Bookmark, type Progress } from './state.ts';
 
 /** O que vai para o arquivo da pasta sincronizada. Preferencias ficam por maquina. */
 export interface SyncPayload {
@@ -99,6 +99,7 @@ export function syncNow(): Promise<SyncResult> {
       store.favorites = merged.favorites;
       store.progress = merged.progress;
       store.read = merged.read;
+      resetReadCache();
       store.bookmarks = merged.bookmarks;
       store.removed = merged.removed;
       const changed = JSON.stringify(localPayload(0)) !== before;

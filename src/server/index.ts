@@ -14,6 +14,7 @@ import type { SearchFilters, SeriesCard } from './providers/types.ts';
 import { assertInsideLibrary, localBookBlocks, localPagePaths } from './providers/local.ts';
 import { readZipEntry, readZipIndex } from './zip.ts';
 import { readSync, setSyncDir, SyncError, syncDir, writeSync } from './sync.ts';
+import { MirrorError, readMirror, writeMirror } from './state-mirror.ts';
 import { AiBodyError, parseExplainBody, parseVisionBody } from './ai-body.ts';
 import { AiConfigError, type AiConfigPatch, parseAiConfigBody } from './ai-config-body.ts';
 import { buildStoredZip, imageExt, MAX_ZIP_BYTES, safeFileName, type ZipInput } from './zip-write.ts';
@@ -920,6 +921,22 @@ app.post('/api/sync', async (c) => {
     writeSync(body.data);
   } catch (err) {
     if (err instanceof SyncError) return c.json({ error: err.message }, 409);
+    throw err;
+  }
+  return c.json({ ok: true });
+});
+
+app.get('/api/state', (c) => c.json({ data: readMirror() }));
+
+app.post('/api/state', async (c) => {
+  const body = (await c.req.json().catch(() => null)) as { data?: unknown } | null;
+  if (!body || typeof body.data !== 'object' || body.data === null || Array.isArray(body.data)) {
+    return c.json({ error: 'data obrigatorio' }, 400);
+  }
+  try {
+    writeMirror(body.data);
+  } catch (err) {
+    if (err instanceof MirrorError) return c.json({ error: err.message }, 413);
     throw err;
   }
   return c.json({ ok: true });

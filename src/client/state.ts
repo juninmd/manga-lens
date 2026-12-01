@@ -134,11 +134,19 @@ const DEFAULTS: Store = {
   removed: {},
 };
 
+/**
+ * O estado saiu do localStorage? Falso no primeiro uso, com o storage limpo,
+ * bloqueado ou corrompido — e' quando o espelho em disco (state-mirror.ts)
+ * tambem devolve as preferencias, nao so' favoritos e progresso.
+ */
+export let loadedFromStorage = false;
+
 function load(): Store {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return structuredClone(DEFAULTS);
     const parsed = JSON.parse(raw) as Partial<Store>;
+    loadedFromStorage = true;
     return {
       settings: { ...DEFAULTS.settings, ...parsed.settings },
       favorites: parsed.favorites ?? {},
@@ -165,9 +173,23 @@ export const store: Store = load();
 let saveTimer: number | undefined;
 let storageWarned = false;
 
-function writeNow(): void {
+const writeListeners: ((flush: boolean) => void)[] = [];
+
+/** Chamado a cada gravacao (o espelho em disco pega carona). `flush`: a janela esta' saindo. */
+export function onStoreWritten(fn: (flush: boolean) => void): void {
+  writeListeners.push(fn);
+}
+
+/** Preferencias vindas do espelho: so' as chaves conhecidas, por cima do padrao. */
+export function restoreSettings(raw: Record<string, unknown>): void {
+  const known = Object.fromEntries(Object.entries(raw).filter(([k]) => k in DEFAULTS.settings));
+  store.settings = { ...DEFAULTS.settings, ...(known as Partial<Settings>) };
+}
+
+function writeNow(flush = false): void {
   clearTimeout(saveTimer);
   saveTimer = undefined;
+  for (const fn of writeListeners) fn(flush);
   try {
     localStorage.setItem(KEY, JSON.stringify(store));
     storageWarned = false;
@@ -194,7 +216,7 @@ export function persist(): void {
  */
 if (typeof window !== 'undefined') {
   const flush = (): void => {
-    if (saveTimer !== undefined) writeNow();
+    if (saveTimer !== undefined) writeNow(true);
   };
   window.addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => {
@@ -299,6 +321,9 @@ export function updateStoredCover(provider: string, id: string, cover: string): 
  * renderizacao do painel — e o painel re-renderiza a cada capitulo marcado.
  */
 const readCache = new Map<string, Set<string>>();
+
+/** `store.read` trocado por inteiro (sincronizacao, espelho): o cache envelheceu. */
+export const resetReadCache = (): void => readCache.clear();
 
 const readSet = (provider: string, seriesId: string): Set<string> => {
   const key = seriesKey(provider, seriesId);
