@@ -2540,6 +2540,19 @@ body.ml-v2 .ml-book[data-theme='light'] .ml-book-top {
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
   pointer-events: none;
 }
+.ml-help-group {
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--fg-dim);
+}
+/* fora do leitor (que e' sempre escuro) a lista segue o tema do catalogo */
+body > .ml-help {
+  background: var(--bg-2);
+}
+
 
 /* fila de download de capitulos */
 .ml-dl-queue {
