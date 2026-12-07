@@ -34,7 +34,7 @@ export function contextSection(host: ReaderHost): HTMLElement {
   };
   showMemory();
   const seesPage = host.toggle(
-    s.aiSeesPage ? '🖼️ IA ve a pagina (ligado)' : '🖼️ IA ve a pagina',
+    s.aiSeesPage ? 'IA ve a pagina (ligado)' : 'IA ve a pagina',
     s.aiSeesPage,
     () => {
       s.aiSeesPage = !s.aiSeesPage;
@@ -68,7 +68,7 @@ export function contextSection(host: ReaderHost): HTMLElement {
           showMemory();
         });
       },
-    }, '📖 editar glossario'),
+    }, 'editar glossario'),
     el('button', {
       class: 'ml-btn ml-btn-sm ml-btn-ghost',
       disabled: !series,
@@ -303,9 +303,9 @@ export function buildPopover(r: ReaderHost, extra: { reading: HTMLElement | null
     el(
       'div',
       { class: 'ml-segmented' },
-      modeBtn('✨ IA (contexto)', isAi, 'ai', 'O LLM traduz o texto que o OCR leu, com glossario e contexto da obra'),
+      modeBtn('IA (contexto)', isAi, 'ai', 'O LLM traduz o texto que o OCR leu, com glossario e contexto da obra'),
       modeBtn(
-        '👁️ IA com visao',
+        'IA com visao',
         isVision,
         'vision',
         visionModel
@@ -313,10 +313,10 @@ export function buildPopover(r: ReaderHost, extra: { reading: HTMLElement | null
           : 'Defina um modelo de visao no provedor de IA para usar este modo',
         !visionModel,
       ),
-      modeBtn('🌐 Tradutor Web', !isAi && !isVision, 'ocr', 'Google/MyMemory sobre o texto do OCR, sem IA e sem chave'),
+      modeBtn('Tradutor Web', !isAi && !isVision, 'ocr', 'Google/MyMemory sobre o texto do OCR, sem IA e sem chave'),
     ),
     r.toggle(
-      s.autoTranslate ? '⚡ Traduzir ao abrir (ligado)' : '⚡ Traduzir ao abrir',
+      s.autoTranslate ? 'Traduzir ao abrir (ligado)' : 'Traduzir ao abrir',
       s.autoTranslate,
       () => {
         s.autoTranslate = !s.autoTranslate;
@@ -354,7 +354,7 @@ export function buildPopover(r: ReaderHost, extra: { reading: HTMLElement | null
     el('span', { class: 'ml-popover-label' }, 'Idioma do OCR'),
     ocrLangSelect(r),
     r.toggle(
-      s.neuralDetect ? '🎯 Detector neural (ligado)' : '🎯 Detector neural',
+      s.neuralDetect ? 'Detector neural (ligado)' : 'Detector neural',
       s.neuralDetect,
       () => {
         s.neuralDetect = !s.neuralDetect;

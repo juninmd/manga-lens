@@ -1289,6 +1289,8 @@ textarea:focus-visible {
   top: 48px;
   right: 12px;
   width: 360px;
+  max-height: calc(100vh - 64px);
+  overflow-y: auto;
   background: var(--bar-glass);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
