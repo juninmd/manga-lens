@@ -255,7 +255,7 @@ function wireTabPill(): void {
 }
 
 export function mountChrome(): void {
-  // sem escolha guardada fica "sistema": o CSS segue o prefers-color-scheme
+  // sem escolha guardada fica "sistema": data-theme acompanha o claro/escuro do SO
   applyTheme(getThemeMode());
   document.body.classList.add('ml-v2');
   document.body.prepend(el('div', { class: 'ml-aurora', 'aria-hidden': 'true' }, el('i', {}), el('i', {})));

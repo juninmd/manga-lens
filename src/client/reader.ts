@@ -52,7 +52,7 @@ import { Lens } from './lens.ts';
 import { buildPopover } from './reader-settings.ts';
 
 export class Reader {
-  private host = el('section', { class: 'ml-reader', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Leitor', tabindex: '-1' });
+  private host = el('section', { class: 'ml-reader sn-theme-dark', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Leitor', tabindex: '-1' });
   /** @internal usado pelos modulos reader-* */
   stage = el('div', { class: 'ml-stage' });
   private stageLoading = el(

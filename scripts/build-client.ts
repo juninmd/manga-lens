@@ -32,6 +32,22 @@ await copyFile('src/client/index.html', 'public/index.html');
 await copyFile('src/client/styles.css', 'public/styles.css');
 await copyFile('src/client/theme-v2.css', 'public/theme-v2.css');
 
+// Sonido (design system do juninmd): tokens dos temas + base, sob `@layer sonido.*`,
+// entao as regras do app (fora de camada) sempre vencem. Fontes Inter e Bricolage
+// Grotesque vao junto: no app desktop nao ha' CDN nem node_modules.
+await mkdir('public/vendor/sonido', { recursive: true });
+await copyFile('node_modules/@juninmd/sonido/dist/css/base.css', 'public/vendor/sonido/base.css');
+for (const font of ['inter', 'bricolage-grotesque']) {
+  const from = `node_modules/@fontsource-variable/${font}`;
+  const to = `public/vendor/fonts/${font}`;
+  await mkdir(`${to}/files`, { recursive: true });
+  await copyFile(`${from}/index.css`, `${to}/index.css`);
+  const css = await Bun.file(`${from}/index.css`).text();
+  for (const [, file] of css.matchAll(/url\(\.\/files\/([\w.-]+)\)/g)) {
+    await copyFile(`${from}/files/${file}`, `${to}/files/${file}`);
+  }
+}
+
 // Worker/core do Tesseract entram no bundle: no app desktop nao existe node_modules.
 await mkdir('public/vendor/tesseract', { recursive: true });
 const vendor = [
