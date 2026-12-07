@@ -3,63 +3,8 @@
  * Nenhuma regra de comportamento: so' aparencia, movimento e a casca (trilho, paleta).
  */
 
-/* tema escolhido na mao (botao/paleta) vence o do sistema nos dois sentidos */
-:root[data-theme='light'] {
-    --bg: #f5f6f8;
-    --bg-2: #ffffff;
-    --bg-3: #eceff3;
-    --line: #d5dae2;
-    --fg: #16191f;
-    --fg-dim: #5b6673;
-    --accent-2: #1a73c8;
-    --ok: #157a4f;
-    --bad: #c62828;
-    --bg-hover: #e2e6ec;
-    --line-strong: #b9c1cc;
-    --hover-veil: rgb(0 0 0 / 5%);
-    --accent-soft: #9a3412;
-    --accent-2-soft: #0b4a8a;
-    /* laranja escuro para texto sobre fundo claro (#ff7a45 da so 2,4:1) */
-    --accent-text: #b3400f;
-    --accent-2-on-bg: color-mix(in srgb, var(--accent-2) 12%, var(--bg-2));
-    --fg-strong: #0d0f13;
-    --fg-desc: #3b4654;
-    --fg-read: #6b7684;
-    --ok-text: #046c4e;
-    --bad-text: #b91c1c;
-  color-scheme: light;
-}
-:root[data-theme='dark'] {
-  --bg: #0d0f13;
-  --bg-2: #14171d;
-  --bg-3: #1c2128;
-  --line: #262c35;
-  --fg: #e8ecf2;
-  --fg-dim: #9aa5b4;
-  --accent: #ff7a45;
-  --accent-2: #4aa8ff;
-  --ok: #3ddc97;
-  --bad: #ff5c5c;
-  --stage: #101216;
-  --stage-2: #0c0e11;
-  --bar: #14171d;
-  --bar-glass: rgb(20 23 29 / 98%);
-  --bg-hover: #232a33;
-  --line-strong: #37404c;
-  --hover-veil: rgb(255 255 255 / 4%);
-  --on-accent: #16130f;
-  --accent-soft: #ffd9c7;
-  --accent-2-soft: #d6ecff;
-  --fg-strong: #fff;
-  --fg-desc: #c3ccd8;
-  --fg-read: #8b95a3;
-  --ok-text: #6ee7b7;
-  --bad-text: #fca5a5;
-  color-scheme: dark;
-}
-
 :root {
-  --v2-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --v2-ease: var(--sn-ease);
   --v2-glass: color-mix(in srgb, var(--bg-2) 72%, transparent);
   --v2-rail: 68px;
 }
@@ -146,7 +91,7 @@ body.ml-v2 {
   height: 32px;
   flex: none;
   border-radius: 10px;
-  background: conic-gradient(from 210deg, var(--accent), #ffb36b, var(--accent-2), var(--accent));
+  background: conic-gradient(from 210deg, var(--sn-sig-1), var(--sn-sig-2), var(--sn-sig-3), var(--sn-sig-1));
   display: grid;
   place-items: center;
 }
@@ -635,7 +580,7 @@ body.ml-v2 .ml-popover {
   color: var(--fg-dim);
 }
 .ml-upd-flow .is-new {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .ml-upd-bar {
   position: relative;

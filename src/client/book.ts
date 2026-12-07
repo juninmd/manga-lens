@@ -85,7 +85,7 @@ export function batchParagraphs<T extends { text: string }>(paras: T[], maxCount
  */
 export class BookReader {
   private host = el('section', {
-    class: 'ml-book',
+    class: 'ml-book sn-theme-dark',
     role: 'dialog',
     'aria-modal': 'true',
     'aria-label': 'Leitor de livro',

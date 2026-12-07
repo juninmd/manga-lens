@@ -1,95 +1,53 @@
+/*
+ * Paleta vinda do Sonido (@juninmd/sonido): as variaveis do app apontam para os
+ * tokens `--sn-*`, que trocam sozinhos com `data-theme` (dark/light) no <html>.
+ * O leitor (palco, barras, popover, tooltip) e a pagina do livro ficam escuros nos
+ * dois temas: pagina de manga le melhor sobre fundo escuro e o canvas do OCR
+ * assume isso. Por isso `.ml-reader` e `.ml-book` levam a classe `sn-theme-dark`
+ * e re-declaram as mesmas variaveis aqui (custom property herda ja' resolvida).
+ */
+:root,
+.ml-reader,
+.ml-book {
+  --bg: var(--sn-color-bg);
+  --bg-2: var(--sn-color-surface);
+  --bg-3: var(--sn-color-surface-2);
+  --line: var(--sn-color-border);
+  --line-strong: color-mix(in srgb, var(--sn-color-border) 55%, var(--sn-color-border-control));
+  --fg: var(--sn-color-text);
+  --fg-dim: var(--sn-color-text-dim);
+  --fg-strong: var(--sn-color-text);
+  --fg-desc: color-mix(in srgb, var(--sn-color-text) 55%, var(--sn-color-text-dim));
+  --fg-read: var(--sn-color-text-faint);
+  /* accent: fundo de acao (com --on-accent por cima); accent-text: accent como texto */
+  --accent: var(--sn-color-accent-solid);
+  --accent-text: var(--sn-color-accent);
+  --on-accent: var(--sn-color-on-accent);
+  --accent-soft: color-mix(in srgb, var(--sn-color-accent) 45%, var(--sn-color-text));
+  --accent-2: var(--sn-color-accent-2);
+  --accent-2-soft: color-mix(in srgb, var(--sn-color-accent-2) 45%, var(--sn-color-text));
+  --accent-2-on-bg: color-mix(in srgb, var(--sn-color-accent-2) 12%, var(--sn-color-surface));
+  --ok: var(--sn-color-success);
+  --bad: var(--sn-color-danger);
+  --ok-text: var(--sn-color-success);
+  --bad-text: var(--sn-color-danger);
+  --bg-hover: var(--sn-color-surface-hover);
+  --hover-veil: color-mix(in srgb, var(--sn-color-text) 5%, transparent);
+  /* barras e palco do leitor */
+  --stage: color-mix(in srgb, var(--sn-color-bg) 70%, var(--sn-color-surface));
+  --stage-2: var(--sn-color-bg);
+  --bar: var(--sn-color-surface);
+  --bar-glass: var(--sn-glass-strong);
+  --radius: var(--sn-radius-sm);
+}
+
 :root {
-  --bg: #0d0f13;
-  --bg-2: #14171d;
-  --bg-3: #1c2128;
-  --line: #262c35;
-  --fg: #e8ecf2;
-  --fg-dim: #9aa5b4;
-  --accent: #ff7a45;
-  --accent-2: #4aa8ff;
-  --ok: #3ddc97;
-  --bad: #ff5c5c;
-  --stage: #101216;
-  --stage-2: #0c0e11;
-  /* barras do leitor: sempre escuras, como o palco */
-  --bar: #14171d;
-  --bar-glass: rgb(20 23 29 / 98%);
-  --bg-hover: #232a33;
-  --line-strong: #37404c;
-  --hover-veil: rgb(255 255 255 / 4%);
-  /* texto sobre fundo laranja (botao primario) — igual nos dois temas */
-  --on-accent: #16130f;
-  --accent-soft: #ffd9c7;
-  --accent-2-soft: #d6ecff;
-  --fg-strong: #fff;
-  --fg-desc: #c3ccd8;
-  --fg-read: #8b95a3;
-  --ok-text: #6ee7b7;
-  --bad-text: #fca5a5;
-  --radius: 10px;
   --z-drawer: 40;
   --z-reader: 60;
   --z-chat: 70;
   --z-popover: 80;
   --z-badge: 85;
   --z-toast: 90;
-  color-scheme: dark light;
-}
-
-/*
- * Tema claro segue o sistema. O leitor (palco, barras, popover, tooltip) fica
- * escuro nos dois temas: pagina de manga le melhor sobre fundo escuro e o canvas
- * do OCR assume isso — por isso `.ml-reader` re-declara a paleta escura abaixo.
- */
-@media (prefers-color-scheme: light) {
-  :root {
-    --bg: #f5f6f8;
-    --bg-2: #ffffff;
-    --bg-3: #eceff3;
-    --line: #d5dae2;
-    --fg: #16191f;
-    --fg-dim: #5b6673;
-    --accent-2: #1a73c8;
-    --ok: #157a4f;
-    --bad: #c62828;
-    --bg-hover: #e2e6ec;
-    --line-strong: #b9c1cc;
-    --hover-veil: rgb(0 0 0 / 5%);
-    --accent-soft: #9a3412;
-    --accent-2-soft: #0b4a8a;
-    /* laranja escuro para texto sobre fundo claro (#ff7a45 da so 2,4:1) */
-    --accent-text: #b3400f;
-    --accent-2-on-bg: color-mix(in srgb, var(--accent-2) 12%, var(--bg-2));
-    --fg-strong: #0d0f13;
-    --fg-desc: #3b4654;
-    --fg-read: #6b7684;
-    --ok-text: #046c4e;
-    --bad-text: #b91c1c;
-  }
-}
-
-.ml-reader,
-.ml-book {
-  --bg: #0d0f13;
-  --bg-2: #14171d;
-  --bg-3: #1c2128;
-  --line: #262c35;
-  --fg: #e8ecf2;
-  --fg-dim: #9aa5b4;
-  --accent-2: #4aa8ff;
-  --ok: #3ddc97;
-  --bad: #ff5c5c;
-  --bg-hover: #232a33;
-  --line-strong: #37404c;
-  --hover-veil: rgb(255 255 255 / 4%);
-  --accent-soft: #ffd9c7;
-  --accent-2-soft: #d6ecff;
-  --fg-strong: #fff;
-  --fg-desc: #c3ccd8;
-  --fg-read: #8b95a3;
-  --ok-text: #6ee7b7;
-  --bad-text: #fca5a5;
-  color-scheme: dark;
 }
 
 [inert] {
@@ -124,7 +82,13 @@ body {
   height: 100%;
   background: var(--bg);
   color: var(--fg);
-  font: 14px/1.45 'Inter', 'Segoe UI', system-ui, sans-serif;
+  font: 14px/1.45 var(--sn-font);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--sn-font-display);
 }
 
 body.is-reading {
@@ -185,9 +149,9 @@ textarea:focus-visible {
   background: transparent;
 }
 .ml-btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
+  background: var(--sn-color-btn-primary-bg);
+  border-color: var(--sn-color-btn-primary-border);
+  color: var(--sn-color-btn-primary-fg);
   font-weight: 600;
 }
 .ml-btn.is-on {
@@ -282,7 +246,7 @@ textarea:focus-visible {
   letter-spacing: 0.3px;
 }
 .ml-logo {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 20px;
 }
 .ml-search {
@@ -312,7 +276,7 @@ textarea:focus-visible {
   color: var(--fg);
 }
 .ml-typetab-manga.is-on {
-  color: var(--accent-text, var(--accent));
+  color: var(--accent-text);
   border-color: var(--accent);
 }
 .ml-typetab-hq.is-on {
@@ -713,7 +677,7 @@ textarea:focus-visible {
   padding: 1px 5px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 30%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 700;
 }
 
@@ -1294,15 +1258,15 @@ textarea:focus-visible {
 }
 
 .ml-btn-action-primary {
-  background: linear-gradient(135deg, #ff7a45, #ff531d);
-  border: 1px solid #ff7a45;
-  color: var(--on-accent);
+  background: var(--sn-color-btn-primary-bg);
+  border: 1px solid var(--sn-color-btn-primary-border);
+  color: var(--sn-color-btn-primary-fg);
   font-weight: 700;
-  box-shadow: 0 2px 10px rgba(255, 122, 69, 0.3);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 .ml-btn-action-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #ff8b5c, #ff6533);
-  box-shadow: 0 4px 14px rgba(255, 122, 69, 0.45);
+  filter: brightness(1.08);
+  box-shadow: var(--sn-shadow-glow);
   transform: translateY(-1px);
 }
 
@@ -1666,7 +1630,7 @@ textarea:focus-visible {
 .ml-nav-box {
   position: absolute;
   border: 2px solid var(--accent);
-  background: rgb(255 122 69 / 18%);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
   border-radius: 3px;
 }
 
@@ -1896,7 +1860,7 @@ body.is-reading #toasts {
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border: 1px solid var(--accent);
-  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.65), 0 0 18px rgba(255, 122, 69, 0.25);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.65), 0 0 18px color-mix(in srgb, var(--accent) 25%, transparent);
   border-radius: 8px;
   padding: 10px 14px;
   /* transparente ao ponteiro de proposito: o palco continua recebendo os moves
@@ -1934,7 +1898,7 @@ body.is-reading #toasts {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .ml-tooltip-confidence {

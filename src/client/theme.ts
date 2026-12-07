@@ -1,11 +1,17 @@
 /**
  * Tema: "sistema" (segue o claro/escuro do SO) ou fixo. A escolha fixa fica em
- * `localStorage`; "sistema" e' a ausencia dela — o CSS so' ve `data-theme` quando
- * a pessoa escolheu, e sem ele cai no `prefers-color-scheme`.
+ * `localStorage`; "sistema" e' a ausencia dela.
+ *
+ * As cores vem dos tokens do Sonido, que so' trocam por `data-theme` no <html>
+ * (sem `prefers-color-scheme` no CSS). Por isso o atributo fica sempre preenchido
+ * com o tema que vale agora, e no modo "sistema" acompanha a troca do SO.
  */
 export type ThemeMode = 'system' | 'light' | 'dark';
 
 const KEY = 'ml:theme';
+
+const systemTheme = (): 'light' | 'dark' =>
+  typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
 
 export function getThemeMode(): ThemeMode {
   try {
@@ -16,10 +22,20 @@ export function getThemeMode(): ThemeMode {
   }
 }
 
+let watching = false;
+
+/** No modo "sistema", troca junto com o SO sem recarregar. */
+function watchSystem(): void {
+  if (watching || typeof matchMedia !== 'function') return;
+  watching = true;
+  matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
+    if (getThemeMode() === 'system') document.documentElement.dataset.theme = systemTheme();
+  });
+}
+
 export function applyTheme(mode: ThemeMode): void {
-  const root = document.documentElement;
-  if (mode === 'system') delete root.dataset.theme;
-  else root.dataset.theme = mode;
+  document.documentElement.dataset.theme = mode === 'system' ? systemTheme() : mode;
+  watchSystem();
   try {
     if (mode === 'system') localStorage.removeItem(KEY);
     else localStorage.setItem(KEY, mode);
@@ -32,7 +48,7 @@ export function applyTheme(mode: ThemeMode): void {
 export const effectiveTheme = (): 'light' | 'dark' => {
   const set = document.documentElement.dataset['theme'];
   if (set === 'light' || set === 'dark') return set;
-  return matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  return systemTheme();
 };
 
 export const toggleTheme = (): void => applyTheme(effectiveTheme() === 'dark' ? 'light' : 'dark');
