@@ -1,6 +1,6 @@
 # Fontes de HQs, mangás e livros
 
-Foram adicionadas **82 fontes**: 81 de mangás e uma de HQs (HQ Now, em português). Com a fonte de livros (Project Gutenberg), o catálogo padrão tem **72 fontes online** — 68 de mangá, 3 de HQ e 1 de livros — e a biblioteca local. As fontes novas e MangaRead cobrem português, inglês, espanhol e francês. Em 20/11/2026 foram removidas 11 fontes cujo site estava fora do ar (DNS, HTTP 403, 500, 526 ou tempo esgotado): MangaLivre, RichtoScan, Harmony-Scan, Ver Manhwas, Fleur Blanche, Anisa Scans, MangaYY, Tsundoku Traduções, CulturedWorks, Galaxy Manga e Raven Scans. Em 29/11/2026 saíram 7 fontes cujo foco é conteúdo adulto, yaoi ou yuri: Manga District, Toonily, Decadence Scans, Café com Yaoi, Amuy, Yuri-Online e Yuri on Air.
+Foram adicionadas **82 fontes**: 81 de mangás e uma de HQs (HQ Now, em português). Com a fonte de livros (Project Gutenberg), o catálogo padrão tem **65 fontes online** — 61 de mangá, 3 de HQ e 1 de livros — e a biblioteca local. As fontes novas e MangaRead cobrem português, inglês, espanhol e francês. Em 20/11/2026 foram removidas 11 fontes cujo site estava fora do ar (DNS, HTTP 403, 500, 526 ou tempo esgotado): MangaLivre, RichtoScan, Harmony-Scan, Ver Manhwas, Fleur Blanche, Anisa Scans, MangaYY, Tsundoku Traduções, CulturedWorks, Galaxy Manga e Raven Scans. Em 29/11/2026 saíram 7 fontes cujo foco é conteúdo adulto, yaoi ou yuri: Manga District, Toonily, Decadence Scans, Café com Yaoi, Amuy, Yuri-Online e Yuri on Air. Em 07/12/2026 saíram mais 7: Nebulosa Scan, Euphoria Scan, Monopoly Scan, Hanami Heaven (`noindexscan`), MangaOwl.io, Inkapk e Bymichi Scan, por conteúdo +18 ou problemas.
 
 ## Livros: Project Gutenberg
 
@@ -51,22 +51,17 @@ Os testes locais passaram: `bun run check` (280 testes) e `bun run build:client`
 | [SamuraiScan](https://samurai.j5z.xyz) | manhuaonline | es | Mangá | Madara | Leitura validada |
 | [Inmortal Scan](https://scan-inmortal.com) | inmortalscan | es | Mangá | Madara | Leitura validada |
 | [MHScans](https://mhscans.com) | mhscans | es | Mangá | Madara | Leitura validada |
-| [Monopoly Scan](https://monopolymanhua.com) | monopolyscan | es | Mangá | Madara | Leitura validada |
 | [Mundo Manhwa](https://mundomanhwa.com) | mundomanhwa | es | Mangá | Madara | Leitura validada |
 | [Ragnarok Scanlation](https://ragnarokscanlation.org) | ragnarokscanlation | es | Mangá | Madara | Leitura validada |
 
 
 
-| [Euphoria Scan](https://euphoriascan.com) | euphoriascan | pt-br | Mangá | Madara | Leitura validada |
 
 | [Hunters Scans](https://readhunters.xyz) | huntersscans | pt-br | Mangá | Madara | Leitura validada |
 | [Kami Sama Explorer](https://leitor.kamisama.com.br) | kamisamaexplorer | pt-br | Mangá | Madara | Leitura validada |
-| [Inkapk](https://inkapk.net) | inkapk | pt-br | Mangá | Madara | Leitura validada |
 | [Little Tyrant](https://tiraninha.world) | littletyrant | pt-br | Mangá | Madara | Leitura validada |
 | [Monte Tai](https://montetaiscanlator.xyz) | montetai | pt-br | Mangá | Madara | Leitura validada |
 | [Ninja Scan](https://ninjacomics.xyz) | ninjascan | pt-br | Mangá | Madara | Leitura validada |
-| [Nebulosa Scan](https://nebulosascan.com) | nebulosascan | pt-br | Mangá | Madara | Leitura validada |
-| [Hanami Heaven](https://hanamiheaven.org) | noindexscan | pt-br | Mangá | Madara | Leitura validada |
 | [Nocturne Summer](https://nocfsb.com) | nocturnesummer | pt-br | Mangá | Madara | Leitura validada |
 | [MR Tenzus](https://mrtenzus.com) | mrtenzus | pt-br | Mangá | Madara | Leitura validada |
 
@@ -79,7 +74,6 @@ Os testes locais passaram: `bun run check` (280 testes) e `bun run build:client`
 
 | [Mangasushi](https://mangasushi.org) | mangasushi | en | Mangá | Madara | Leitura validada |
 | [ManhuaHot](https://manhuahot.com) | manhuahot | en | Mangá | Madara | Leitura validada |
-| [MangaOwl.io (unoriginal)](https://mangaowl.io) | mangaowlio | en | Mangá | Madara | Leitura validada |
 | [Manhuanext](https://manhuanext.com) | manhuanext | en | Mangá | Madara | Leitura validada |
 | [ManhwaNex](https://manhwanex.com) | manhwanex | en | Mangá | Madara | Leitura validada |
 | [Manhwa Reads](https://manhwareads.com) | manhwareads | en | Mangá | Madara | Leitura validada |
@@ -92,7 +86,6 @@ Os testes locais passaram: `bun run check` (280 testes) e `bun run build:client`
 | [YakshaComics](https://yakshacomics.com) | yakshacomics | en | Mangá | Madara | Leitura validada |
 | [Celestial Moon](https://celestialmoonscan.es) | celestialmoon | es | Mangá | MangaThemesia | Leitura validada |
 | [Asia Lotus](https://asialotuss.com) | asialotus | es | Mangá | MangaThemesia | Leitura validada |
-| [Bymichi Scan](https://bymichiby.com) | bymichiscan | es | Mangá | MangaThemesia | Leitura validada |
 | [Cerberus Series](https://legionscans.com) | cerberusseries | es | Mangá | MangaThemesia | Leitura validada |
 | [Uchuujin Projects](https://uchuujinmangas.com) | uchuujinprojects | es | Mangá | MangaThemesia | Leitura validada |
 | [Lelmanga](https://www.lelmanga.com) | lelmanga | fr | Mangá | MangaThemesia | Leitura validada |

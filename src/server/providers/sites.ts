@@ -110,16 +110,6 @@ export const builtinMadaraSites: MadaraSite[] = [
     "imageHosts": []
   },
   {
-    "id": "monopolyscan",
-    "name": "Monopoly Scan",
-    "base": "https://monopolymanhua.com",
-    "lang": "es",
-    "contentType": "manga",
-    "seriesPath": "manga",
-    "userAgent": "MangaLens/0.1.0",
-    "imageHosts": []
-  },
-  {
     "id": "mundomanhwa",
     "name": "Mundo Manhwa",
     "base": "https://mundomanhwa.com",
@@ -142,16 +132,6 @@ export const builtinMadaraSites: MadaraSite[] = [
     "imageHosts": []
   },
   {
-    "id": "euphoriascan",
-    "name": "Euphoria Scan",
-    "base": "https://euphoriascan.com",
-    "lang": "pt-br",
-    "contentType": "manga",
-    "seriesPath": "manga",
-    "userAgent": "MangaLens/0.1.0",
-    "imageHosts": []
-  },
-  {
     "id": "huntersscans",
     "name": "Hunters Scans",
     "base": "https://readhunters.xyz",
@@ -168,16 +148,6 @@ export const builtinMadaraSites: MadaraSite[] = [
     "lang": "pt-br",
     "contentType": "manga",
     "seriesPath": "manga",
-    "userAgent": "MangaLens/0.1.0",
-    "imageHosts": []
-  },
-  {
-    "id": "inkapk",
-    "name": "Inkapk",
-    "base": "https://inkapk.net",
-    "lang": "pt-br",
-    "contentType": "manga",
-    "seriesPath": "obras",
     "userAgent": "MangaLens/0.1.0",
     "imageHosts": []
   },
@@ -207,26 +177,6 @@ export const builtinMadaraSites: MadaraSite[] = [
     "id": "ninjascan",
     "name": "Ninja Scan",
     "base": "https://ninjacomics.xyz",
-    "lang": "pt-br",
-    "contentType": "manga",
-    "seriesPath": "manga",
-    "userAgent": "MangaLens/0.1.0",
-    "imageHosts": []
-  },
-  {
-    "id": "nebulosascan",
-    "name": "Nebulosa Scan",
-    "base": "https://nebulosascan.com",
-    "lang": "pt-br",
-    "contentType": "manga",
-    "seriesPath": "manga",
-    "userAgent": "MangaLens/0.1.0",
-    "imageHosts": []
-  },
-  {
-    "id": "noindexscan",
-    "name": "Hanami Heaven",
-    "base": "https://hanamiheaven.org",
     "lang": "pt-br",
     "contentType": "manga",
     "seriesPath": "manga",
@@ -338,16 +288,6 @@ export const builtinMadaraSites: MadaraSite[] = [
     "imageHosts": [
       "cdn.manhuahot.com"
     ]
-  },
-  {
-    "id": "mangaowlio",
-    "name": "MangaOwl.io (unoriginal)",
-    "base": "https://mangaowl.io",
-    "lang": "en",
-    "contentType": "manga",
-    "seriesPath": "read-1",
-    "userAgent": "MangaLens/0.1.0",
-    "imageHosts": []
   },
   {
     "id": "manhuanext",
@@ -487,16 +427,6 @@ export const builtinThemesiaSites: MadaraSite[] = [
     "imageHosts": [
       "img.gopar.dev"
     ]
-  },
-  {
-    "id": "bymichiscan",
-    "name": "Bymichi Scan",
-    "base": "https://bymichiby.com",
-    "lang": "es",
-    "contentType": "manga",
-    "seriesPath": "manga",
-    "userAgent": "MangaLens/0.1.0",
-    "imageHosts": []
   },
   {
     "id": "cerberusseries",
