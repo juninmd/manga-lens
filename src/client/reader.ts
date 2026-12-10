@@ -417,7 +417,7 @@ export class Reader {
     const coverBtn =
       s.mode === 'double'
         ? this.toggle(
-            '↔ capa',
+            'Capa sozinha',
             this.viewer.coverOffset === 1,
             () => this.toggleCoverOffset(),
             'Deslocar a dupla em uma pagina, deixando a capa sozinha (Shift+D)',
@@ -440,8 +440,8 @@ export class Reader {
       disabled: this.busy,
       onclick: () => void this.runTranslate(),
       title: this.busy ? 'traducao em andamento — use cancelar' : 'Traduzir o capitulo inteiro, a partir desta pagina (tecla R)',
-      ...iconLabel('🪄 Traduzir').aria,
-    }, ...iconLabel('🪄 Traduzir').children);
+      ...iconLabel('Traduzir').aria,
+    }, ...iconLabel('Traduzir').children);
   }
 
   /** OCR/cancelar e Original. */
@@ -455,7 +455,7 @@ export class Reader {
             'aria-label': 'Cancelar OCR',
             onclick: () => this.ocrAbort?.abort(),
             title: 'Cancelar o OCR/traducao em andamento',
-          }, ...iconLabel('✖ cancelar').children)
+          }, ...iconLabel('Cancelar').children)
         : el('button', {
             class: 'ml-btn ml-btn-sm',
             onclick: () => void this.runOcrOnly(),
@@ -464,10 +464,10 @@ export class Reader {
               s.translateMode === 'vision'
                 ? 'No modo IA com visao o Tesseract nao roda: quem le os baloes e o modelo, ao traduzir'
                 : 'Reconhecer texto (OCR) so nas paginas visiveis, sem traduzir (tecla O)',
-            ...iconLabel('🔍 OCR').aria,
-          }, ...iconLabel('🔍 OCR').children),
+            ...iconLabel('OCR').aria,
+          }, ...iconLabel('OCR').children),
       this.toggle(
-        s.showOriginal ? '👁️ original (ligado)' : '👁️ Original',
+        s.showOriginal ? 'Original (ligado)' : 'Original',
         s.showOriginal,
         () => {
           s.showOriginal = !s.showOriginal;
@@ -478,7 +478,7 @@ export class Reader {
         'Alternar entre a pagina original e os baloes traduzidos (tecla T)',
       ),
       this.toggle(
-        s.lens ? '🔎 lente (ligada)' : '🔎 Lente',
+        s.lens ? 'Lente (ligada)' : 'Lente',
         s.lens,
         () => this.toggleLens(),
         'Pagina original; segure o ponteiro parado para ver a traducao numa lupa (tecla L)',
@@ -495,7 +495,7 @@ export class Reader {
     this.setStatus(store.settings.lens ? 'lente ligada: segure o ponteiro sobre a pagina para espiar' : 'lente desligada');
   }
 
-  private optionsButton(label = '⚙️ Opcoes'): HTMLElement {
+  private optionsButton(label = 'Opcoes'): HTMLElement {
     return el('button', {
       id: 'ml-btn-options',
       class: `ml-btn ml-btn-sm ${this.popoverOpen ? 'is-on' : ''}`,
@@ -515,34 +515,34 @@ export class Reader {
         class: 'ml-btn ml-btn-sm',
         onclick: () => void this.visionRead(),
         title: 'IA descreve a pagina inteira (modelo de visao)',
-        ...iconLabel('🤖 Visao').aria,
-      }, ...iconLabel('🤖 Visao').children),
+        ...iconLabel('Visao').aria,
+      }, ...iconLabel('Visao').children),
       el('button', {
         class: 'ml-btn ml-btn-sm',
         onclick: () => (this.chat.classList.contains('is-open') ? closeChat(this) : openChat(this)),
         title: 'Assistente de leitura',
-        ...iconLabel('💬 Explicar').aria,
-      }, ...iconLabel('💬 Explicar').children),
+        ...iconLabel('Explicar').aria,
+      }, ...iconLabel('Explicar').children),
       (this.speakBtn = el('button', {
         class: 'ml-btn ml-btn-sm',
         onclick: () => this.toggleSpeech(),
         title: 'Le em voz alta os baloes traduzidos desta pagina e segue pelas proximas (motor e voz em Configuracoes > Livros)',
         'aria-pressed': String(Boolean(this.speaker)),
-        ...iconLabel('🔊 Ouvir').aria,
-      }, ...iconLabel('🔊 Ouvir').children)),
+        ...iconLabel('Ouvir').aria,
+      }, ...iconLabel('Ouvir').children)),
       (this.bookmarkBtn = this.bookmarkButton()),
       el('button', {
         class: 'ml-btn ml-btn-sm',
         onclick: (e: MouseEvent) => void this.downloadCurrent(e.currentTarget as HTMLButtonElement),
         title: 'Baixa o capitulo como CBZ para ler offline (vai para a pasta da obra na biblioteca local, se configurada)',
-        ...iconLabel('⬇ Baixar').aria,
-      }, ...iconLabel('⬇ Baixar').children),
+        ...iconLabel('Baixar').aria,
+      }, ...iconLabel('Baixar').children),
       el('button', {
         class: 'ml-btn ml-btn-sm',
         onclick: (e: MouseEvent) => void this.downloadTranslated(e.currentTarget as HTMLButtonElement),
         title: 'Baixa o capitulo com os baloes traduzidos como CBZ (traduza antes com R; paginas sem traducao saem como o original)',
-        ...iconLabel('⬇ Traduzido').aria,
-      }, ...iconLabel('⬇ Traduzido').children),
+        ...iconLabel('Baixar traduzido').aria,
+      }, ...iconLabel('Baixar traduzido').children),
       // iPhone nao tem requestFullscreen: botao inerte confunde mais que a ausencia
       document.fullscreenEnabled
         ? el('button', {
@@ -550,7 +550,7 @@ export class Reader {
             onclick: () => void this.toggleFullscreen(),
             title: 'Alternar tela cheia (tecla F)',
             'aria-label': 'Alternar tela cheia',
-          }, '⛶')
+          }, 'Tela cheia')
         : null,
     ].filter((n): n is HTMLElement => n !== null);
   }
@@ -635,36 +635,23 @@ export class Reader {
   private buildTopBar(): HTMLElement {
     const back = el(
       'button',
-      { class: 'ml-btn ml-btn-ghost', onclick: () => this.close(), title: 'Voltar ao catalogo', ...iconLabel('‹ voltar').aria },
-      ...iconLabel('‹ voltar').children,
+      { class: 'ml-btn ml-btn-ghost', onclick: () => this.close(), title: 'Voltar ao catalogo', 'aria-label': 'Voltar' },
+      '‹ Voltar',
     );
     const title = el('div', { class: 'ml-reader-title', id: 'reader-title' });
 
-    // Celular: cinco linhas de botoes deixavam um terco da tela para a pagina.
-    // Fica so' o essencial; o resto mora no popover, montado pelos mesmos construtores.
-    if (this.compact) {
-      return el(
-        'header',
-        { class: 'ml-reader-top is-compact' },
-        back,
-        title,
-        this.pageLabel,
-        // ocupado, o cancelar entra no lugar do Traduzir: no celular ele so' existia dentro do "mais"
-        this.busy ? this.ocrControls()[0]! : this.translateButton(),
-        this.optionsButton('⋯ mais'),
-      );
-    }
-
-    const [modes, coverBtn, fits, rtlBtn] = this.readingControls();
+    // Uma barra so', em qualquer tela: voltar / titulo / pagina / traduzir / mais.
+    // O resto (modo, ajuste, OCR, ferramentas) mora no popover "Mais", montado
+    // pelos mesmos construtores, para a pagina ser o foco.
     return el(
       'header',
-      { class: 'ml-reader-top' },
-      // Esquerda: Navegação e Informações
-      el('div', { class: 'ml-top-left' }, back, title, this.originBadge(), this.pageLabel),
-      // Centro: Modos de Leitura/Ajuste + Ações de Tradução
-      el('div', { class: 'ml-top-center' }, modes, coverBtn, fits, rtlBtn, this.translateButton(), ...this.ocrControls()),
-      // Direita: Configurações, Assistente e Ferramentas
-      el('div', { class: 'ml-top-right' }, this.optionsButton(), ...this.toolControls()),
+      { class: 'ml-reader-top is-compact' },
+      back,
+      title,
+      this.pageLabel,
+      // ocupado, o cancelar entra no lugar do Traduzir
+      this.busy ? this.ocrControls()[0]! : this.translateButton(),
+      this.optionsButton('Mais'),
     );
   }
 
@@ -690,11 +677,11 @@ export class Reader {
   /** @internal usado pelos modulos reader-* */
   buildPopover(): void {
     buildPopover(this, {
-      reading: this.compact ? this.readingSection() : null,
+      reading: this.readingSection(),
       foot: el(
         'div',
         { class: 'ml-popover-foot' },
-        el('button', { class: 'ml-btn ml-btn-sm ml-btn-ghost', onclick: () => this.toggleHelp(true), title: 'Lista de atalhos (tecla ?)' }, '⌨ atalhos'),
+        el('button', { class: 'ml-btn ml-btn-sm ml-btn-ghost', onclick: () => this.toggleHelp(true), title: 'Lista de atalhos (tecla ?)' }, 'Atalhos'),
         el('button', { class: 'ml-btn ml-btn-sm ml-btn-ghost', onclick: () => this.restoreDefaults() }, 'restaurar padroes'),
       ),
     });
@@ -724,7 +711,7 @@ export class Reader {
           this.refreshBookmark();
         },
       },
-      marked ? '🔖 marcado' : '🔖 marcar',
+      marked ? 'Marcado' : 'Marcar',
     );
   }
 

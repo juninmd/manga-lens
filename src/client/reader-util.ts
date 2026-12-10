@@ -64,7 +64,7 @@ export function imageReady(img: HTMLImageElement, timeoutMs = 20_000): Promise<b
  * acessivel, o rotulo inteiro vai para aria-label.
  */
 export function iconLabel(text: string): { children: (string | HTMLElement)[]; aria: Record<string, string> } {
-  const m = /^(\S+)\s+(.+)$/.exec(text);
+  const m = /^(\p{Extended_Pictographic}\S*)\s+(.+)$/u.exec(text);
   if (!m) return { children: [text], aria: {} };
   return { children: [`${m[1]} `, el('span', { class: 'ml-btn-label' }, m[2]!)], aria: { 'aria-label': text } };
 }
