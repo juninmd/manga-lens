@@ -31,6 +31,7 @@ for (const build of [result, worker]) {
 await copyFile('src/client/index.html', 'public/index.html');
 await copyFile('src/client/styles.css', 'public/styles.css');
 await copyFile('src/client/theme-v2.css', 'public/theme-v2.css');
+await copyFile('src/client/jobs.css', 'public/jobs.css');
 
 // Sonido (design system do juninmd): tokens dos temas + base, sob `@layer sonido.*`,
 // entao as regras do app (fora de camada) sempre vencem. Fontes Inter e Bricolage
