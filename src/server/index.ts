@@ -7,6 +7,7 @@ import { gunzipSync } from 'node:zlib';
 import { config, getProviderConfig, hostAllowed, normalizeProvider, saveAiConfig } from './config.ts';
 import { normalizeProviderImage } from './provider-image.ts';
 import { getCachedImage, putCachedImage } from './image-cache.ts';
+import { clearStorage, isStorageArea, storageUsage } from './storage.ts';
 import { signUrl, verifyUrl } from './sign.ts';
 import { HttpError, httpFetch } from './http.ts';
 import { enabledProviders, getProvider, providers, searchAll } from './providers/index.ts';
@@ -851,6 +852,15 @@ app.post('/api/ai/memory/clear', async (c) => {
   if (!key) return c.json({ error: 'series obrigatorio' }, 400);
   await forget(key.series, key.target);
   return c.json({ ok: true });
+});
+
+app.get('/api/storage', async (c) => c.json({ areas: await storageUsage() }));
+
+app.post('/api/storage/clear', async (c) => {
+  const body = (await c.req.json().catch(() => null)) as { area?: unknown } | null;
+  if (!isStorageArea(body?.area)) return c.json({ error: 'area invalida' }, 400);
+  await clearStorage(body.area);
+  return c.json({ areas: await storageUsage() });
 });
 
 app.post('/api/ai/vision', async (c) => {

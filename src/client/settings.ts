@@ -5,6 +5,7 @@ import { TESS_LANG_OPTIONS } from './ocr.ts';
 import { persist, resetSettings, store, type Settings } from './state.ts';
 import { applyTheme, getThemeMode, type ThemeMode } from './theme.ts';
 import { getSyncConfig, setSyncConfig, syncNow } from './sync.ts';
+import { storageBlock } from './storage-settings.ts';
 import { el, plural, toast } from './ui.ts';
 import { notificationsSupported } from './updates.ts';
 import {
@@ -381,6 +382,8 @@ const sections: Section[] = [
           rerender();
         }),
       ),
+      el('h4', { class: 'ml-set-sub' }, 'Armazenamento'),
+      storageBlock(),
       el('p', { class: 'ml-set-note' }, 'Tudo fica neste aparelho: progresso, favoritos e correções vivem no armazenamento do app (e na pasta de sincronização, se você ligar). Só o texto reconhecido vai ao tradutor que você escolheu.'),
     ],
   },

@@ -293,6 +293,17 @@ const postJson = <T>(path: string, body: unknown): Promise<T> =>
 export const saveGlossaryTerm = (series: string, target: string, term: { orig: string; pt: string; gender: string; was?: string }): Promise<{ term: GlossaryTerm }> =>
   postJson('/api/ai/memory/term', { series, target, ...term });
 
+export interface StorageArea {
+  area: string;
+  label: string;
+  hint: string;
+  bytes: number;
+}
+
+export const getStorage = (): Promise<{ areas: StorageArea[] }> => json('/api/storage');
+
+export const clearStorageArea = (area: string): Promise<{ areas: StorageArea[] }> => postJson('/api/storage/clear', { area });
+
 export const removeGlossaryTerm = (series: string, target: string, orig: string): Promise<{ removed: boolean }> =>
   postJson('/api/ai/memory/term/delete', { series, target, orig });
 
