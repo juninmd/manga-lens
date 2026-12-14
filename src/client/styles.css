@@ -2370,6 +2370,12 @@ body.is-reading #toasts {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.ml-pal .ml-gloss-row.is-pending {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 122px auto auto;
+}
+.ml-gloss-row.is-pending .ml-input {
+  border-color: color-mix(in srgb, var(--warn, #f59e0b) 70%, var(--line));
+}
 .ml-gloss-row.is-locked .ml-input {
   border-color: color-mix(in srgb, var(--accent-2) 55%, var(--line));
 }
@@ -2384,7 +2390,8 @@ body.is-reading #toasts {
 }
 @media (max-width: 600px) {
   .ml-pal .ml-gloss-row,
-  .ml-gloss-add {
+  .ml-gloss-add,
+  .ml-pal .ml-gloss-row.is-pending {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }

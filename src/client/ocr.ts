@@ -1070,6 +1070,7 @@ export async function translateBlocks(
       w: Math.round(b.w),
       h: Math.round(b.h),
       ...(b.mask ? {} : { kind: 'free' as const }),
+      confidence: Math.round(b.confidence),
     })),
     ...meta,
   });

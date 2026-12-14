@@ -237,7 +237,7 @@ export const getEngines = (): Promise<TranslateEngineInfo[]> => json('/api/trans
 export const getTargets = (): Promise<TargetLangInfo[]> => json('/api/translate/targets');
 
 export const translate = (body: {
-  blocks: { id: number; text: string; x?: number; y?: number; w?: number; h?: number; kind?: 'free' }[];
+  blocks: { id: number; text: string; x?: number; y?: number; w?: number; h?: number; kind?: 'free'; confidence?: number }[];
   sourceLang?: string;
   series?: string;
   chapter?: string;
@@ -267,6 +267,8 @@ export interface GlossaryTerm {
   gender: 'm' | 'f' | '?';
   /** escrito ou corrigido por quem le: a IA nao altera */
   locked?: boolean;
+  /** aprendido de um balao de OCR incerto: fica fora do prompt ate' quem le confirmar */
+  pending?: boolean;
 }
 
 export interface SeriesMemory {

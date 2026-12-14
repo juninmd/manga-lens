@@ -157,4 +157,22 @@ describe('glossario editado por quem le', () => {
     ]);
     expect((await memorySummary(s, 'pt-BR')).glossary.map((g) => g.orig).sort()).toEqual(['Hokage', 'Iruka', 'Mizuki']);
   });
+
+  test('termo lido com OCR incerto fica pendente, fora do prompt, ate quem le confirmar', async () => {
+    const s = fresh();
+    await remember(s, 'pt-BR', '1', 0, { glossary: [{ orig: 'OCEMON FOX', pt: 'OCEMON FOX', gender: '?', uncertain: true }] });
+    expect((await memorySummary(s, 'pt-BR')).glossary[0]?.pending).toBe(true);
+    expect((await contextFor(s, 'pt-BR', '1', 1)).glossary).toEqual([]);
+    await setTerm(s, 'pt-BR', { orig: 'OCELOT FOX', pt: 'Ocelot Fox', was: 'OCEMON FOX' });
+    const [only] = (await memorySummary(s, 'pt-BR')).glossary;
+    expect(only).toEqual({ orig: 'OCELOT FOX', pt: 'Ocelot Fox', gender: '?', locked: true });
+    expect((await contextFor(s, 'pt-BR', '1', 1)).glossary).toHaveLength(1);
+  });
+
+  test('a mesma grafia lida de novo com confianca deixa de ser pendente', async () => {
+    const s = fresh();
+    await remember(s, 'pt-BR', '1', 0, { glossary: [{ orig: 'Haruka', pt: 'Haruka', gender: '?', uncertain: true }] });
+    await remember(s, 'pt-BR', '1', 1, { glossary: [{ orig: 'Haruka', pt: 'Haruka', gender: '?', uncertain: false }] });
+    expect((await contextFor(s, 'pt-BR', '1', 2)).glossary.map((g) => g.orig)).toEqual(['Haruka']);
+  });
 });

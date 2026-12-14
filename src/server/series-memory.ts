@@ -11,6 +11,8 @@ export interface GlossaryEntry {
   gender: Gender;
   /** escrito ou corrigido por quem le: o modelo nunca altera nem descarta */
   locked?: boolean;
+  /** aprendido de um balao com OCR incerto: nao vai ao prompt ate' quem le confirmar (ou o OCR repetir a grafia com confianca) */
+  pending?: boolean;
 }
 
 export interface PageNote {
@@ -102,8 +104,10 @@ export async function contextFor(
     .filter((n) => before(n, chapter, page))
     .sort((a, b) => position(a) - position(b))
     .slice(-NOTES_IN_PROMPT);
-  // os fixados primeiro: se o modelo truncar a atencao no fim da lista, o que quem le corrigiu ja' passou
-  const glossary = [...mem.glossary.filter((g) => g.locked), ...mem.glossary.filter((g) => !g.locked)];
+  // os fixados primeiro: se o modelo truncar a atencao no fim da lista, o que quem le corrigiu ja' passou.
+  // Termo pendente fica de fora: e' o erro de OCR que a memoria congelava ("OCEMON FOX")
+  const usable = mem.glossary.filter((g) => !g.pending);
+  const glossary = [...usable.filter((g) => g.locked), ...usable.filter((g) => !g.locked)];
   return { glossary, notes };
 }
 
@@ -129,15 +133,21 @@ export function remember(
       const pt = cleanText(raw?.pt, MAX_TERM);
       if (!orig || !pt || !isTerm(orig)) continue;
       const gender: Gender = raw.gender === 'm' || raw.gender === 'f' ? raw.gender : '?';
+      const uncertain = raw.uncertain === true;
       const known = mem.glossary.find((g) => g.orig.toLowerCase() === orig.toLowerCase());
       if (known) {
+        // a mesma grafia lida de novo com confianca: o OCR concorda com ele mesmo
+        if (known.pending && !uncertain && !known.locked) {
+          delete known.pending;
+          changed = true;
+        }
         // termo fixado e' decisao de quem le: nem o genero o modelo completa
         if (!known.locked && known.gender === '?' && gender !== '?') {
           known.gender = gender;
           changed = true;
         }
       } else if (mem.glossary.filter((g) => !g.locked).length < MAX_GLOSSARY) {
-        mem.glossary.push({ orig, pt, gender });
+        mem.glossary.push(uncertain ? { orig, pt, gender, pending: true } : { orig, pt, gender });
         changed = true;
       }
     }
