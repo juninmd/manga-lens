@@ -8,6 +8,8 @@ export interface PageBlock {
   h?: number;
   /** `free` = texto fora de balao (legenda, narracao, placa, onomatopeia): o detector sabe, o LLM nao */
   kind?: 'free';
+  /** confianca do OCR neste balao (0 a 100); ausente = nao informada */
+  confidence?: number;
 }
 
 export const MAX_BLOCKS = 300;
@@ -55,6 +57,7 @@ export function sanitizeBlocks(raw: unknown, maxChars = MAX_BLOCK_CHARS): PageBl
     const raw = item.text.slice(0, maxChars * 4);
     const block: PageBlock = { id: item.id as number, text: collapseRepeats(flattenLines(raw), maxChars) };
     if (item.kind === 'free') block.kind = 'free';
+    if (finite(item.confidence)) block.confidence = Math.min(100, Math.max(0, Math.round(item.confidence)));
     if (finite(item.x) && finite(item.y) && finite(item.w) && finite(item.h) && item.w > 0 && item.h > 0) {
       Object.assign(block, { x: item.x, y: item.y, w: item.w, h: item.h });
     }

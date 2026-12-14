@@ -7,6 +7,8 @@ import { gunzipSync } from 'node:zlib';
 import { config, getProviderConfig, hostAllowed, normalizeProvider, saveAiConfig } from './config.ts';
 import { normalizeProviderImage } from './provider-image.ts';
 import { getCachedImage, putCachedImage } from './image-cache.ts';
+import { resetUsage, usageReport } from './ai-usage.ts';
+import { clearStorage, isStorageArea, storageUsage } from './storage.ts';
 import { signUrl, verifyUrl } from './sign.ts';
 import { HttpError, httpFetch } from './http.ts';
 import { enabledProviders, getProvider, providers, searchAll } from './providers/index.ts';
@@ -35,7 +37,7 @@ import {
 } from './ai.ts';
 import { MAX_PROSE_CHARS, sanitizeBlocks } from './page-text.ts';
 import { parseStyle } from './translate-prompt.ts';
-import { modelBytes } from './models.ts';
+import { mangaOcrStatus, modelBytes } from './models.ts';
 import { forget, memorySummary, removeTerm, setTerm } from './series-memory.ts';
 import { engines, targets, translateWithEngine, type Engine } from './translators.ts';
 import { applyTtsPatch, isTtsEngine, MAX_TTS_CHARS, speak, ttsEngines } from './tts.ts';
@@ -628,6 +630,9 @@ app.get('/api/tessdata/:file', async (c) => {
   }
 });
 
+/** O motor de OCR de mangá existe nesta build e já foi baixado? Sem baixar nada. */
+app.get('/api/ocr/manga', async (c) => c.json(await mangaOcrStatus()));
+
 /** Modelos de visao local (detector de texto), baixados uma vez e conferidos por hash. */
 app.get('/api/models/:name', async (c) => {
   const name = c.req.param('name').replace(/\.onnx$/, '');
@@ -851,6 +856,22 @@ app.post('/api/ai/memory/clear', async (c) => {
   if (!key) return c.json({ error: 'series obrigatorio' }, 400);
   await forget(key.series, key.target);
   return c.json({ ok: true });
+});
+
+app.get('/api/ai/usage', async (c) => c.json(await usageReport()));
+
+app.post('/api/ai/usage/reset', async (c) => {
+  await resetUsage();
+  return c.json(await usageReport());
+});
+
+app.get('/api/storage', async (c) => c.json({ areas: await storageUsage() }));
+
+app.post('/api/storage/clear', async (c) => {
+  const body = (await c.req.json().catch(() => null)) as { area?: unknown } | null;
+  if (!isStorageArea(body?.area)) return c.json({ error: 'area invalida' }, 400);
+  await clearStorage(body.area);
+  return c.json({ areas: await storageUsage() });
 });
 
 app.post('/api/ai/vision', async (c) => {

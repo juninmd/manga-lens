@@ -3,6 +3,7 @@ import { translate } from './api.ts';
 import { api } from './base.ts';
 import { langLabel } from './ui.ts';
 import { mergeOverlaps, planTargets, type Detection, type OcrTarget, type Rect } from './region-plan.ts';
+import { mangaReader } from './manga-ocr.ts';
 import { detectText } from './text-detector.ts';
 
 /** Mascara do balao em coordenadas reduzidas, relativa ao bbox do bloco. */
@@ -906,12 +907,12 @@ export async function recognizePage(
   lang: string,
   onProgress?: (p: OcrProgress) => void,
   signal?: AbortSignal,
-  opts: { neural?: boolean; read?: boolean } = {},
+  opts: { neural?: boolean; read?: boolean; manga?: boolean } = {},
 ): Promise<OcrBlock[]> {
   const previous = activeProgress;
   activeProgress = onProgress;
   try {
-    return await recognize(img, lang, onProgress, signal, opts.neural ?? true, opts.read ?? true);
+    return await recognize(img, lang, onProgress, signal, opts.neural ?? true, opts.read ?? true, opts.manga ?? false);
   } finally {
     activeProgress = previous;
   }
@@ -963,6 +964,24 @@ function mappedBlocks(img: HTMLImageElement, targets: OcrTarget[]): OcrBlock[] {
     .map((b, id) => ({ ...b, id }));
 }
 
+/** O manga-ocr nao devolve confianca: um valor fixo, acima do corte de "OCR incerto" do glossario. */
+export const MANGA_CONFIDENCE = 85;
+
+/** Pagina original na mesma escala do `page` pre-processado, para `crop` servir os dois. */
+function rawCanvas(img: HTMLImageElement, like: HTMLCanvasElement): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = like.width;
+  c.height = like.height;
+  c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
+
+/** Texto do recorte pelo motor de mangá, ou `null` (falhou ou veio vazio): o Tesseract assume. */
+export async function readWithManga(read: (c: HTMLCanvasElement) => Promise<string | null>, crop: HTMLCanvasElement): Promise<string | null> {
+  const text = (await read(crop))?.trim();
+  return text ? text : null;
+}
+
 async function recognize(
   img: HTMLImageElement,
   lang: string,
@@ -970,11 +989,15 @@ async function recognize(
   signal?: AbortSignal,
   neural = true,
   read = true,
+  manga = false,
 ): Promise<OcrBlock[]> {
   throwIfAborted(signal);
   const pool = read ? await Promise.all(getPool(lang)) : [];
   throwIfAborted(signal);
   const page = preprocess(img);
+  // motor de mangá: so' japones, e le o recorte original (o do Tesseract e' binarizado a ferro)
+  const mangaRead = read && manga && lang.includes('jpn') ? await mangaReader() : null;
+  const rawPage = mangaRead ? rawCanvas(img, page) : null;
   await yieldToUi();
   // com o detector neural cada texto escolhe a menor regiao que o contem: balao dentro de painel claro fica separado
   const { regions, scale } = await detectBalloons(img, signal, neural);
@@ -1007,7 +1030,8 @@ async function recognize(
         if (i >= targets.length) return;
         const target = targets[i]!;
         const inside = target.mask ? insideMask(target.block, target.mask) : undefined;
-        const { data } = await worker.recognize(crop(page, target.ocr, 12, inside), {}, { text: true });
+        const viaManga = mangaRead && rawPage ? await readWithManga(mangaRead, crop(rawPage, target.ocr, 12, inside)) : null;
+        const { data } = viaManga ? { data: { text: viaManga, confidence: MANGA_CONFIDENCE } } : await worker.recognize(crop(page, target.ocr, 12, inside), {}, { text: true });
         done++;
         onProgress?.({ stage: `balao ${done}/${targets.length}`, ratio: (share * done) / targets.length });
 
@@ -1070,6 +1094,7 @@ export async function translateBlocks(
       w: Math.round(b.w),
       h: Math.round(b.h),
       ...(b.mask ? {} : { kind: 'free' as const }),
+      confidence: Math.round(b.confidence),
     })),
     ...meta,
   });

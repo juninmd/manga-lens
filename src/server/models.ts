@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { config } from './config.ts';
 import { httpFetch } from './http.ts';
+import manifest from './manga-ocr-manifest.json';
 
 interface ModelSpec {
   url: string;
@@ -24,6 +25,32 @@ export const MODELS: Record<string, ModelSpec> = {
   },
 };
 
+export const MANGA_OCR_FILES = ['manga-ocr-encoder', 'manga-ocr-decoder', 'manga-ocr-vocab'] as const;
+
+/**
+ * OCR treinado em mangá (manga-ocr em ONNX). So' entra na lista depois de `bun run pin:manga-ocr`
+ * gravar revisao, SHA-256 e tamanho no manifesto: sem isso nenhum byte sem conferencia e' servido.
+ */
+export function loadMangaOcrSpecs(m: typeof manifest = manifest): Record<string, ModelSpec> {
+  const out: Record<string, ModelSpec> = {};
+  if (!/^[0-9a-f]{40}$/.test(m.revision)) return out;
+  for (const [name, f] of Object.entries(m.files)) {
+    if (!/^[0-9a-f]{64}$/.test(f.sha256) || !(f.bytes > 0) || !/^[\w./-]+$/.test(f.path) || f.path.includes('..')) continue;
+    out[name] = { url: `https://huggingface.co/${m.repo}/resolve/${m.revision}/${f.path}`, sha256: f.sha256, bytes: f.bytes };
+  }
+  return out;
+}
+
+Object.assign(MODELS, loadMangaOcrSpecs());
+
+/** `available`: a build traz os tres arquivos fixados; `ready`: os tres ja' estao no disco (nada a baixar). */
+export async function mangaOcrStatus(): Promise<{ available: boolean; ready: boolean }> {
+  const available = MANGA_OCR_FILES.every((n) => Object.hasOwn(MODELS, n));
+  if (!available) return { available: false, ready: false };
+  const onDisk = await Promise.all(MANGA_OCR_FILES.map((n) => Bun.file(modelPath(n, MODELS[n]!)).exists()));
+  return { available, ready: onDisk.every(Boolean) };
+}
+
 const inflight = new Map<string, Promise<Uint8Array<ArrayBuffer>>>();
 
 async function download(name: string, spec: ModelSpec, path: string): Promise<Uint8Array<ArrayBuffer>> {
@@ -40,12 +67,14 @@ async function download(name: string, spec: ModelSpec, path: string): Promise<Ui
   return buf;
 }
 
+const modelPath = (name: string, spec: ModelSpec): string => join(config.cacheDir, 'models', `${name}-${spec.sha256.slice(0, 12)}.onnx`);
+
 /** Bytes do modelo: do disco quando ja' baixado; senao baixa uma vez so' (pedidos concorrentes esperam o mesmo). */
 export async function modelBytes(name: string): Promise<Uint8Array<ArrayBuffer> | null> {
   if (!Object.hasOwn(MODELS, name)) return null;
   const spec = MODELS[name]!;
   const dir = join(config.cacheDir, 'models');
-  const path = join(dir, `${name}-${spec.sha256.slice(0, 12)}.onnx`);
+  const path = modelPath(name, spec);
   const file = Bun.file(path);
   if (await file.exists()) return new Uint8Array(await file.arrayBuffer());
   let pending = inflight.get(name);

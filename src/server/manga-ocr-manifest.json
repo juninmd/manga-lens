@@ -1,0 +1,9 @@
+{
+  "repo": "onnx-community/manga-ocr-base-ONNX",
+  "revision": "",
+  "files": {
+    "manga-ocr-encoder": { "path": "onnx/encoder_model_quantized.onnx", "sha256": "", "bytes": 0 },
+    "manga-ocr-decoder": { "path": "onnx/decoder_model_quantized.onnx", "sha256": "", "bytes": 0 },
+    "manga-ocr-vocab": { "path": "vocab.txt", "sha256": "", "bytes": 0 }
+  }
+}

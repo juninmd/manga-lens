@@ -47,7 +47,7 @@ e um visualizador no estilo Picasa. Nada sai da sua máquina além do texto reco
 
 | | |
 |---|---|
-| 🔍 **Catálogo multi-provider** | 82 fontes online de mangás e HQs em quatro idiomas, ~37 mil livros em domínio público (Project Gutenberg), mais a sua pasta — busca em paralelo, resultados intercalados |
+| 🔍 **Catálogo multi-provider** | 65 fontes online (61 de mangá, 3 de HQ e a de livros) em quatro idiomas, ~37 mil livros em domínio público (Project Gutenberg), mais a sua pasta — busca em paralelo, resultados intercalados |
 | 📂 **Três abas** | Mangá, HQ e Livro, cada obra classificada pelo formato e pelo `ComicInfo.xml` |
 | 👁️ **OCR na máquina** | detector neural de balões + Tesseract WASM; só o texto reconhecido vai para o LLM |
 | 🎨 **Tradução letreirada** | composta *no lugar* do texto original, na cor do balão e na cor da tinta — não é caixa branca por cima |
@@ -55,7 +55,7 @@ e um visualizador no estilo Picasa. Nada sai da sua máquina além do texto reco
 | 🧠 **Memória da obra** | glossário de nomes com gênero (editável: o que você corrige fica fixado) e resumo das páginas anteriores, por obra e idioma |
 | 📚 **Leitor de livro** | EPUB, TXT, Markdown, FB2 e PDF de texto, com tradução em prosa, modo bilíngue lado a lado, sumário e papel escuro/sépia/claro |
 | 🖼️ **Visualizador Picasa** | zoom ancorado no cursor, arrasto com inércia, navegador em miniatura |
-| ⚙️ **Configurações** | tela única (`Ctrl ,`) com tema, leitura, tradução, livros, dados e **atualização**; a versão instalada fica sempre à vista |
+| ⚙️ **Configurações** | tela única (`Ctrl ,`) com tema, leitura, tradução, livros, dados (inclui o **armazenamento em disco**, com limpeza por área) e **atualização**; em IA, o **uso de tokens e o custo** por obra; a versão instalada fica sempre à vista |
 | 🔄 **Atualiza sozinho** | a cada release o app baixa, confere o hash, instala e reabre na versão nova, com cada etapa na tela |
 | 🔒 **Local por padrão** | progresso no `localStorage`, imagens por proxy assinado em HMAC, backup em `.json` |
 
@@ -242,6 +242,15 @@ canto e segue se um falhar. Com `LOCAL_LIBRARY` o arquivo vai para
 
 ## 🔤 OCR e tradução
 
+> **Motor de mangá (experimental, só japonês).** Em Configurações › Geral › *Motor de OCR*,
+> a opção **Mangá** lê cada balão com o [manga-ocr](https://github.com/kha-white/manga-ocr)
+> em ONNX (decodificador BERT, `onnxruntime-web` num worker), no lugar do Tesseract; qualquer falha
+> devolve o balão ao Tesseract. Os três arquivos (codificador, decodificador e vocabulário) só são
+> servidos depois que `bun run pin:manga-ocr` grava revisão, SHA-256 e tamanho em
+> `src/server/manga-ocr-manifest.json`; até lá o motor aparece como indisponível. A
+> primeira leitura baixa ~100 MB. A medição de qualidade (CER) contra o Tesseract ainda
+> não foi feita: o plano está em `.workflow/6-ocr-translation-research/research.md`.
+
 **1. Detecção de balões** — duas fontes, fundidas:
 
 - um **detector neural local** ([RT-DETR-v2 do comic-text-and-bubble-detector](https://huggingface.co/ogkalu/comic-text-and-bubble-detector),
@@ -346,7 +355,10 @@ No modo **IA**, as opções do leitor mostram a seção **Contexto da obra**:
 - **editar glossário** — cada termo pode ser corrigido, removido ou criado à mão.
   Termo que você toca fica **fixado** (🔒): a IA não muda mais a forma nem o
   gênero, e ele vai primeiro no prompt. É a saída para o erro de OCR que a
-  memória congelava ("OCEMON FOX") sem ter de apagar tudo;
+  memória congelava ("OCEMON FOX") sem ter de apagar tudo. Nome aprendido só de
+  balões que o OCR leu com **confiança abaixo de 60** entra como **a confirmar**:
+  fica fora do prompt, com a grafia editável e o botão **confirmar**, até você
+  fixá-lo (ou o OCR ler a mesma grafia de novo com confiança);
 - **IA vê a página** (desligado por padrão): manda junto a página reduzida com o
   `id` desenhado em cada balão ao **modelo de visão** do provedor. Acerta melhor quem
   fala e o gênero (no paper de referência, xCOMET 0,758 → 0,776 em JA→EN), mas
@@ -729,9 +741,10 @@ dentro da pasta de atualizações do app — o front não escolhe o programa.
 
 ## 🚧 Limites conhecidos
 
-- O OCR continua sendo o Tesseract: texto estilizado, japonês horizontal e
-  onomatopeia desenhada ainda saem com erro. Modelos treinados em mangá
-  (`hayai-ocr-v2`, `manga-ocr`) têm ONNX publicado, mas pesam 140+ MB — ver
+- O OCR padrão continua sendo o Tesseract: texto estilizado, japonês horizontal e
+  onomatopeia desenhada ainda saem com erro. O motor **Mangá** (manga-ocr em ONNX)
+  existe como opção para japonês, mas só vale depois de fixado (`bun run pin:manga-ocr`)
+  e medido contra o Tesseract; `hayai-ocr-v2` não foi integrado — ver
   `.workflow/6-ocr-translation-research/research.md`.
 - Sem o detector neural (offline no primeiro uso, ou desligado), página colorida e
   texto fora de balão voltam a depender da passada de página inteira, que rende menos.

@@ -138,6 +138,8 @@ export class Reader {
   private speakBtn?: HTMLElement;
   /** @internal usado pelos modulos reader-* */
   ocrCache = new Map<string, OcrBlock[]>();
+  /** motor de OCR da ultima leitura de configuracoes: trocar de motor envelhece o OCR em cache */
+  private lastOcrEngine = store.settings.ocrEngine;
   /**
    * Com que motor+idioma cada pagina do cache foi traduzida. Antes, trocar o
    * idioma de destino limpava o cache inteiro e refazia o Tesseract da pagina —
@@ -586,10 +588,11 @@ export class Reader {
     // store nao pode voltar por cima dele
     const aiProvider = store.settings.aiProvider;
     const ocrLangBefore = store.settings.ocrLang;
+    const ocrEngineBefore = store.settings.ocrEngine;
     resetSettings();
     store.settings.aiProvider = aiProvider;
     persist();
-    if (store.settings.ocrLang !== ocrLangBefore) {
+    if (store.settings.ocrLang !== ocrLangBefore || store.settings.ocrEngine !== ocrEngineBefore) {
       // o texto reconhecido muda com o modelo: o cache inteiro envelhece
       this.ocrAbort?.abort();
       this.ocrCache.clear();
@@ -599,6 +602,12 @@ export class Reader {
     this.viewer.applyFit(store.settings.fit);
     this.rtl = this.rtlFor(this.detail);
     this.viewer.setRtl(this.rtl);
+    if (store.settings.ocrEngine !== this.lastOcrEngine) {
+      this.lastOcrEngine = store.settings.ocrEngine;
+      this.ocrAbort?.abort();
+      this.ocrCache.clear();
+      this.translatedAs.clear();
+    }
     this.invalidateTranslations();
     this.refreshBars();
     if (this.popoverOpen) this.buildPopover();
@@ -1223,7 +1232,7 @@ export class Reader {
         this.ocrStatus.textContent = `${prefix}pag. ${sheet.page + 1}: ${p.stage} ${Math.round(p.ratio * 100)}%`;
       },
       signal,
-      { neural: store.settings.neuralDetect, read },
+      { neural: store.settings.neuralDetect, read, manga: store.settings.ocrEngine === 'manga' },
     );
     this.throwIfAborted(signal);
     this.ocrCache.set(key, blocks);

@@ -7,6 +7,7 @@ import { echoes, realign } from './align.ts';
 import { readCached, writeCached } from './cache.ts';
 import { config, getProviderConfig, normalizeProvider, type AiProvider } from './config.ts';
 import { readingOrder, type PageBlock } from './page-text.ts';
+import { recordUsage } from './ai-usage.ts';
 import { contextFor, remember } from './series-memory.ts';
 import {
   DEFAULT_STYLE,
@@ -275,6 +276,16 @@ function translationKey(p: {
   )}`;
 }
 
+/** Abaixo disto o OCR errou letra com frequencia: o termo lido ali nao vira regra da obra sem confirmacao. */
+export const LOW_OCR_CONFIDENCE = 60;
+
+/** O termo aparece so' em baloes que o OCR leu com pouca confianca? Sem confianca informada, nao desconfia. */
+export function isUncertainTerm(orig: string, batch: PageBlock[]): boolean {
+  const name = orig.trim().toLowerCase();
+  const holders = batch.filter((b) => b.text.toLowerCase().includes(name));
+  return holders.length > 0 && holders.every((b) => b.confidence !== undefined && b.confidence < LOW_OCR_CONFIDENCE);
+}
+
 /** Sobe quando o formato do prompt de usuario ou o pos-processamento mudam de um jeito que o hash do prompt de sistema nao ve. */
 export const PIPELINE_REV = 1;
 
@@ -333,6 +344,7 @@ async function translateUncached(
         abortSignal: AbortSignal.timeout(config.ai.timeoutMs),
       });
       raw = result.text;
+      void recordUsage(series, result.usage, result.providerMetadata);
       const reply = parseReply(raw);
       answered++;
       if (reply.partial) {
@@ -349,7 +361,9 @@ async function translateUncached(
         // termo que nao esta' no texto do lote nao foi aprendido aqui: o 7B inventava personagens
         const seen = batch.map((b) => b.text).join(' ').toLowerCase();
         const learned = Array.isArray(reply.glossary)
-          ? (reply.glossary as { orig?: unknown }[]).filter((g) => typeof g?.orig === 'string' && seen.includes(g.orig.trim().toLowerCase()))
+          ? (reply.glossary as { orig?: unknown }[])
+              .filter((g) => typeof g?.orig === 'string' && seen.includes(g.orig.trim().toLowerCase()))
+              .map((g) => ({ ...g, uncertain: isUncertainTerm(String(g.orig), batch) }))
           : [];
         await remember(series, target, chapter, input.page ?? -1, {
           glossary: learned,
@@ -455,6 +469,7 @@ export async function visionBlocks(input: TranslateInput): Promise<{ id: number;
     maxRetries: 0,
     abortSignal: AbortSignal.timeout(config.ai.timeoutMs),
   });
+  void recordUsage(series, result.usage, result.providerMetadata);
   const reply = parseReply(result.text);
   if (reply.partial) {
     console.error(`[visao/${providerName}] resposta cortada (${result.finishReason}): ${reply.translations.length} de ${blocks.length} baloes aproveitados`);
@@ -521,6 +536,7 @@ export async function visionTranslate(input: VisionInput): Promise<{ original: s
     maxRetries: 0,
     abortSignal: AbortSignal.timeout(config.ai.timeoutMs),
   });
+  void recordUsage(input.series, result.usage, result.providerMetadata);
   return parseJsonArray<{ original: string; pt: string }>(result.text);
 }
 
@@ -582,6 +598,7 @@ export async function explainStream(input: ExplainInput): Promise<ReadableStream
           controller.enqueue(encoder.encode(chunk));
         }
         controller.close();
+        void recordUsage(input.series, await result.usage, await result.providerMetadata);
       } catch (err) {
         controller.error(err);
       }

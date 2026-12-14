@@ -45,8 +45,9 @@ export function openGlossary(series: string, target: string, opts: { usesAi: boo
       return;
     }
     const locked = terms.filter((t) => t.locked).length;
+    const pending = terms.filter((t) => t.pending).length;
     count.textContent = terms.length
-      ? `${plural(terms.length, 'termo')} · ${locked ? `${plural(locked, 'fixado')} por voce` : 'todos aprendidos pela IA'}`
+      ? `${plural(terms.length, 'termo')} · ${locked ? `${plural(locked, 'fixado')} por voce` : 'todos aprendidos pela IA'}${pending ? ` · ${pending} a confirmar` : ''}`
       : 'nenhum termo ainda — a IA aprende ao traduzir, ou adicione abaixo';
     // salvar dispara no `change` (Tab): refazer a lista jogava o foco no <body>, onde as
     // teclas seguintes caiam nos atalhos do leitor. O foco volta ao mesmo campo do mesmo termo.
@@ -54,7 +55,8 @@ export function openGlossary(series: string, target: string, opts: { usesAi: boo
     const activeRow = active instanceof HTMLElement && list.contains(active) ? active.closest('li') : null;
     const slot = activeRow ? [...activeRow.querySelectorAll(FIELDS)].indexOf(active as Element) : -1;
     // fixados primeiro: sao os que a pessoa veio conferir
-    list.replaceChildren(...[...terms].sort((a, b) => Number(b.locked ?? false) - Number(a.locked ?? false)).map(row));
+    const rank = (t: GlossaryTerm): number => (t.pending ? 2 : t.locked ? 1 : 0);
+    list.replaceChildren(...[...terms].sort((a, b) => rank(b) - rank(a)).map(row));
     if (activeRow && slot >= 0) {
       const again = [...list.children].find((li) => (li as HTMLElement).dataset['orig'] === activeRow.dataset['orig']);
       again?.querySelectorAll<HTMLElement>(FIELDS)[slot]?.focus();
@@ -86,18 +88,32 @@ export function openGlossary(series: string, target: string, opts: { usesAi: boo
   function row(term: GlossaryTerm): HTMLElement {
     const pt = el('input', { class: 'ml-input', value: term.pt, maxlength: '40', 'aria-label': `Traducao de ${term.orig}` });
     const gender = genderSelect(term.gender);
+    // termo pendente veio de um balao que o OCR leu mal: a grafia tambem pode estar errada
+    const orig = el('input', { class: 'ml-input', value: term.orig, maxlength: '40', 'aria-label': `Grafia de ${term.orig} no original` });
     const commit = (): void => {
-      if (pt.value.trim() === term.pt && gender.value === term.gender) return;
-      void save({ orig: term.orig, pt: pt.value, gender: gender.value, was: term.orig });
+      if (!term.pending && pt.value.trim() === term.pt && gender.value === term.gender) return;
+      void save({ orig: term.pending ? orig.value : term.orig, pt: pt.value, gender: gender.value, was: term.orig });
     };
-    pt.addEventListener('change', commit);
-    gender.addEventListener('change', commit);
+    if (!term.pending) {
+      pt.addEventListener('change', commit);
+      gender.addEventListener('change', commit);
+    }
+    const origCell = term.pending
+      ? orig
+      : el('span', { class: 'ml-gloss-orig', title: term.locked ? 'fixado por voce: a IA nao altera' : 'aprendido pela IA — edite para fixar' }, term.locked ? '🔒 ' : '', term.orig);
     return el(
       'li',
-      { class: `ml-gloss-row ${term.locked ? 'is-locked' : ''}`, dataset: { orig: term.orig } },
-      el('span', { class: 'ml-gloss-orig', title: term.locked ? 'fixado por voce: a IA nao altera' : 'aprendido pela IA — edite para fixar' }, term.locked ? '🔒 ' : '', term.orig),
+      { class: `ml-gloss-row ${term.locked ? 'is-locked' : ''} ${term.pending ? 'is-pending' : ''}`, dataset: { orig: term.orig } },
+      origCell,
       pt,
       gender,
+      term.pending
+        ? el(
+            'button',
+            { class: 'ml-btn ml-btn-sm ml-btn-action-primary', type: 'button', title: 'o OCR leu este nome com pouca confianca: confirme a grafia para fixar', onclick: commit },
+            'confirmar',
+          )
+        : null,
       el(
         'button',
         {

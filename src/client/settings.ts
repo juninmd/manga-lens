@@ -5,6 +5,9 @@ import { TESS_LANG_OPTIONS } from './ocr.ts';
 import { persist, resetSettings, store, type Settings } from './state.ts';
 import { applyTheme, getThemeMode, type ThemeMode } from './theme.ts';
 import { getSyncConfig, setSyncConfig, syncNow } from './sync.ts';
+import { aiUsageBlock } from './ai-usage-settings.ts';
+import { mangaOcrRow } from './manga-ocr-settings.ts';
+import { storageBlock } from './storage-settings.ts';
 import { el, plural, toast } from './ui.ts';
 import { notificationsSupported } from './updates.ts';
 import {
@@ -218,6 +221,7 @@ const sections: Section[] = [
       ),
       row('Traduzir ao abrir o capítulo', 'Começa a traduzir sozinho, sem apertar Traduzir.', flag('autoTranslate', 'Traduzir ao abrir')),
       notifyRow(),
+      mangaOcrRow(row, select, changed),
       row('Detector neural de balões', 'Acha balões e texto solto com um modelo local (11 MB, baixado uma vez). Desligado, volta à detecção por manchas brancas.', flag('neuralDetect', 'Detector neural')),
     ],
   },
@@ -260,6 +264,7 @@ const sections: Section[] = [
         row('Honoríficos (-san, senpai)', ai ? undefined : 'Só vale nos modos de IA.', bound('honorifics', 'Honoríficos', [['keep', 'Manter'], ['adapt', 'Adaptar ao idioma']])),
         row('Onomatopeias', ai ? 'Mantida, a arte original fica na página e o balão não é repintado.' : 'Só vale nos modos de IA.', bound('sfx', 'Onomatopeias', [['translate', 'Traduzir'], ['keep', 'Manter a arte original']])),
         ai ? row('Mandar a página para o modelo de visão', 'Gasta mais tokens por página, mas acerta melhor quem fala e o gênero. Exige um modelo de visão no provedor.', flag('aiSeesPage', 'IA vê a página')) : null,
+        ai ? aiUsageBlock() : null,
         row(
           'Correções feitas à mão',
           `${plural(edits.count(), 'correção', 'correções')} guardada${edits.count() === 1 ? '' : 's'} neste aparelho. Valem sempre que a página é traduzida de novo.`,
@@ -381,6 +386,8 @@ const sections: Section[] = [
           rerender();
         }),
       ),
+      el('h4', { class: 'ml-set-sub' }, 'Armazenamento'),
+      storageBlock(),
       el('p', { class: 'ml-set-note' }, 'Tudo fica neste aparelho: progresso, favoritos e correções vivem no armazenamento do app (e na pasta de sincronização, se você ligar). Só o texto reconhecido vai ao tradutor que você escolheu.'),
     ],
   },

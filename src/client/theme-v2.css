@@ -876,3 +876,9 @@ body.ml-v2 .ml-popover {
     grid-template-columns: 1fr;
   }
 }
+
+.ml-set-sub {
+  margin: 20px 0 4px;
+  font-size: 14px;
+  color: var(--text-dim, var(--muted));
+}

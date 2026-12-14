@@ -237,7 +237,7 @@ export const getEngines = (): Promise<TranslateEngineInfo[]> => json('/api/trans
 export const getTargets = (): Promise<TargetLangInfo[]> => json('/api/translate/targets');
 
 export const translate = (body: {
-  blocks: { id: number; text: string; x?: number; y?: number; w?: number; h?: number; kind?: 'free' }[];
+  blocks: { id: number; text: string; x?: number; y?: number; w?: number; h?: number; kind?: 'free'; confidence?: number }[];
   sourceLang?: string;
   series?: string;
   chapter?: string;
@@ -267,6 +267,8 @@ export interface GlossaryTerm {
   gender: 'm' | 'f' | '?';
   /** escrito ou corrigido por quem le: a IA nao altera */
   locked?: boolean;
+  /** aprendido de um balao de OCR incerto: fica fora do prompt ate' quem le confirmar */
+  pending?: boolean;
 }
 
 export interface SeriesMemory {
@@ -290,6 +292,35 @@ const postJson = <T>(path: string, body: unknown): Promise<T> =>
 /** Cria ou corrige um termo do glossario e o fixa. `was` = a grafia original anterior, ao renomear. */
 export const saveGlossaryTerm = (series: string, target: string, term: { orig: string; pt: string; gender: string; was?: string }): Promise<{ term: GlossaryTerm }> =>
   postJson('/api/ai/memory/term', { series, target, ...term });
+
+export interface UsageTotals {
+  calls: number;
+  inputTokens: number;
+  outputTokens: number;
+  costUsd: number;
+  pricedCalls: number;
+}
+
+export interface UsageReport {
+  since: string;
+  total: UsageTotals;
+  series: ({ name: string } & UsageTotals)[];
+}
+
+export const getAiUsage = (): Promise<UsageReport> => json('/api/ai/usage');
+
+export const resetAiUsage = (): Promise<UsageReport> => postJson('/api/ai/usage/reset', {});
+
+export interface StorageArea {
+  area: string;
+  label: string;
+  hint: string;
+  bytes: number;
+}
+
+export const getStorage = (): Promise<{ areas: StorageArea[] }> => json('/api/storage');
+
+export const clearStorageArea = (area: string): Promise<{ areas: StorageArea[] }> => postJson('/api/storage/clear', { area });
 
 export const removeGlossaryTerm = (series: string, target: string, orig: string): Promise<{ removed: boolean }> =>
   postJson('/api/ai/memory/term/delete', { series, target, orig });
