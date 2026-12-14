@@ -6,6 +6,7 @@ import { persist, resetSettings, store, type Settings } from './state.ts';
 import { applyTheme, getThemeMode, type ThemeMode } from './theme.ts';
 import { getSyncConfig, setSyncConfig, syncNow } from './sync.ts';
 import { aiUsageBlock } from './ai-usage-settings.ts';
+import { mangaOcrRow } from './manga-ocr-settings.ts';
 import { storageBlock } from './storage-settings.ts';
 import { el, plural, toast } from './ui.ts';
 import { notificationsSupported } from './updates.ts';
@@ -220,6 +221,7 @@ const sections: Section[] = [
       ),
       row('Traduzir ao abrir o capítulo', 'Começa a traduzir sozinho, sem apertar Traduzir.', flag('autoTranslate', 'Traduzir ao abrir')),
       notifyRow(),
+      mangaOcrRow(row, select, changed),
       row('Detector neural de balões', 'Acha balões e texto solto com um modelo local (11 MB, baixado uma vez). Desligado, volta à detecção por manchas brancas.', flag('neuralDetect', 'Detector neural')),
     ],
   },

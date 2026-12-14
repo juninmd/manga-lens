@@ -37,7 +37,7 @@ import {
 } from './ai.ts';
 import { MAX_PROSE_CHARS, sanitizeBlocks } from './page-text.ts';
 import { parseStyle } from './translate-prompt.ts';
-import { modelBytes } from './models.ts';
+import { mangaOcrStatus, modelBytes } from './models.ts';
 import { forget, memorySummary, removeTerm, setTerm } from './series-memory.ts';
 import { engines, targets, translateWithEngine, type Engine } from './translators.ts';
 import { applyTtsPatch, isTtsEngine, MAX_TTS_CHARS, speak, ttsEngines } from './tts.ts';
@@ -629,6 +629,9 @@ app.get('/api/tessdata/:file', async (c) => {
     return c.text((err as Error).message, 502);
   }
 });
+
+/** O motor de OCR de mangá existe nesta build e já foi baixado? Sem baixar nada. */
+app.get('/api/ocr/manga', async (c) => c.json(await mangaOcrStatus()));
 
 /** Modelos de visao local (detector de texto), baixados uma vez e conferidos por hash. */
 app.get('/api/models/:name', async (c) => {

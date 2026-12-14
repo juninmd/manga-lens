@@ -18,6 +18,7 @@
     "bench:page": "bun run scripts/bench-local-page.ts",
     "e2e": "bun run build:client && node --test tests-e2e/ui.e2e.mjs",
     "smoke": "bun run scripts/smoke.ts",
+    "pin:manga-ocr": "bun run scripts/pin-manga-ocr.ts",
     "smoke:sources": "bun run scripts/source-smoke.ts",
     "smoke:browser": "node scripts/browser-smoke.mjs",
     "smoke:canvas": "node scripts/canvas-fit-check.mjs",

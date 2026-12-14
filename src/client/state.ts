@@ -37,6 +37,8 @@ export interface Settings {
   aiSeesPage: boolean;
   /** OCR acha o texto com o detector neural local (RT-DETR); desligado = so' a heuristica de baloes */
   neuralDetect: boolean;
+  /** OCR: Tesseract (padrao) ou o modelo treinado em manga (so' japones; baixa na primeira vez) */
+  ocrEngine: 'tesseract' | 'manga';
   /** corpo da letra no leitor de livro (px) */
   bookFontSize: number;
   /** estilo da traducao por IA: honorificos (-san, senpai) mantidos ou adaptados */
@@ -114,6 +116,7 @@ const DEFAULTS: Store = {
     aiProvider: 'ollama',
     aiSeesPage: false,
     neuralDetect: true,
+    ocrEngine: 'tesseract',
     bookFontSize: 18,
     honorifics: 'keep',
     tone: 'natural',

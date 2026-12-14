@@ -22,7 +22,17 @@ const worker = await Bun.build({
   define: { 'process.env.NODE_ENV': '"production"' },
 });
 
-for (const build of [result, worker]) {
+// worker do OCR de mangá (manga-ocr em ONNX): so' roda se o manifesto estiver fixado
+const mangaWorker = await Bun.build({
+  entrypoints: ['src/client/manga-ocr-worker.ts'],
+  outdir: 'public',
+  naming: '[dir]/manga-ocr-worker.[ext]',
+  target: 'browser',
+  minify: true,
+  define: { 'process.env.NODE_ENV': '"production"' },
+});
+
+for (const build of [result, worker, mangaWorker]) {
   if (build.success) continue;
   for (const log of build.logs) console.error(log);
   process.exit(1);
