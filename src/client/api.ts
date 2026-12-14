@@ -293,6 +293,24 @@ const postJson = <T>(path: string, body: unknown): Promise<T> =>
 export const saveGlossaryTerm = (series: string, target: string, term: { orig: string; pt: string; gender: string; was?: string }): Promise<{ term: GlossaryTerm }> =>
   postJson('/api/ai/memory/term', { series, target, ...term });
 
+export interface UsageTotals {
+  calls: number;
+  inputTokens: number;
+  outputTokens: number;
+  costUsd: number;
+  pricedCalls: number;
+}
+
+export interface UsageReport {
+  since: string;
+  total: UsageTotals;
+  series: ({ name: string } & UsageTotals)[];
+}
+
+export const getAiUsage = (): Promise<UsageReport> => json('/api/ai/usage');
+
+export const resetAiUsage = (): Promise<UsageReport> => postJson('/api/ai/usage/reset', {});
+
 export interface StorageArea {
   area: string;
   label: string;

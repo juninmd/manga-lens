@@ -7,6 +7,7 @@ import { echoes, realign } from './align.ts';
 import { readCached, writeCached } from './cache.ts';
 import { config, getProviderConfig, normalizeProvider, type AiProvider } from './config.ts';
 import { readingOrder, type PageBlock } from './page-text.ts';
+import { recordUsage } from './ai-usage.ts';
 import { contextFor, remember } from './series-memory.ts';
 import {
   DEFAULT_STYLE,
@@ -343,6 +344,7 @@ async function translateUncached(
         abortSignal: AbortSignal.timeout(config.ai.timeoutMs),
       });
       raw = result.text;
+      void recordUsage(series, result.usage, result.providerMetadata);
       const reply = parseReply(raw);
       answered++;
       if (reply.partial) {
@@ -467,6 +469,7 @@ export async function visionBlocks(input: TranslateInput): Promise<{ id: number;
     maxRetries: 0,
     abortSignal: AbortSignal.timeout(config.ai.timeoutMs),
   });
+  void recordUsage(series, result.usage, result.providerMetadata);
   const reply = parseReply(result.text);
   if (reply.partial) {
     console.error(`[visao/${providerName}] resposta cortada (${result.finishReason}): ${reply.translations.length} de ${blocks.length} baloes aproveitados`);
@@ -533,6 +536,7 @@ export async function visionTranslate(input: VisionInput): Promise<{ original: s
     maxRetries: 0,
     abortSignal: AbortSignal.timeout(config.ai.timeoutMs),
   });
+  void recordUsage(input.series, result.usage, result.providerMetadata);
   return parseJsonArray<{ original: string; pt: string }>(result.text);
 }
 
@@ -594,6 +598,7 @@ export async function explainStream(input: ExplainInput): Promise<ReadableStream
           controller.enqueue(encoder.encode(chunk));
         }
         controller.close();
+        void recordUsage(input.series, await result.usage, await result.providerMetadata);
       } catch (err) {
         controller.error(err);
       }
