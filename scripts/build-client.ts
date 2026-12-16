@@ -64,7 +64,7 @@ await mkdir('public/vendor/tesseract', { recursive: true });
 const vendor = [
   ['node_modules/tesseract.js/dist/worker.min.js', 'worker.min.js'],
   // so' as variantes LSTM: o worker roda com OEM 1, as legacy nunca sao pedidas
-  ...['lstm', 'simd-lstm'].flatMap((variant) => {
+  ...['lstm', 'simd-lstm', 'relaxedsimd-lstm'].flatMap((variant) => {
     const name = `tesseract-core-${variant}`;
     return [
       [`node_modules/tesseract.js-core/${name}.wasm.js`, `${name}.wasm.js`],

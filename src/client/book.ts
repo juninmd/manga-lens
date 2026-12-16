@@ -828,7 +828,7 @@ export class BookReader {
   private currentIndex(): number {
     const top = this.article.getBoundingClientRect().top;
     const found = this.paras.findIndex((p) => p.row.getBoundingClientRect().bottom > top);
-    return found < 0 ? 0 : found;
+    return Math.max(found, 0);
   }
 
   private paintReadProgress(): void {
