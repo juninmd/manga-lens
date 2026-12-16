@@ -1,0 +1,2578 @@
+/*
+ * Paleta vinda do Sonido (@juninmd/sonido): as variaveis do app apontam para os
+ * tokens `--sn-*`, que trocam sozinhos com `data-theme` (dark/light) no <html>.
+ * O leitor (palco, barras, popover, tooltip) e a pagina do livro ficam escuros nos
+ * dois temas: pagina de manga le melhor sobre fundo escuro e o canvas do OCR
+ * assume isso. Por isso `.ml-reader` e `.ml-book` levam a classe `sn-theme-dark`
+ * e re-declaram as mesmas variaveis aqui (custom property herda ja' resolvida).
+ */
+:root,
+.ml-reader,
+.ml-book {
+  --bg: var(--sn-color-bg);
+  --bg-2: var(--sn-color-surface);
+  --bg-3: var(--sn-color-surface-2);
+  --line: var(--sn-color-border);
+  --line-strong: color-mix(in srgb, var(--sn-color-border) 55%, var(--sn-color-border-control));
+  --fg: var(--sn-color-text);
+  --fg-dim: var(--sn-color-text-dim);
+  --fg-strong: var(--sn-color-text);
+  --fg-desc: color-mix(in srgb, var(--sn-color-text) 55%, var(--sn-color-text-dim));
+  --fg-read: var(--sn-color-text-faint);
+  /* accent: fundo de acao (com --on-accent por cima); accent-text: accent como texto */
+  --accent: var(--sn-color-accent-solid);
+  --accent-text: var(--sn-color-accent);
+  --on-accent: var(--sn-color-on-accent);
+  --accent-soft: color-mix(in srgb, var(--sn-color-accent) 45%, var(--sn-color-text));
+  --accent-2: var(--sn-color-accent-2);
+  --accent-2-soft: color-mix(in srgb, var(--sn-color-accent-2) 45%, var(--sn-color-text));
+  --accent-2-on-bg: color-mix(in srgb, var(--sn-color-accent-2) 12%, var(--sn-color-surface));
+  --ok: var(--sn-color-success);
+  --bad: var(--sn-color-danger);
+  --ok-text: var(--sn-color-success);
+  --bad-text: var(--sn-color-danger);
+  --bg-hover: var(--sn-color-surface-hover);
+  --hover-veil: color-mix(in srgb, var(--sn-color-text) 5%, transparent);
+  /* barras e palco do leitor */
+  --stage: color-mix(in srgb, var(--sn-color-bg) 70%, var(--sn-color-surface));
+  --stage-2: var(--sn-color-bg);
+  --bar: var(--sn-color-surface);
+  --bar-glass: var(--sn-glass-strong);
+  --radius: var(--sn-radius-sm);
+}
+
+:root {
+  --z-drawer: 40;
+  --z-reader: 60;
+  --z-chat: 70;
+  --z-popover: 80;
+  --z-badge: 85;
+  --z-toast: 90;
+}
+
+[inert] {
+  pointer-events: none;
+}
+
+/* desktop: tela de espera enquanto o sidecar sobe */
+.ml-splash {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-toast);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  background: var(--bg);
+  color: var(--fg-dim);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* puxar para baixo no meio da leitura recarregava a pagina (Chrome Android) */
+html {
+  overscroll-behavior-y: none;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font: 14px/1.45 var(--sn-font);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--sn-font-display);
+}
+
+body.is-reading {
+  overflow: hidden;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/*
+ * So' o card do catalogo marcava o foco. O leitor e' quase todo botao (barra
+ * superior, filme, lista de capitulos) e varios controles zeram o `outline` no
+ * proprio estilo — quem navega pelo teclado nao tinha pista nenhuma de onde
+ * estava. `:focus-visible` nao aparece no clique de mouse, entao nao muda o visual
+ * de quem usa ponteiro.
+ */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+}
+
+/* ---------- controles ---------- */
+
+.ml-btn {
+  background: var(--bg-3);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 7px 12px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.05s;
+  white-space: nowrap;
+}
+.ml-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  border-color: var(--line-strong);
+}
+.ml-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.ml-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.ml-btn-sm {
+  padding: 5px 9px;
+  font-size: 12.5px;
+}
+.ml-btn-ghost {
+  background: transparent;
+}
+.ml-btn-primary {
+  background: var(--sn-color-btn-primary-bg);
+  border-color: var(--sn-color-btn-primary-border);
+  color: var(--sn-color-btn-primary-fg);
+  font-weight: 600;
+}
+.ml-btn.is-on {
+  background: color-mix(in srgb, var(--accent) 22%, var(--bg-3));
+  border-color: var(--accent);
+  color: var(--accent-soft);
+}
+
+.ml-input,
+.ml-select,
+.ml-search {
+  background: var(--bg-2);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px 11px;
+}
+.ml-input:focus,
+.ml-select:focus,
+.ml-search:focus {
+  border-color: var(--accent-2);
+}
+
+/* metade dos controles "botao" so' reagia ao clique: no desktop parecia inerte */
+.ml-chip:hover,
+.ml-tab:hover,
+.ml-fav:hover,
+.ml-thumb:hover,
+.ml-resume:hover,
+.ml-chapter-check:hover,
+.ml-chapter-upto:hover,
+.ml-typetab:hover,
+.ml-ai-tab:hover,
+.ml-segmented-btn:hover {
+  filter: brightness(1.18);
+}
+
+.ml-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ml-chips-scroll {
+  max-height: 190px;
+  overflow: auto;
+  padding: 4px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.ml-chip {
+  background: var(--bg-3);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 12.5px;
+  cursor: pointer;
+  color: var(--fg-dim);
+}
+.ml-chip.is-on {
+  background: color-mix(in srgb, var(--accent-2) 20%, var(--bg-3));
+  border-color: var(--accent-2);
+  color: var(--accent-2-soft);
+}
+
+/* ---------- catalogo ---------- */
+
+.ml-main {
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 0 20px 60px;
+}
+
+.ml-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 0;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.ml-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+.ml-logo {
+  color: var(--accent-text);
+  font-size: 20px;
+}
+.ml-search {
+  flex: 1 1 320px;
+  min-width: 200px;
+}
+
+.ml-typetabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  padding: 6px 2px 0;
+}
+.ml-typetab {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 16px 9px;
+  background: none;
+  border: none;
+  color: var(--fg-dim);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.ml-typetab:hover {
+  color: var(--fg);
+}
+.ml-typetab-manga.is-on {
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+.ml-typetab-hq.is-on {
+  color: var(--accent-2);
+  border-color: var(--accent-2);
+}
+.ml-typetab-livro.is-on {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+
+.ml-status {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 10px 2px;
+  color: var(--fg-dim);
+  font-size: 12.5px;
+}
+.ml-status-error {
+  color: var(--bad);
+}
+.ml-status-errors {
+  flex-basis: 100%;
+}
+.ml-status-errors summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.ml-status-errors > div {
+  padding: 2px 0 0 14px;
+}
+
+.ml-section {
+  margin: 22px 0 10px;
+  font-size: 15px;
+  color: var(--fg-dim);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.ml-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 18px;
+}
+.ml-card {
+  cursor: pointer;
+  outline: none;
+}
+.ml-card:focus-visible .ml-cover {
+  outline: 2px solid var(--accent-2);
+}
+.ml-card h3 {
+  margin: 9px 0 2px;
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.28;
+  letter-spacing: 0.1px;
+  /* duas linhas fixas mantem a grade alinhada mesmo com titulos gigantes */
+  min-height: 2.56em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ml-alt {
+  margin: 0 0 4px;
+  font-size: 11px;
+  color: var(--fg-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Titulo sobre a capa: aparece no hover, para ler o nome inteiro sem abrir */
+.ml-cover-title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 26px 8px 8px;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.25;
+  color: #fff;
+  background: linear-gradient(transparent, rgb(0 0 0 / 88%) 45%);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  pointer-events: none;
+}
+.ml-card:hover .ml-cover-title,
+.ml-card:focus-visible .ml-cover-title {
+  opacity: 1;
+}
+.ml-read-flag {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  background: color-mix(in srgb, var(--ok) 80%, #000);
+  color: #06231a;
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.ml-cover {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--bg-3);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 45%);
+}
+.ml-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.35s ease, opacity 0.25s ease;
+  opacity: 0;
+}
+.ml-cover img.is-loaded {
+  opacity: 1;
+}
+.ml-card:hover .ml-cover img {
+  transform: scale(1.05);
+}
+/* capa ainda buscando a imagem: onda clara em vez de espaco vazio parado */
+.ml-cover.is-loading {
+  background: linear-gradient(100deg, var(--bg-3) 40%, var(--line) 50%, var(--bg-3) 60%);
+  background-size: 200% 100%;
+  animation: ml-shimmer 1.4s ease-in-out infinite;
+}
+.ml-nocover {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: var(--fg-dim);
+}
+.ml-badge {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  background: rgb(0 0 0 / 65%);
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 11px;
+  color: #cfd8e3;
+}
+.ml-rating {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  background: rgb(0 0 0 / 65%);
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 11px;
+  color: #ffd88a;
+}
+.ml-fav {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  border: none;
+  background: rgb(0 0 0 / 55%);
+  color: #7d8795;
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  cursor: pointer;
+}
+.ml-fav.is-on {
+  color: #ffcf5c;
+}
+.ml-meta {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--fg-dim);
+  font-size: 11.5px;
+}
+.ml-tags {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.ml-tags span {
+  font-size: 11px;
+  color: var(--fg-dim);
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+
+.ml-row {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+
+/* scrollbar classica do Windows (17px) comia um quarto do filme de miniaturas */
+.ml-film,
+.ml-row,
+.ml-chapters,
+.ml-desc,
+.ml-drawer-body,
+.ml-chat-log,
+.ml-chips-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.ml-film::-webkit-scrollbar,
+.ml-row::-webkit-scrollbar,
+.ml-chapters::-webkit-scrollbar,
+.ml-desc::-webkit-scrollbar,
+.ml-drawer-body::-webkit-scrollbar,
+.ml-chat-log::-webkit-scrollbar,
+.ml-chips-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.ml-film::-webkit-scrollbar-thumb,
+.ml-row::-webkit-scrollbar-thumb,
+.ml-chapters::-webkit-scrollbar-thumb,
+.ml-desc::-webkit-scrollbar-thumb,
+.ml-drawer-body::-webkit-scrollbar-thumb,
+.ml-chat-log::-webkit-scrollbar-thumb,
+.ml-chips-scroll::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 3px;
+}
+/* fim da lista nao pode rolar o catalogo por baixo nem puxar o pull-to-refresh */
+.ml-drawer-body,
+.ml-series,
+.ml-chat-log,
+.ml-chapters,
+.ml-ai-drawer-body {
+  overscroll-behavior: contain;
+}
+.ml-resume {
+  flex: 0 0 132px;
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+.ml-resume img {
+  width: 132px;
+  height: 190px;
+  object-fit: cover;
+  border-radius: var(--radius);
+}
+.ml-resume span {
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ml-resume small {
+  color: var(--fg-dim);
+  font-size: 11px;
+}
+
+.ml-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 30px 0;
+  color: var(--fg-dim);
+}
+
+/* ---------- drawer de filtros ---------- */
+
+.ml-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(420px, 92vw);
+  background: var(--bg-2);
+  border-right: 1px solid var(--line);
+  transform: translateX(-102%);
+  transition: transform 0.22s ease;
+  z-index: var(--z-drawer);
+  display: flex;
+  flex-direction: column;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.ml-drawer.is-open {
+  transform: none;
+  box-shadow: 24px 0 60px rgb(0 0 0 / 55%);
+}
+.ml-drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.ml-drawer-head strong {
+  flex: 1;
+}
+.ml-drawer-body {
+  padding: 14px 16px 40px;
+  overflow-y: auto;
+  display: grid;
+  gap: 18px;
+}
+
+.ml-empty {
+  grid-column: 1 / -1;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 28px 4px;
+  color: var(--fg-dim);
+  font-size: 13.5px;
+  text-align: center;
+}
+
+/* ---------- Drawer e Backdrop de Configuração de IA ---------- */
+.ml-ai-drawer {
+  inset: 0 0 0 auto;
+  border-right: none;
+  border-left: 1px solid var(--line);
+  transform: translateX(102%);
+  z-index: var(--z-drawer);
+  width: min(460px, 94vw);
+}
+.ml-ai-drawer.is-open {
+  transform: none;
+  box-shadow: -24px 0 60px rgb(0 0 0 / 60%);
+}
+
+.ml-ai-backdrop,
+.ml-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-drawer) - 1);
+  background: rgba(0, 0, 0, 0.45);
+  display: none;
+}
+.ml-ai-backdrop.is-open,
+.ml-drawer-backdrop.is-open {
+  display: block;
+}
+
+.ml-ai-drawer-body {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+}
+
+.ml-ai-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  background: var(--bg);
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.ml-ai-tab {
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+  padding: 8px 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--fg-dim);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transition: all 0.15s ease;
+  text-align: center;
+}
+.ml-ai-tab:hover {
+  color: var(--fg);
+  background: var(--hover-veil);
+}
+.ml-ai-tab.is-selected {
+  background: var(--bg-3);
+  color: var(--fg-strong);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.ml-ai-active-badge {
+  font-size: 11px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.ml-ai-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: var(--bg-3);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.ml-ai-subhead {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fg);
+}
+
+.ml-input-with-btn {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+}
+
+.ml-field-hint {
+  font-size: 11px;
+  color: var(--fg-dim);
+  opacity: 0.8;
+  line-height: 1.4;
+}
+
+.ml-ai-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.ml-ai-test-result {
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.ml-ai-testing {
+  background: var(--bg-3);
+  color: var(--fg-dim);
+  border: 1px dashed var(--line);
+}
+.ml-ai-success {
+  background: rgba(62, 167, 106, 0.15);
+  border: 1px solid rgba(62, 167, 106, 0.4);
+  color: var(--ok-text);
+}
+.ml-ai-error {
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: var(--bad-text);
+}
+
+.ml-btn-ai-config {
+  background: var(--accent-2-on-bg, color-mix(in srgb, var(--accent-2) 12%, var(--bg-3)));
+  border-color: color-mix(in srgb, var(--accent-2) 40%, var(--line));
+  color: var(--accent-2-soft);
+  font-weight: 600;
+}
+.ml-btn-ai-config:hover {
+  background: color-mix(in srgb, var(--accent-2) 22%, var(--bg-3));
+  border-color: var(--accent-2);
+}
+
+/* ---------- barra de status do leitor ---------- */
+
+.ml-statusbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 5px 12px;
+  background: var(--bg-2);
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--fg-dim);
+}
+.ml-status-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+/* a atividade e' o unico campo que cresce: e' o texto que muda o tempo todo */
+.ml-status-grow {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ml-status-grow .ml-ocr-status {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ml-progress-item[hidden] {
+  display: none;
+}
+.ml-progress {
+  width: 120px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 12%);
+  overflow: hidden;
+}
+.ml-progress-fill {
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 200ms ease;
+}
+.ml-progress-text {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ml-progress-fill {
+    transition: none;
+  }
+}
+@media (max-width: 640px) {
+  .ml-progress {
+    width: 64px;
+  }
+}
+.ml-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #7a3b3b;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 4%);
+}
+.ml-dot.is-on {
+  background: #3ea76a;
+}
+.ml-status-queue {
+  color: var(--fg-dim);
+  opacity: 0.85;
+}
+
+/* o painel e' o proprio container de rolagem: `absolute` sumiria ao descer a
+   lista de capitulos, entao o botao gruda no topo */
+.ml-series-close {
+  position: sticky;
+  top: 0;
+  justify-self: end;
+  z-index: 2;
+  width: 30px;
+  height: 30px;
+  background: var(--bg-3);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--fg-dim);
+  cursor: pointer;
+  line-height: 1;
+}
+.ml-series-close:hover {
+  border-color: var(--accent-2);
+  color: var(--accent-2-soft);
+}
+.ml-empty-note {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 16px;
+  margin: 8px 0;
+  background: var(--bg-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 13px;
+  color: var(--fg-dim);
+}
+
+/* ---------- abas de origem no card ---------- */
+
+.ml-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+.ml-tab {
+  background: var(--bg-3);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  cursor: pointer;
+  color: var(--fg-dim);
+}
+.ml-tab.is-on {
+  background: color-mix(in srgb, var(--accent-2) 22%, var(--bg-3));
+  border-color: var(--accent-2);
+  color: var(--accent-2-soft);
+}
+
+/* ---------- modal de fontes ---------- */
+
+.ml-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgb(0 0 0 / 62%);
+}
+.ml-modal.is-open {
+  display: flex;
+}
+.ml-modal-card {
+  width: min(560px, 100%);
+  max-height: min(70vh, 640px);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 24px 70px rgb(0 0 0 / 55%);
+}
+.ml-modal-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.ml-modal-head strong {
+  flex: 1;
+}
+.ml-modal-body {
+  padding: 10px;
+  overflow-y: auto;
+  display: grid;
+  gap: 6px;
+}
+.ml-source {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 11px;
+  text-align: left;
+  background: var(--bg-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--fg-dim);
+  cursor: pointer;
+}
+.ml-source.is-on {
+  background: color-mix(in srgb, var(--accent-2) 16%, var(--bg-3));
+  border-color: var(--accent-2);
+  color: var(--accent-2-soft);
+}
+.ml-source-mark {
+  flex: 0 0 18px;
+  font-size: 13px;
+  color: var(--accent-2);
+}
+.ml-source-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.ml-source-text small {
+  font-size: 11.5px;
+  color: var(--fg-dim);
+  opacity: 0.75;
+}
+.ml-field {
+  display: grid;
+  gap: 7px;
+}
+.ml-field > label {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--fg-dim);
+}
+.ml-field-row {
+  grid-template-columns: 1fr 1fr;
+}
+.ml-field-row > label {
+  grid-column: 1 / -1;
+}
+
+/* ---------- painel de serie ---------- */
+
+.ml-series {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(720px, 96vw);
+  background: var(--bg-2);
+  border-left: 1px solid var(--line);
+  transform: translateX(102%);
+  transition: transform 0.22s ease;
+  z-index: 45;
+  overflow-y: auto;
+  padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.ml-series.is-open {
+  transform: none;
+  box-shadow: -24px 0 60px rgb(0 0 0 / 55%);
+}
+.ml-series-head {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  gap: 16px;
+}
+.ml-series-head img {
+  width: 170px;
+  border-radius: var(--radius);
+  object-fit: cover;
+}
+/* foco programatico ao abrir: o anel fazia o titulo parecer um campo de texto */
+.ml-series-head h2:focus {
+  outline: none;
+}
+.ml-source-tag {
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--bg-3);
+  color: var(--fg-dim);
+}
+.ml-series-head h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+.ml-authors {
+  color: var(--fg-dim);
+  margin: 6px 0;
+}
+.ml-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.ml-actions a {
+  text-decoration: none;
+}
+.ml-desc {
+  color: var(--fg-desc);
+  white-space: pre-wrap;
+  max-height: 220px;
+  overflow: auto;
+}
+.ml-chapters {
+  display: grid;
+  gap: 4px;
+  max-height: 46vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 6px;
+}
+.ml-chapter {
+  display: grid;
+  grid-template-columns: 30px 1fr 30px;
+  align-items: center;
+  border-radius: 8px;
+}
+.ml-chapter:hover {
+  background: var(--bg-3);
+}
+.ml-chapter.is-current {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.ml-chapter.is-read .ml-chapter-open {
+  color: var(--fg-read);
+}
+.ml-chapter-open {
+  display: grid;
+  grid-template-columns: 110px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  background: none;
+  border: none;
+  color: inherit;
+  padding: 8px 4px;
+  cursor: pointer;
+  min-width: 0;
+}
+.ml-chapter-check,
+.ml-chapter-upto {
+  background: none;
+  border: none;
+  color: var(--fg-dim);
+  cursor: pointer;
+  font-size: 13px;
+  padding: 6px 0;
+}
+.ml-chapter.is-read .ml-chapter-check {
+  color: var(--ok);
+}
+.ml-chapter-upto {
+  opacity: 0;
+}
+.ml-chapter:hover .ml-chapter-upto {
+  opacity: 1;
+}
+.ml-read-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--fg-dim);
+  font-size: 12.5px;
+}
+.ml-select-sm {
+  padding: 4px 8px;
+  font-size: 12.5px;
+}
+.ml-chapter-n {
+  font-weight: 600;
+}
+.ml-chapter-t {
+  color: var(--fg-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ml-chapter small {
+  color: var(--fg-dim);
+}
+.ml-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 24px;
+  color: var(--fg-dim);
+}
+
+/* ---------- loading compartilhado (spinner, shimmer) ---------- */
+
+.ml-spinner {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-top-color: var(--accent);
+  animation: ml-spin 0.7s linear infinite;
+  flex: none;
+}
+.ml-spinner-sm {
+  width: 11px;
+  height: 11px;
+  border-width: 2px;
+}
+@keyframes ml-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ml-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+/* barra de status enquanto a busca esta' em voo — nao apaga os resultados anteriores */
+.ml-grid.is-loading {
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: o reset de movimento reduzido precisa vencer toda regra de animacao do app */
+    animation-duration: 0.01ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: o reset de movimento reduzido precisa vencer toda regra de animacao do app */
+    animation-iteration-count: 1 !important;
+    /* biome-ignore lint/complexity/noImportantStyles: o reset de movimento reduzido precisa vencer toda regra de animacao do app */
+    transition-duration: 0.01ms !important;
+  }
+  .ml-btn-action-primary:hover:not(:disabled) {
+    transform: none;
+  }
+  .ml-spinner {
+    animation: none;
+    border-top-color: color-mix(in srgb, var(--accent) 25%, transparent);
+    opacity: 0.7;
+  }
+  .ml-cover.is-loading {
+    animation: none;
+    background: var(--bg-3);
+  }
+}
+
+/* ---------- leitor ---------- */
+
+.ml-reader,
+.ml-book {
+  position: fixed;
+  inset: 0;
+  background: var(--stage);
+  /* os tokens escuros sao redefinidos acima, mas `color` herdado do body ja' veio
+     resolvido no tema claro: texto escuro sobre barra escura, botoes invisiveis */
+  color: var(--fg);
+  z-index: var(--z-reader);
+  display: none;
+  grid-template-rows: auto 1fr auto;
+  /* sem isso a barra de cima estica a grade e vaza da janela */
+  grid-template-columns: minmax(0, 1fr);
+}
+.ml-reader.is-open,
+.ml-book.is-open {
+  display: grid;
+}
+
+/* o leitor de livro tem so' barra + texto: sem barra de status nem rodape */
+.ml-book {
+  grid-template-rows: auto 1fr;
+}
+
+.ml-reader-top,
+.ml-book-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--bar);
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+  min-width: 0;
+  z-index: 20;
+}
+
+.ml-top-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.ml-top-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+}
+
+.ml-top-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex: 0 1 auto;
+}
+
+.ml-lang-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--bg-3);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-2);
+  white-space: nowrap;
+}
+
+.ml-btn-action-primary {
+  background: var(--sn-color-btn-primary-bg);
+  border: 1px solid var(--sn-color-btn-primary-border);
+  color: var(--sn-color-btn-primary-fg);
+  font-weight: 700;
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.ml-btn-action-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: var(--sn-shadow-glow);
+  transform: translateY(-1px);
+}
+
+/* Backdrop do popover para fechar ao clicar fora */
+.ml-popover-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-popover);
+  background: rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  display: none;
+}
+.ml-popover-backdrop.is-open {
+  display: block;
+}
+
+/* Popover de configurações de tradução */
+.ml-popover {
+  position: fixed;
+  top: 48px;
+  right: 12px;
+  width: 360px;
+  max-height: calc(100vh - 64px);
+  overflow-y: auto;
+  background: var(--bar-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.9), 0 0 1px rgba(255, 255, 255, 0.2);
+  padding: 16px;
+  display: none;
+  gap: 14px;
+  z-index: calc(var(--z-popover) + 5);
+}
+.ml-popover.is-open {
+  display: grid;
+  animation: ml-fade-in 0.15s ease-out;
+}
+.ml-popover[hidden],
+.ml-popover-backdrop[hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: [hidden] tem de vencer o `display: flex`
+     da regra base, senao o popover fechado continua ocupando a tela */
+  display: none !important;
+}
+.ml-popover-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+/* fim da obra: cartao no palco em vez de um toast por tecla */
+.ml-end-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(380px, calc(100% - 32px));
+  display: grid;
+  gap: 12px;
+  padding: 18px 18px 16px;
+  background: var(--bar-glass);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 16px 48px rgb(0 0 0 / 70%);
+  color: var(--fg);
+  text-align: center;
+  z-index: 5;
+  animation: ml-fade-in 0.15s ease-out;
+}
+.ml-end-card p {
+  margin: 0;
+  color: var(--fg-dim);
+  font-size: 12.5px;
+}
+.ml-end-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+.ml-end-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* atalhos de teclado (tecla ?) */
+.ml-help {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(420px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  background: var(--bar-glass);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 16px 48px rgb(0 0 0 / 80%);
+  color: var(--fg);
+  z-index: calc(var(--z-popover) + 6);
+  animation: ml-fade-in 0.15s ease-out;
+}
+.ml-help dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 14px;
+  margin: 0;
+  font-size: 13px;
+}
+.ml-help dt,
+.ml-help dd {
+  margin: 0;
+}
+.ml-help dd {
+  color: var(--fg-dim);
+}
+.ml-help kbd {
+  font: 12px/1 ui-monospace, Consolas, monospace;
+  padding: 3px 6px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--bg-3);
+  white-space: nowrap;
+}
+
+.ml-chat-stop {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+.ml-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.ml-popover-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--fg);
+}
+.ml-popover-section {
+  display: grid;
+  gap: 6px;
+}
+.ml-popover-hint {
+  font-size: 12px;
+  color: var(--fg-dim);
+}
+.ml-popover-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--fg-dim);
+}
+.ml-segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background: var(--bg);
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.ml-segmented-btn {
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg-dim);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: center;
+}
+.ml-segmented-btn.is-active {
+  background: var(--bg-3);
+  color: var(--fg-strong);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.ml-reader-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
+  background: var(--bar);
+  border-top: 1px solid var(--line);
+  flex-wrap: nowrap;
+  min-width: 0;
+  z-index: 10;
+}
+.ml-bottom-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+.ml-bottom-views {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.ml-reader-title {
+  flex: 1 1 140px;
+  min-width: 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ml-page-label {
+  color: var(--fg-dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ml-group {
+  display: flex;
+  gap: 4px;
+  padding: 2px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.ml-ocr-status {
+  color: var(--accent-2);
+  font-size: 12px;
+  min-width: 120px;
+}
+
+/* palco: aqui mora o zoom por scroll e o arrasto com o mouse */
+.ml-stage {
+  position: relative;
+  overflow: hidden;
+  background: repeating-conic-gradient(var(--stage) 0 25%, var(--stage-2) 0 50%) 50% / 26px 26px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.ml-stage.is-dragging {
+  cursor: grabbing;
+}
+/* capitulo ainda buscando as paginas: cobre o palco em vez de deixa-lo vazio */
+.ml-stage-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--fg-dim);
+  font-size: 13px;
+  background: var(--stage);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+.ml-stage-loading.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+.ml-stage-loading .ml-spinner {
+  width: 20px;
+  height: 20px;
+  border-width: 3px;
+}
+.ml-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.ml-sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: #fff;
+  box-shadow: 0 10px 40px rgb(0 0 0 / 60%);
+}
+.ml-sheet img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  -webkit-user-drag: none;
+}
+.ml-sheet.is-broken {
+  background: #2a1414;
+  display: grid;
+  place-items: center;
+}
+.ml-sheet-retry {
+  background: var(--bg-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px 14px;
+  color: var(--fg);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ml-sheet-retry:hover {
+  background: var(--bg-hover);
+  border-color: var(--line-strong);
+}
+/* pagina fora da janela de retencao no modo tira: sem src, memoria liberada */
+.ml-sheet.is-unloaded img {
+  visibility: hidden;
+}
+
+/* camada de composicao: o texto traduzido e' desenhado no espaco da propria pagina */
+.ml-ocr {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* lente ligada: a pagina fica como o autor desenhou; a traducao so' aparece na lupa */
+.ml-stage.is-lens .ml-ocr {
+  visibility: hidden;
+}
+.ml-peek {
+  position: fixed;
+  z-index: 110;
+  border-radius: 50%;
+  border: 3px solid var(--accent, #4f8cff);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 45%);
+  background: #fff;
+  pointer-events: none;
+}
+/* pagina ainda sem traducao: aro tracejado, para esperar nao parecer defeito */
+.ml-peek.is-empty {
+  border-style: dashed;
+  opacity: 0.85;
+}
+
+.ml-nav {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  background: rgb(0 0 0 / 55%);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: grab;
+}
+.ml-nav:active {
+  cursor: grabbing;
+}
+.ml-nav-box {
+  position: absolute;
+  border: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border-radius: 3px;
+}
+
+.ml-film {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 4px;
+}
+.ml-thumb {
+  position: relative;
+  flex: 0 0 46px;
+  height: 66px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--bg-3);
+  cursor: pointer;
+}
+.ml-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ml-thumb span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  font-size: 11px;
+  background: rgb(0 0 0 / 65%);
+}
+.ml-thumb.is-current {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.ml-zoom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ml-range {
+  width: 150px;
+  accent-color: var(--accent);
+}
+.ml-zoom-label {
+  width: 48px;
+  text-align: right;
+  color: var(--fg-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- chat da IA ---------- */
+
+.ml-chat {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(400px, 94vw);
+  background: var(--bg-2);
+  border-left: 1px solid var(--line);
+  transform: translateX(102%);
+  transition: transform 0.2s ease;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  z-index: var(--z-chat);
+}
+.ml-chat.is-open {
+  transform: none;
+  box-shadow: -20px 0 50px rgb(0 0 0 / 55%);
+}
+.ml-chat-head {
+  display: flex;
+  align-items: center;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.ml-chat-head strong {
+  flex: 1;
+}
+.ml-chat-log {
+  overflow-y: auto;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.ml-msg-body {
+  white-space: pre-wrap;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--bg-3);
+  font-size: 13.5px;
+}
+.ml-msg.is-user .ml-msg-body {
+  background: color-mix(in srgb, var(--accent-2) 22%, var(--bg-3));
+  margin-left: 28px;
+}
+.ml-chat-foot {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  padding: 10px;
+  border-top: 1px solid var(--line);
+}
+.ml-chat-input {
+  grid-column: 1 / -1;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  resize: vertical;
+}
+
+/* ---------- avisos ---------- */
+
+.ml-ai-badge {
+  position: fixed;
+  right: 14px;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  max-width: 60vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  z-index: var(--z-badge);
+  background: var(--bg-3);
+  cursor: pointer;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 12px;
+  color: var(--ok);
+  transition: opacity 0.4s;
+}
+.ml-ai-badge.is-bad {
+  color: var(--bad);
+}
+.ml-ai-badge.is-quiet {
+  opacity: 0.6;
+}
+.ml-ai-badge:hover {
+  opacity: 1;
+}
+/* o leitor tem seu proprio indicador de IA na barra de status (ml-statusbar):
+   o badge global fixo so' atrapalha, sobrepondo miniaturas e o botao "auto" */
+.ml-reader.is-open ~ .ml-ai-badge {
+  display: none;
+}
+body.is-reading .ml-ai-badge {
+  top: calc(56px + env(safe-area-inset-top));
+  bottom: auto;
+}
+/* no leitor o toast sentava em cima da barra de navegacao inferior */
+body.is-reading #toasts {
+  bottom: auto;
+  top: calc(56px + env(safe-area-inset-top));
+}
+
+#toasts {
+  position: fixed;
+  left: 50%;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: grid;
+  gap: 8px;
+  z-index: var(--z-toast);
+  max-width: min(520px, calc(100vw - 24px));
+}
+.ml-toast {
+  background: var(--bg-3);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent-2);
+  border-radius: 8px;
+  padding: 9px 14px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 50%);
+  transition: opacity 0.5s, transform 0.5s;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.ml-toast-close {
+  flex: 0 0 auto;
+  margin: -4px -6px -4px 0;
+  padding: 2px 6px;
+  background: none;
+  border: none;
+  color: var(--fg-dim);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+}
+.ml-toast-close:hover {
+  color: var(--fg);
+}
+.ml-toast.is-error {
+  border-left-color: var(--bad);
+}
+.ml-toast.is-out {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+/* ---------- tooltip e highlight de balao de OCR ---------- */
+
+.ml-balloon-highlight {
+  position: absolute;
+  pointer-events: none;
+  border: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-radius: 6px;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 45%, transparent);
+  z-index: 3;
+  transition: opacity 0.12s ease;
+}
+
+.ml-balloon-tooltip {
+  position: fixed;
+  z-index: 100;
+  max-width: 380px;
+  min-width: 180px;
+  background: rgba(18, 22, 28, 0.94);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--accent);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.65), 0 0 18px color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 8px;
+  padding: 10px 14px;
+  /* transparente ao ponteiro de proposito: o palco continua recebendo os moves
+     (ver `overTooltip`) e um clique atras dele ainda vira a pagina */
+  pointer-events: none;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--fg);
+  animation: ml-fade-in 0.12s ease-out;
+}
+
+@keyframes ml-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ml-tooltip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ml-tooltip-tag {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--accent-text);
+}
+
+.ml-tooltip-confidence {
+  font-size: 11px;
+  color: var(--fg-dim);
+}
+
+.ml-tooltip-original {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--fg-strong);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ml-tooltip-translated {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.12);
+  font-size: 12.5px;
+  color: var(--accent-2-soft);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ml-tooltip-subtag {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-2);
+  margin-right: 4px;
+}
+
+@media (max-width: 640px), (max-height: 500px) {
+  .ml-main {
+    padding: 0 12px 60px;
+  }
+  /* backup/importar sao raros: no celular saem da barra (ficam no desktop) */
+  .ml-toolbar .ml-btn-rare,
+  .ml-status-detail {
+    display: none;
+  }
+  /* rotulo some, icone fica; o alvo de 40px vem do bloco (pointer: coarse) */
+  .ml-toolbar .ml-btn-label,
+  .ml-reader-top .ml-btn-label {
+    display: none;
+  }
+  .ml-toolbar .ml-btn:has(.ml-btn-label),
+  .ml-reader-top .ml-btn:has(.ml-btn-label) {
+    padding-left: 9px;
+    padding-right: 9px;
+  }
+  /* busca numa linha inteira; marca, ordem e icones dividem a seguinte */
+  .ml-toolbar .ml-brand {
+    order: -2;
+  }
+  .ml-toolbar .ml-search {
+    flex: 1 1 100%;
+    order: -1;
+  }
+  .ml-toolbar .ml-select {
+    max-width: 130px;
+  }
+  /* barra compacta: voltar / titulo / pagina / traduzir / mais, numa linha so' */
+  .ml-reader-top {
+    padding: 4px 8px;
+    gap: 6px;
+  }
+  .ml-reader-top.is-compact {
+    flex-wrap: nowrap;
+  }
+  .ml-reader-top.is-compact .ml-reader-title {
+    flex: 1 1 0;
+  }
+  .ml-typetabs {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ml-reader-bottom {
+    flex-wrap: wrap;
+  }
+  /* setas nas bordas (alcance do polegar), filme ocupa o meio */
+  .ml-reader-bottom.is-compact {
+    flex-wrap: nowrap;
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+  .ml-reader-bottom.is-compact > .ml-btn {
+    flex: 0 0 44px;
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 20px;
+  }
+  .ml-zoom {
+    display: none;
+  }
+  /* popover vira folha inferior: cabe na mao e nao vaza pela lateral */
+  .ml-popover {
+    top: auto;
+    right: 0;
+    left: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 80vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 16px 16px 0 0;
+    padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
+  }
+  .ml-popover-row .ml-group {
+    flex-wrap: wrap;
+  }
+}
+
+/* linhas da secao "Leitura" do popover (mobile) */
+.ml-popover-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ml-popover-row + .ml-popover-row {
+  margin-top: 8px;
+}
+
+/* dedo: alvo minimo de 40px (WCAG 2.5.8) */
+@media (pointer: coarse) {
+  .ml-btn-sm,
+  .ml-chip,
+  .ml-tab,
+  .ml-fav,
+  .ml-series-close,
+  .ml-segmented-btn,
+  .ml-chapter-check,
+  .ml-chapter-upto,
+  .ml-toast-close {
+    min-height: 40px;
+    min-width: 40px;
+  }
+  .ml-fav {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* sem hover nao existe "aparece ao passar o mouse" */
+@media (hover: none) {
+  .ml-chapter-upto {
+    opacity: 0.7;
+  }
+  /* o titulo sobre a capa duplicava o h3 logo abaixo em todos os cards */
+}
+
+@media (max-width: 720px) {
+  .ml-series-head {
+    grid-template-columns: 1fr;
+  }
+  .ml-series-head img {
+    width: 130px;
+  }
+  /* tres filhos (check, abrir, "ate aqui"): com duas colunas o ⤓ caia numa linha so' dele */
+  .ml-chapter {
+    grid-template-columns: 40px 1fr 40px;
+  }
+  /* sinopse rolavel virava armadilha de scroll no dedo */
+  .ml-desc {
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+/* iOS da zoom na pagina ao focar campo com fonte < 16px */
+@media (pointer: coarse) {
+  .ml-search,
+  .ml-input,
+  .ml-select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+.ml-chapters-more {
+  height: 1px;
+}
+
+.ml-book-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ml-book-status {
+  font-size: 12px;
+  color: var(--fg-dim);
+}
+
+/* coluna de leitura: medida de linha fixa, como um livro — texto cheio na tela cansa */
+.ml-book-page {
+  overflow-y: auto;
+  padding: 32px 24px 96px;
+  margin: 0 auto;
+  max-width: 68ch;
+  width: 100%;
+  line-height: 1.7;
+  font-family: Georgia, 'Times New Roman', serif;
+  color: var(--fg);
+}
+
+.ml-book-p {
+  margin: 0 0 1em;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: background 120ms ease;
+}
+
+.ml-book-p:hover {
+  background: var(--hover-veil);
+}
+
+.ml-book-p.is-translated {
+  color: var(--fg-strong);
+}
+
+/* original de volta: fundo marcado para nao confundir com o que ja' foi traduzido */
+.ml-book-p.is-original {
+  color: var(--fg-dim);
+  background: var(--bg-3);
+  font-style: italic;
+}
+
+.ml-book-note {
+  color: var(--fg-dim);
+  font-style: italic;
+}
+
+/* ---------- leitor de livro: papel, colunas e progresso ---------- */
+
+/* o papel troca so' a area de leitura; a barra continua nos tokens escuros do leitor */
+.ml-book {
+  --paper: var(--stage);
+  --ink: var(--fg);
+  --ink-strong: var(--fg-strong, #fff);
+  --ink-dim: var(--fg-dim);
+  --paper-mark: var(--bg-3);
+  --paper-veil: rgb(255 255 255 / 4%);
+  --paper-rule: var(--line);
+  background: var(--paper);
+}
+.ml-book[data-theme='sepia'] {
+  --paper: #f3ead7;
+  --ink: #40331f;
+  --ink-strong: #2a2012;
+  --ink-dim: #7a6a50;
+  --paper-mark: #e6d9bd;
+  --paper-veil: rgb(64 51 31 / 6%);
+  --paper-rule: #d8c9a8;
+}
+.ml-book[data-theme='light'] {
+  --paper: #fbfbfa;
+  --ink: #24272c;
+  --ink-strong: #0f1114;
+  --ink-dim: #6a7280;
+  --paper-mark: #eceef1;
+  --paper-veil: rgb(0 0 0 / 5%);
+  --paper-rule: #dcdfe4;
+}
+.ml-book .ml-book-page {
+  color: var(--ink);
+}
+.ml-book[data-font='sans'] .ml-book-page {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.65;
+}
+.ml-book .ml-book-p:hover {
+  background: var(--paper-veil);
+}
+.ml-book .ml-book-p.is-translated {
+  color: var(--ink-strong);
+}
+.ml-book .ml-book-p.is-original {
+  color: var(--ink-dim);
+  background: var(--paper-mark);
+}
+.ml-book .ml-book-note {
+  color: var(--ink-dim);
+}
+
+.ml-book-top {
+  position: relative;
+}
+.ml-book-toc {
+  max-width: min(280px, 34vw);
+}
+.ml-book-top .ml-btn.is-active {
+  border-color: var(--accent-2);
+  color: var(--accent-2-soft, var(--accent-2));
+}
+/* quanto do capitulo ja' rolou: um fio na base da barra, sem ocupar linha */
+.ml-book-read {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  pointer-events: none;
+}
+.ml-book-read-fill {
+  height: 100%;
+  width: 0;
+  background: var(--accent-2);
+  transition: width 120ms linear;
+}
+
+.ml-book-row {
+  margin: 0 0 1em;
+}
+.ml-book-row .ml-book-p,
+.ml-book-row .ml-book-src {
+  margin: 0;
+}
+.ml-book-src {
+  display: none;
+  color: var(--ink-dim);
+}
+
+/* bilingue: original a esquerda, traducao a direita, paragrafo alinhado com paragrafo */
+.ml-book.is-bilingual .ml-book-page {
+  max-width: 136ch;
+}
+.ml-book.is-bilingual .ml-book-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 40px;
+  padding-bottom: 1em;
+  border-bottom: 1px solid var(--paper-rule);
+}
+.ml-book.is-bilingual .ml-book-row.has-pair .ml-book-src {
+  display: block;
+}
+.ml-book.is-bilingual .ml-book-p {
+  cursor: default;
+}
+.ml-book.is-bilingual .ml-book-row.has-pair .ml-book-p {
+  grid-column: 2;
+}
+@media (max-width: 900px) {
+  /* sem largura para duas colunas: o original vai em cima, menor, e a traducao embaixo */
+  .ml-book.is-bilingual .ml-book-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.4em;
+  }
+  .ml-book.is-bilingual .ml-book-row.has-pair .ml-book-p {
+    grid-column: 1;
+  }
+  .ml-book.is-bilingual .ml-book-src {
+    font-size: 0.86em;
+  }
+}
+
+/* ---------- capa tipografica (obra sem imagem) ---------- */
+
+.ml-typecover {
+  --cover-hue: 210;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: 8px;
+  aspect-ratio: 2 / 3;
+  /* a base fica livre para o selo da fonte, que o card desenha no canto de baixo */
+  padding: 14% 12% 40px 16%;
+  text-align: left;
+  color: #f4efe6;
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / 34%) 0 5%, rgb(255 255 255 / 9%) 5% 6.5%, transparent 6.5%),
+    linear-gradient(155deg, hsl(var(--cover-hue) 34% 30%), hsl(calc(var(--cover-hue) + 34) 42% 15%));
+  overflow: hidden;
+}
+.ml-typecover-title {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(13px, 1.25vw, 18px);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: 0.01em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.ml-typecover-by {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(244 239 230 / 78%);
+  border-top: 1px solid rgb(244 239 230 / 35%);
+  padding-top: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ml-series-head .ml-typecover {
+  width: 170px;
+  height: auto;
+  padding-bottom: 12%;
+  border-radius: var(--radius);
+}
+
+/* ---------- glossario da obra ---------- */
+
+.ml-gloss {
+  top: 9vh;
+  width: min(680px, calc(100% - 32px));
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 22px;
+  color: var(--fg);
+}
+.ml-gloss-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ml-gloss-head h2 {
+  margin: 0 0 2px;
+  font-size: 19px;
+}
+.ml-gloss-head p,
+.ml-gloss-help {
+  margin: 0;
+}
+.ml-gloss-help {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--fg-desc, var(--fg-dim));
+}
+.ml-pal .ml-gloss-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: none;
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+}
+.ml-pal .ml-gloss-row,
+.ml-gloss-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 122px auto;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  cursor: default;
+  border-radius: 0;
+}
+.ml-gloss-orig {
+  min-width: 0;
+  padding: 0 4px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ml-pal .ml-gloss-row.is-pending {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 122px auto auto;
+}
+.ml-gloss-row.is-pending .ml-input {
+  border-color: color-mix(in srgb, var(--warn, #f59e0b) 70%, var(--line));
+}
+.ml-gloss-row.is-locked .ml-input {
+  border-color: color-mix(in srgb, var(--accent-2) 55%, var(--line));
+}
+.ml-gloss-add {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.ml-gloss .ml-input,
+.ml-gloss .ml-select {
+  width: 100%;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .ml-pal .ml-gloss-row,
+  .ml-gloss-add,
+  .ml-pal .ml-gloss-row.is-pending {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* estilo da traducao: tres escolhas curtas, uma linha cada */
+.ml-style-grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 10px;
+}
+.ml-style-grid label {
+  font-size: 12.5px;
+  color: var(--fg-dim);
+}
+.ml-gloss-warn {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+/* opcoes de traducao do livro: popover nativo, ancorado abaixo da barra */
+.ml-book-options {
+  position: fixed;
+  inset: 58px 12px auto auto;
+  width: min(340px, calc(100vw - 24px));
+  margin: 0;
+  padding: 14px;
+  display: none;
+  gap: 10px;
+  color: var(--fg);
+  background: var(--bg-2);
+  border: 1px solid var(--line-strong, var(--line));
+  border-radius: 14px;
+  box-shadow: 0 24px 60px -18px rgb(0 0 0 / 70%);
+}
+.ml-book-options:popover-open {
+  display: grid;
+}
+.ml-book-options .ml-btn.is-active {
+  border-color: var(--accent-2);
+  color: var(--accent-2-soft, var(--accent-2));
+}
+
+/* leitura em voz alta: o paragrafo que esta' sendo falado */
+.ml-book-row.is-speaking {
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: -3px 0 0 var(--accent);
+}
+.ml-book-tts .ml-input {
+  width: 100%;
+  min-width: 0;
+}
+
+/* como no leitor de paginas: o selo global de IA ficava por cima do texto do livro */
+.ml-book.is-open ~ .ml-ai-badge {
+  display: none;
+}
+/* papel claro por baixo de uma barra translucida deixava os botoes lavados */
+body.ml-v2 .ml-book[data-theme='sepia'] .ml-book-top,
+body.ml-v2 .ml-book[data-theme='light'] .ml-book-top {
+  background: var(--bar);
+  backdrop-filter: none;
+}
+/* sete controles nao cabem numa linha no celular: quebram em vez de sair da tela */
+.ml-book-top .ml-top-right {
+  flex-wrap: wrap;
+}
+
+/* fixado (clique no balao) o tooltip recebe clique: editar a traducao, fechar */
+.ml-balloon-tooltip.is-pinned {
+  pointer-events: auto;
+}
+.ml-tooltip-edit {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+.ml-tooltip-edit > .ml-btn {
+  justify-self: start;
+}
+.ml-tooltip-textarea {
+  width: 100%;
+  min-height: 72px;
+  resize: vertical;
+  font: inherit;
+}
+.ml-tooltip-hint {
+  font-size: 11px;
+  color: var(--fg-dim);
+}
+.ml-tooltip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* selo de capitulos novos nos favoritos */
+.ml-card,
+.ml-resume {
+  position: relative;
+}
+.ml-new-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  min-width: 22px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 700 12px/1.4 system-ui, sans-serif;
+  text-align: center;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+}
+.ml-help-group {
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--fg-dim);
+}
+/* fora do leitor (que e' sempre escuro) a lista segue o tema do catalogo */
+body > .ml-help {
+  background: var(--bg-2);
+}
+
+
+/* fila de download de capitulos */
+.ml-dl-queue {
+  position: fixed;
+  right: 16px;
+  /* acima do selo de status da IA, que mora no canto */
+  bottom: 64px;
+  z-index: calc(var(--z-popover) + 4);
+  display: flex;
+  width: min(360px, calc(100vw - 32px));
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 14px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 25%);
+  color: var(--fg);
+  font-size: 13px;
+  overflow: hidden;
+}
+.ml-dl-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ml-dl-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+}
+.ml-dl-bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--accent-2);
+  transition: width 0.3s ease;
+}
+.ml-dl-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--fg-dim);
+}

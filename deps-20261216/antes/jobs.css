@@ -1,0 +1,369 @@
+/*
+ * MangaLens — camada "menos, porem melhor".
+ * Carrega por ultimo e so' mexe em aparencia: tira ruido (aurora, bordas, brilho,
+ * cores por tipo), deixa uma unica cor de acao e devolve o espaco ao conteudo (as capas e paginas).
+ * Cores, temas e fontes continuam sendo os do Sonido.
+ */
+
+:root {
+  --j-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --j-fill: color-mix(in srgb, var(--fg) 6%, transparent);
+  --j-fill-hover: color-mix(in srgb, var(--fg) 11%, transparent);
+  --j-hair: color-mix(in srgb, var(--fg) 9%, transparent);
+  --j-radius: 14px;
+}
+
+/* ---------- uma tela limpa, sem aurora ---------- */
+.ml-aurora {
+  display: none;
+}
+body {
+  letter-spacing: -0.011em;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- trilho: so' icones, sem moldura ---------- */
+.ml-rail {
+  background: transparent;
+  border-right: 0;
+  backdrop-filter: none;
+}
+.ml-rail-item {
+  color: var(--fg-dim);
+  font-weight: 500;
+  opacity: 0.8;
+  transition: opacity 0.25s var(--j-ease), background 0.25s var(--j-ease), color 0.25s var(--j-ease);
+}
+.ml-rail-item:hover,
+.ml-rail-item:focus-visible {
+  opacity: 1;
+}
+.ml-rail-item kbd {
+  display: none;
+}
+.ml-rail-version,
+.ml-rail-ver-wrap > span {
+  display: none;
+}
+
+/* ---------- botoes: texto primeiro, moldura nunca ---------- */
+.ml-btn,
+.ml-chip,
+.ml-tab {
+  border-color: transparent;
+  background: var(--j-fill);
+  border-radius: 999px;
+  font-weight: 500;
+  transition: background 0.25s var(--j-ease), color 0.25s var(--j-ease), transform 0.25s var(--j-ease);
+}
+.ml-btn:hover:not(:disabled),
+.ml-chip:hover,
+.ml-tab:hover {
+  background: var(--j-fill-hover);
+  border-color: transparent;
+}
+.ml-btn-ghost {
+  background: transparent;
+}
+.ml-btn.is-on,
+.ml-chip.is-on,
+.ml-tab.is-on {
+  background: var(--fg);
+  border-color: transparent;
+  color: var(--bg);
+}
+/* a unica cor da interface: a acao principal */
+.ml-btn-primary,
+.ml-btn-action-primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
+  font-weight: 600;
+  box-shadow: none;
+}
+.ml-btn-primary:hover:not(:disabled),
+.ml-btn-action-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow: none;
+  transform: none;
+}
+
+/* ---------- busca ---------- */
+.ml-search,
+.ml-input,
+.ml-select {
+  border-color: transparent;
+  background: var(--j-fill);
+  border-radius: 999px;
+  box-shadow: none;
+}
+.ml-search {
+  padding-block: 14px;
+  font-size: 16px;
+}
+.ml-search:focus,
+.ml-input:focus,
+.ml-select:focus {
+  background: var(--j-fill-hover);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+/* ---------- Manga / HQ / Livro: texto com sublinhado unico ---------- */
+.ml-typetab-manga.is-on,
+.ml-typetab-hq.is-on,
+.ml-typetab-livro.is-on {
+  color: var(--fg);
+  border-color: var(--fg);
+}
+
+/* ---------- catalogo: respiro e capas ---------- */
+.ml-status {
+  color: var(--fg-dim);
+  font-size: 13px;
+  opacity: 0.8;
+}
+.ml-section {
+  text-transform: none;
+  letter-spacing: -0.02em;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--fg);
+  margin: 40px 0 16px;
+}
+.ml-cards {
+  gap: 28px 24px;
+}
+.ml-card {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.ml-card img,
+.ml-card .ml-cover,
+.ml-card canvas {
+  border-radius: var(--j-radius);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 8px 24px rgb(0 0 0 / 0.16);
+  transition: transform 0.4s var(--j-ease), box-shadow 0.4s var(--j-ease);
+}
+.ml-card:hover img,
+.ml-card:hover .ml-cover,
+.ml-card:focus-visible img,
+.ml-card:focus-visible .ml-cover {
+  transform: scale(1.025);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.14), 0 16px 40px rgb(0 0 0 / 0.24);
+}
+.ml-card .ml-badge,
+.ml-card [class*='badge'] {
+  background: color-mix(in srgb, #000 45%, transparent);
+  backdrop-filter: blur(12px);
+  border-radius: 999px;
+}
+
+/* ---------- painel da obra ---------- */
+.ml-series h2 {
+  font-size: 34px;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+.ml-chapters {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.ml-chapter {
+  border-radius: 12px;
+  border: 0;
+  border-bottom: 1px solid var(--j-hair);
+}
+.ml-chapter:hover,
+.ml-chapter.is-current {
+  background: var(--j-fill);
+}
+
+/* ---------- leitor: a pagina e' a unica coisa ---------- */
+.ml-reader-top,
+.ml-book-top {
+  background: transparent;
+  border-bottom: 0;
+  padding: 14px 20px 6px;
+}
+.ml-reader-bottom {
+  background: transparent;
+  border-top: 0;
+}
+.ml-reader .ml-btn,
+.ml-book .ml-btn {
+  background: transparent;
+  color: var(--fg-dim);
+}
+.ml-reader .ml-btn:hover:not(:disabled),
+.ml-book .ml-btn:hover:not(:disabled) {
+  background: var(--j-fill);
+  color: var(--fg);
+}
+.ml-reader .ml-btn.is-on,
+.ml-book .ml-btn.is-on {
+  background: var(--j-fill-hover);
+  color: var(--fg);
+}
+.ml-reader .ml-btn-action-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.ml-segmented {
+  border: 0;
+  background: var(--j-fill);
+  border-radius: 999px;
+}
+.ml-segmented-btn.is-on {
+  background: var(--j-fill-hover);
+  color: var(--fg);
+  border-color: transparent;
+}
+.ml-lang-badge {
+  background: transparent;
+  border: 0;
+  color: var(--fg-dim);
+  font-weight: 500;
+}
+.ml-sheet {
+  box-shadow: 0 20px 60px rgb(0 0 0 / 0.35);
+}
+
+/* ---------- configuracoes ---------- */
+.ml-set-card {
+  border: 0;
+  border-radius: 22px;
+  box-shadow: 0 30px 80px rgb(0 0 0 / 0.35);
+}
+.ml-set-head,
+.ml-set-nav {
+  border-color: transparent;
+}
+.ml-set-head h2 {
+  font-size: 28px;
+  letter-spacing: -0.03em;
+}
+.ml-set-version {
+  border: 0;
+  background: var(--j-fill);
+}
+.ml-set-tab.is-on {
+  background: var(--j-fill-hover);
+  box-shadow: none;
+}
+.ml-set-row {
+  border-color: var(--j-hair);
+}
+
+/* ---------- ajustes sobre a camada v2 (mesma especificidade, vem depois) ---------- */
+body.ml-v2 .ml-search {
+  height: 52px;
+  border: 0;
+  border-radius: 999px;
+  padding-inline: 24px;
+  background: var(--j-fill);
+}
+body.ml-v2 .ml-search:focus {
+  background: var(--j-fill-hover);
+  border-color: transparent;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+body.ml-v2 .ml-btn,
+body.ml-v2 .ml-select {
+  height: 40px;
+  border-radius: 999px;
+  border-color: transparent;
+}
+body.ml-v2 .ml-btn:hover:not(:disabled) {
+  transform: none;
+}
+body.ml-v2 .ml-btn-primary {
+  box-shadow: none;
+}
+body.ml-v2 .ml-typetabs {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 20px 0 8px;
+  gap: 4px;
+}
+body.ml-v2 .ml-typetabs::before {
+  background: var(--j-fill-hover);
+  box-shadow: none;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+}
+body.ml-v2 .ml-typetab {
+  border-radius: 999px;
+  font-weight: 500;
+  border: 0;
+}
+body.ml-v2 .ml-typetab.is-on {
+  color: var(--fg);
+}
+body.ml-v2 .ml-section {
+  font-size: 26px;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+body.ml-v2 .ml-cards {
+  gap: 32px 28px;
+}
+body.ml-v2 .ml-cover {
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 10px 28px -8px rgb(0 0 0 / 0.28);
+}
+body.ml-v2 .ml-card:hover .ml-cover {
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.14), 0 22px 44px -10px rgb(0 0 0 / 0.38);
+}
+body.ml-v2 .ml-card:hover .ml-cover::after {
+  opacity: 0;
+}
+.ml-card h3 {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.ml-pager .ml-btn {
+  background: transparent;
+}
+.ml-segmented {
+  padding: 2px;
+}
+.ml-segmented-btn.is-active {
+  background: var(--j-fill-hover);
+  box-shadow: none;
+}
+.ml-chapters {
+  border: 0;
+}
+.ml-chapter.is-current {
+  background: var(--j-fill);
+}
+.ml-series-head h2 {
+  font-size: 34px;
+  letter-spacing: -0.03em;
+}
+.ml-reader-top .ml-btn,
+.ml-reader-top .ml-segmented-btn {
+  font-size: 13px;
+}
+.ml-top-right .ml-btn {
+  color: var(--fg-dim);
+  opacity: 0.85;
+}
+.ml-reader .ml-btn-action-primary {
+  box-shadow: none;
+}
+.ml-toast {
+  border: 0;
+  box-shadow: 0 10px 40px rgb(0 0 0 / 0.2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-card img,
+  .ml-card .ml-cover {
+    transition: none;
+  }
+}
