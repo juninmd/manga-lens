@@ -41,7 +41,8 @@ function getProviderInstance(providerName: AiProvider) {
       apiKey: pConfig.apiKey,
     });
   } else {
-    inst = createOpenAICompatible({
+    // o nome do provider virou parametro de tipo; aqui fica o tipo largo que o Map guarda
+    inst = createOpenAICompatible<string, string, string, string, string>({
       name: providerName,
       baseURL: pConfig.baseUrl,
       apiKey: pConfig.apiKey || 'ollama',

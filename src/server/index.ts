@@ -318,7 +318,7 @@ app.post('/api/download', async (c) => {
 
   const files: ZipInput[] = new Array(pages.length);
   let next = 0;
-  const width = String(pages.length).length < 3 ? 3 : String(pages.length).length;
+  const width = Math.max(String(pages.length).length, 3);
   const worker = async (): Promise<void> => {
     while (next < pages.length) {
       const i = next++;
