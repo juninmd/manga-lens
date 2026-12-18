@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { config } from '../config.ts';
 import { decodeEntities as decodeXmlEntities } from '../entities.ts';
 import { epubToTextBook, readEpub, type TextBlock } from '../epub.ts';
-import { httpFetch } from '../http.ts';
+import { discardBody, httpFetch } from '../http.ts';
 import { pdfPageCount } from '../pdf.ts';
 import { readRarIndex } from '../rar.ts';
 import { chapterBlocks, type TextBook } from '../text-book.ts';
@@ -284,8 +284,11 @@ export function createOpdsProvider(catalog: OpdsCatalog): OpdsProvider {
         current = resolve(location, current);
         continue;
       }
-      if (res.status === 401 || res.status === 403) throw new Error(`o catalogo ${catalog.name} recusou o acesso (${res.status}) — confira usuario e senha em OPDS_CATALOGS`);
-      if (!res.ok) throw new Error(`o catalogo ${catalog.name} respondeu ${res.status}`);
+      if (!res.ok) {
+        await discardBody(res);
+        if (res.status === 401 || res.status === 403) throw new Error(`o catalogo ${catalog.name} recusou o acesso (${res.status}) — confira usuario e senha em OPDS_CATALOGS`);
+        throw new Error(`o catalogo ${catalog.name} respondeu ${res.status}`);
+      }
       return res;
     }
     throw new Error('redirects demais no catalogo');
@@ -500,7 +503,10 @@ export function createOpdsProvider(catalog: OpdsCatalog): OpdsProvider {
     const job = (async () => {
       if (await stat(path).then((s) => s.size > 0, () => false)) return path;
       const res = await get(url, '*/*', undefined, 60_000);
-      if (Number(res.headers.get('content-length') ?? 0) > MAX_DOWNLOAD) throw new Error('arquivo grande demais para baixar');
+      if (Number(res.headers.get('content-length') ?? 0) > MAX_DOWNLOAD) {
+        await discardBody(res);
+        throw new Error('arquivo grande demais para baixar');
+      }
       await mkdir(dir, { recursive: true });
       const tmp = `${path}.${process.pid}.tmp`;
       try {

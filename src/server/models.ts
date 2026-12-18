@@ -2,7 +2,7 @@ import { mkdir, rename } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { config } from './config.ts';
-import { httpFetch } from './http.ts';
+import { discardBody, httpFetch } from './http.ts';
 import manifest from './manga-ocr-manifest.json';
 
 interface ModelSpec {
@@ -55,7 +55,10 @@ const inflight = new Map<string, Promise<Uint8Array<ArrayBuffer>>>();
 
 async function download(name: string, spec: ModelSpec, path: string): Promise<Uint8Array<ArrayBuffer>> {
   const res = await httpFetch(spec.url, { timeoutMs: 180_000, retries: 1 });
-  if (!res.ok) throw new Error(`upstream ${res.status}`);
+  if (!res.ok) {
+    await discardBody(res);
+    throw new Error(`upstream ${res.status}`);
+  }
   const buf = new Uint8Array(await res.arrayBuffer());
   if (buf.byteLength !== spec.bytes) throw new Error(`${name}: tamanho inesperado (${buf.byteLength} bytes)`);
   const digest = createHash('sha256').update(buf).digest('hex');

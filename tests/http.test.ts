@@ -260,6 +260,48 @@ describe('corpo travado, limite de concorrencia e cancelamento', () => {
   });
 });
 
+describe('vaga do semaforo com resposta nao consumida', () => {
+  test('404s de fetchJson e fetchText nao esgotam as 16 vagas', async () => {
+    const server = Bun.serve({
+      port: 0,
+      fetch(req) {
+        const u = new URL(req.url);
+        if (u.pathname === '/404') return new Response('nao encontrado', { status: 404 });
+        return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'content-type': 'application/json' } });
+      },
+    });
+    try {
+      const base = `http://127.0.0.1:${server.port}`;
+      for (let i = 0; i < 8; i++) await fetchJson(`${base}/404`, { retries: 0 }).catch(() => undefined);
+      for (let i = 0; i < 8; i++) await fetchText(`${base}/404`, { retries: 0 }).catch(() => undefined);
+      const started = Date.now();
+      expect(await fetchJson(`${base}/ok`, { retries: 0, timeoutMs: 1000 })).toEqual({ ok: true });
+      expect(Date.now() - started).toBeLessThan(500);
+    } finally {
+      server.stop(true);
+    }
+  });
+
+  test('5xx cancela o corpo antes de esgotar as tentativas', async () => {
+    let cancelled = 0;
+    globalThis.fetch = (() =>
+      Promise.resolve(
+        new Response(
+          new ReadableStream({
+            cancel() {
+              cancelled++;
+            },
+          }),
+          { status: 503 },
+        ),
+      )) as unknown as typeof fetch;
+    const err = (await httpFetch('https://x.test/a', { retries: 0 }).catch((e) => e)) as HttpError;
+    expect(err).toBeInstanceOf(HttpError);
+    expect(err.status).toBe(503);
+    expect(cancelled).toBe(1);
+  });
+});
+
 describe('recuo entre tentativas', () => {
   test('vale o valor configurado; sem configuracao, o padrao de producao (400 ms)', async () => {
     // tests/setup.ts zera o recuo para a suite nao dormir; aqui ele volta a contar
