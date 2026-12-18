@@ -80,9 +80,13 @@ e um visualizador no estilo Picasa. Nada sai da sua máquina além do texto reco
 </tr>
 </table>
 
-TODO(screenshot): visualizador em modo tira (webtoon) com o navegador em miniatura
+<table>
+<tr>
+<td width="100%"><img src=".github/assets/screenshots/reader-webtoon.png" alt="Leitor em modo tira (webtoon) com páginas empilhadas na vertical e o navegador em miniatura no canto direito" /><br/><b>Tira (webtoon)</b> &ndash; páginas empilhadas na vertical; o navegador em miniatura no canto mostra a posição no capítulo e permite saltar arrastando.</td>
+</tr>
+</table>
 
-<sub>Capturas do app em modo web (`bun run dev`). A primeira usa a biblioteca local de teste, com fontes online desligadas. A HQ das capturas do leitor é sintética (desenhada para o teste, sem obra real) e foi traduzida pelo motor Google; o livro é <i>Dracula</i> (1897), em domínio público, vindo do Project Gutenberg.</sub>
+<sub>Capturas do app em modo web (`bun run dev`). A primeira usa a biblioteca local de teste, com fontes online desligadas. A HQ e a tira das capturas do leitor são sintéticas (desenhadas para o teste, sem obra real); a HQ foi traduzida pelo motor Google; o livro é <i>Dracula</i> (1897), em domínio público, vindo do Project Gutenberg.</sub>
 
 ## 🚀 Rodando
 
@@ -109,7 +113,7 @@ O app escolhe uma porta livre para o sidecar e a entrega ao front pelo comando
 2. Rode `bun run dev` e abra http://localhost:7788. A saída inicial:
 
 ```text
-client compilado (2 artefatos, 5 arquivos do tesseract, runtime ONNX)
+client compilado (2 artefatos, 7 arquivos do tesseract, runtime ONNX)
 manga-lens em http://localhost:7788
 ```
 
@@ -548,10 +552,12 @@ As chaves (`*_API_KEY`) ficam só no `.env` local, nunca no repositório.
 
 ## ✅ Verificação
 
-Duas camadas, de propósito. `bun run check` é determinístico e roda offline — é o
-que o CI executa e o que precisa estar verde antes de qualquer commit. Os `smoke`
-batem em provider de verdade: provam a integração, mas dependem de site de
-terceiro no ar, então nunca entram no CI.
+Duas camadas, de propósito. `bun run check` é determinístico e roda offline — cobre
+lint, tipos, varredura de segredos e testes unitários, e é o portão local antes de
+qualquer commit. No CI, o job `check` roda esses mesmos passos e ainda compila o
+cliente (`bun run build:client`), enquanto o job `e2e` roda os testes de interface
+em paralelo. Os `smoke` batem em provider de verdade: provam a integração, mas
+dependem de site de terceiro no ar, então nunca entram no CI.
 
 ```powershell
 bun run check           # lint + typecheck + segredos + testes (sem rede, ~10s)
@@ -595,8 +601,10 @@ bun run smoke           # API: providers, filtros, ciclo busca→série→págin
                         # tessdata, health da IA
 bun run smoke:browser   # UI real no chromium: zoom no scroll, arrasto, duplo clique,
                         # navegador em miniatura, OCR de verdade, modo tira, EPUB
+bun run smoke:canvas    # letreiramento pixel a pixel: tinta dentro do balão e ocupando o espaço
 bun run smoke:desktop   # app Tauri compilado, inspecionado por CDP: porta do sidecar,
                         # CORS, canvas não-tainted, assets do OCR, sidecar sem órfão
+bun run bench:page      # latência de /api/local/page em CBZ (sequencial e concorrente)
 
 # diagnóstico quando algo dá errado
 node scripts/ocr-probe.mjs 10     # qualidade crua do OCR numa página real
