@@ -188,6 +188,11 @@ export function retryAfterMs(header: string | null, now = Date.now()): number | 
   return Number.isNaN(at) ? null : Math.max(0, at - now);
 }
 
+/** Descartar um corpo que nao sera lido libera o socket e a vaga do semaforo. */
+export async function discardBody(res: Response): Promise<void> {
+  await res.body?.cancel().catch(() => undefined);
+}
+
 /** fetch com UA de browser, timeout e retry com backoff em 429/5xx. */
 export async function httpFetch(url: string, opts: FetchOpts = {}): Promise<Response> {
   const { referer, accept, timeoutMs = 20_000, bodyTimeoutMs = 30_000, retries = 2, redirect = 'follow' } = opts;
@@ -218,6 +223,7 @@ export async function httpFetch(url: string, opts: FetchOpts = {}): Promise<Resp
       if (res.status === 429 || res.status >= 500) {
         // repetir antes do Retry-After pedido so' gasta cota e devolve outro 429
         const asked = retryAfterMs(res.headers.get('retry-after'));
+        await discardBody(res);
         if (attempt < retries && (asked === null || asked <= MAX_RETRY_AFTER_MS)) {
           release();
           await Bun.sleep(Math.max(backoffMs(attempt), asked ?? 0));
@@ -245,7 +251,10 @@ export async function httpFetch(url: string, opts: FetchOpts = {}): Promise<Resp
 
 export async function fetchJson<T>(url: string, opts: FetchOpts = {}): Promise<T> {
   const res = await httpFetch(url, { accept: 'application/json', ...opts });
-  if (!res.ok) throw upstreamError(res.status, url);
+  if (!res.ok) {
+    await discardBody(res);
+    throw upstreamError(res.status, url);
+  }
   const body = await res.text();
   try {
     return JSON.parse(body) as T;
@@ -260,6 +269,9 @@ export async function fetchJson<T>(url: string, opts: FetchOpts = {}): Promise<T
 
 export async function fetchText(url: string, opts: FetchOpts = {}): Promise<string> {
   const res = await httpFetch(url, { accept: 'text/html,*/*', ...opts });
-  if (!res.ok) throw upstreamError(res.status, url);
+  if (!res.ok) {
+    await discardBody(res);
+    throw upstreamError(res.status, url);
+  }
   return await res.text();
 }
