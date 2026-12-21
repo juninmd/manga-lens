@@ -559,6 +559,13 @@ cliente (`bun run build:client`), enquanto o job `e2e` roda os testes de interfa
 em paralelo. Os `smoke` batem em provider de verdade: provam a integração, mas
 dependem de site de terceiro no ar, então nunca entram no CI.
 
+Os guardrails de segurança e qualidade dos workflows vêm dos reusable workflows
+`juninmd/base-actions@main`: `validate.yml` (validação do PR), `security.yml`
+(segredos no histórico git), `sast.yml` (TruffleHog, Trivy, Semgrep e zizmor) e
+`comments-scan.yml` (segredos em issues, PRs, reviews e comentários). Os workflows
+locais complementam com `ci.yml`, `commits.yml`, `desktop.yml` e `release.yml`;
+actions de terceiros ficam fixadas por SHA de commit.
+
 ```powershell
 bun run check           # lint + typecheck + segredos + testes (sem rede, ~10s)
 
@@ -742,7 +749,7 @@ dentro da pasta de atualizações do app — o front não escolhe o programa.
 |---|---|
 | Imagens | `/api/img` só entrega URL **assinada em HMAC** com host em allowlist, conferida a cada redirect |
 | Arquivos locais | caminho fora de `LOCAL_LIBRARY` é recusado, barreira contra travessia de caminho |
-| Segredos | `.env` não é versionado; `bun run secrets` reprova credencial escrita no repositório |
+| Segredos | `.env` não é versionado; `bun run secrets` reprova credencial escrita no repositório; os workflows `security.yml` (histórico git) e `comments-scan.yml` (issues/PRs/comentários) rodam Gitleaks + TruffleHog via `juninmd/base-actions@main` |
 | Dados | OCR roda na máquina; progresso e backup ficam no `localStorage` e num `.json` local |
 
 ---
@@ -777,4 +784,4 @@ dentro da pasta de atualizações do app — o front não escolhe o programa.
 
 ## 📄 Licença
 
-Sem licença definida: o repositório é privado e ainda não tem arquivo `LICENSE`. Até o autor escolher uma, nenhum direito de uso ou redistribuição está concedido.
+Sem licença definida: ainda não há arquivo `LICENSE`. Até o autor escolher uma, nenhum direito de uso ou redistribuição está concedido.

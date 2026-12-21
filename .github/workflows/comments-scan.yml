@@ -1,0 +1,29 @@
+name: Comments Scan
+
+# Segredo colado em issue, PR, review ou comentario nao fica no git: so' este
+# guardrail le' a API. Sem cron proprio: a execucao e' por evento e manual.
+on:
+  issue_comment:
+    types: [created, edited]
+  issues:
+    types: [opened, edited]
+  pull_request_review:
+    types: [submitted, edited]
+  pull_request_review_comment:
+    types: [created, edited]
+  workflow_dispatch:
+
+concurrency:
+  group: comments-scan-${{ github.event.issue.number || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  comments:
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    uses: juninmd/base-actions/.github/workflows/reusable-comments-scan.yml@main
