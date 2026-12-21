@@ -363,7 +363,17 @@ export class SeriesPanel {
 
     // Culpar o idioma quando a obra nao tem capitulo nenhum manda o leitor
     // procurar no lugar errado — sao duas causas diferentes, com saidas diferentes.
-    if (!total) {
+    if (!total && d.provider === 'local') {
+      // pasta/arquivo da biblioteca sem nenhuma imagem: nada a ver com licenca nem outras fontes
+      list.append(
+        el(
+          'div',
+          { class: 'ml-empty-note' },
+          el('strong', {}, 'Nenhum capitulo legivel nesta pasta.'),
+          el('span', {}, 'Coloque imagens (PNG, JPG, WebP), um CBZ/CBR ou um PDF dentro dela e reabra a obra.'),
+        ),
+      );
+    } else if (!total) {
       list.append(
         el(
           'div',

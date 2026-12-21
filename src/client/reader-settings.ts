@@ -302,7 +302,7 @@ export function buildPopover(r: ReaderHost, extra: { reading: HTMLElement | null
     el('span', { class: 'ml-popover-label' }, 'Modo de traducao'),
     el(
       'div',
-      { class: 'ml-segmented' },
+      { class: 'ml-segmented ml-segmented-3' },
       modeBtn('IA (contexto)', isAi, 'ai', 'O LLM traduz o texto que o OCR leu, com glossario e contexto da obra'),
       modeBtn(
         'IA com visao',

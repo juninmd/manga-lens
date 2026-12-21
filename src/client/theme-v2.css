@@ -289,9 +289,13 @@ body.ml-v2 .ml-drawer {
   border-left: 1px solid var(--line-strong);
   transition-timing-function: var(--v2-ease);
 }
-body.ml-v2 .ml-toast,
 body.ml-v2 .ml-ai-badge {
   border-radius: 99px;
+  backdrop-filter: blur(14px);
+}
+/* pilula so' serve a uma linha: com texto longo o ✕ invadia a primeira linha */
+body.ml-v2 .ml-toast {
+  border-radius: 20px;
   backdrop-filter: blur(14px);
 }
 

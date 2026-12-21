@@ -1440,6 +1440,10 @@ textarea:focus-visible {
   border: 1px solid var(--line);
   border-radius: 8px;
 }
+/* tres opcoes (modo de traducao): em 2 colunas a terceira caia sozinha na linha de baixo */
+.ml-segmented.ml-segmented-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 .ml-segmented-btn {
   background: transparent;
   border: none;
@@ -1804,6 +1808,8 @@ body.is-reading #toasts {
   display: grid;
   gap: 8px;
   z-index: var(--z-toast);
+  /* sem width, o shrink-to-fit de left:50% limita a 50vw: o toast saia estreito no celular */
+  width: max-content;
   max-width: min(520px, calc(100vw - 24px));
 }
 .ml-toast {

@@ -15,7 +15,7 @@ import { enabledProviders, getProvider, providers, searchAll } from './providers
 import type { OpdsProvider } from './providers/opds.ts';
 import type { SearchFilters, SeriesCard } from './providers/types.ts';
 import { assertInsideLibrary, localBookBlocks, localPagePaths } from './providers/local.ts';
-import { readZipEntry, readZipIndex } from './zip.ts';
+import { readZipEntry, readZipIndex, ZipError } from './zip.ts';
 import { readSync, setSyncDir, SyncError, syncDir, writeSync } from './sync.ts';
 import { MirrorError, readMirror, writeMirror } from './state-mirror.ts';
 import { AiBodyError, parseExplainBody, parseVisionBody } from './ai-body.ts';
@@ -115,6 +115,10 @@ app.onError((err, c) => {
   // corpo que nao e' JSON e' erro de quem chamou: 400, nao "falha interna"
   if (err instanceof SyntaxError) return c.json({ error: 'JSON invalido no corpo da requisicao' }, 400);
   console.error('[erro]', err.message);
+  // arquivo local corrompido (CBZ truncado) e caminho fora da biblioteca sao problema do
+  // arquivo/pedido, nao falha do servidor: 500 "falha interna" assustava e nao dizia o que fazer
+  if (err instanceof ZipError) return c.json({ error: err.message }, 422);
+  if (/fora da biblioteca/.test(err.message)) return c.json({ error: err.message }, 403);
   // HttpError do provider (404 de serie removida, 429...) precisa manter o status:
   // virar 500 generico fazia o cliente dizer "fonte fora do ar" para titulo que sumiu
   const status = err instanceof HttpError && err.status >= 400 && err.status <= 599 ? err.status : 500;
@@ -456,8 +460,11 @@ app.get('/api/local/page', async (c) => {
   try {
     located = await localPagePaths(chapterToken);
   } catch (err) {
-    // caminho fora da LOCAL_LIBRARY e' recusa, nao erro do servidor
-    return c.text(`acesso negado: ${(err as Error).message}`, 403);
+    // caminho fora da LOCAL_LIBRARY e' recusa; arquivo corrompido (CBZ truncado) nao e'
+    // acesso negado: 422, como as rotas vizinhas de livro
+    const message = (err as Error).message;
+    if (/fora da biblioteca/.test(message)) return c.text(`acesso negado: ${message}`, 403);
+    return c.text(message, 422);
   }
   const { kind, base, names } = located;
   const name = names[index];
