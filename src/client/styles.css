@@ -589,6 +589,8 @@ textarea:focus-visible {
   padding: 14px 16px 40px;
   overflow-y: auto;
   display: grid;
+  /* sem o minimo 0, um select ou lista larga estica a coluna para fora da gaveta */
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
 }
 
@@ -698,7 +700,7 @@ textarea:focus-visible {
 
 .ml-input-with-btn {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px;
 }
 
@@ -956,6 +958,7 @@ textarea:focus-visible {
 }
 .ml-field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 7px;
 }
 .ml-field > label {
@@ -965,7 +968,7 @@ textarea:focus-visible {
   color: var(--fg-dim);
 }
 .ml-field-row {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .ml-field-row > label {
   grid-column: 1 / -1;

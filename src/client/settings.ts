@@ -69,7 +69,7 @@ function syncRow(): HTMLElement {
   const input = el('input', {
     class: 'ml-input ml-set-input',
     type: 'text',
-    placeholder: 'ex.: C:\\Users\\voce\\Dropbox\\MangaLens',
+    placeholder: 'ex.: C:\\Users\\você\\Dropbox\\MangaLens',
     value: syncDirCache ?? '',
     'aria-label': 'Pasta de sincronização',
   }) as HTMLInputElement;
@@ -239,7 +239,7 @@ const sections: Section[] = [
       row(
         'Idioma do OCR',
         'Automático segue o idioma que a fonte declara para o capítulo; corrija aqui se o scan sair com letras erradas.',
-        select('Idioma do OCR', store.settings.ocrLang, [['auto', 'Automático (pelo capítulo)'], ...TESS_LANG_OPTIONS.map((o) => [o.code, o.label] as const)] as const, (v) => {
+        select('Idioma do OCR', store.settings.ocrLang, TESS_LANG_OPTIONS.map((o) => [o.code, o.label] as const), (v) => {
           store.settings.ocrLang = v;
           changed();
         }),

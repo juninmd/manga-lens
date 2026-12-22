@@ -23,7 +23,7 @@ export const isDesktop = (): boolean =>
 export async function resolveApiBase(): Promise<string> {
   if (!isDesktop()) return '';
   const invoke = tauri().__TAURI__?.core?.invoke ?? tauri().__TAURI_INTERNALS__?.invoke;
-  if (!invoke) throw new Error('bridge do Tauri indisponivel: nao consegui achar a porta da API');
+  if (!invoke) throw new Error('bridge do Tauri indisponível: não consegui achar a porta da API');
   const port = await invoke<number>('api_port');
   apiBase = `http://127.0.0.1:${port}`;
   return apiBase;
@@ -34,7 +34,7 @@ export const api = (path: string): string => apiBase + path;
 /** Chama um comando do shell Rust (so' no app desktop). */
 export async function desktopInvoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   const invoke = tauri().__TAURI__?.core?.invoke ?? tauri().__TAURI_INTERNALS__?.invoke;
-  if (!invoke) throw new Error('isto so existe no app desktop');
+  if (!invoke) throw new Error('isto só existe no app desktop');
   return invoke<T>(cmd, args);
 }
 

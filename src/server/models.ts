@@ -59,7 +59,7 @@ async function download(name: string, spec: ModelSpec, path: string): Promise<Ui
   const buf = new Uint8Array(await res.arrayBuffer());
   if (buf.byteLength !== spec.bytes) throw new Error(`${name}: tamanho inesperado (${buf.byteLength} bytes)`);
   const digest = createHash('sha256').update(buf).digest('hex');
-  if (digest !== spec.sha256) throw new Error(`${name}: hash nao confere (${digest.slice(0, 12)}...)`);
+  if (digest !== spec.sha256) throw new Error(`${name}: hash não confere (${digest.slice(0, 12)}...)`);
   const tmp = `${path}.${process.pid}.tmp`;
   await Bun.write(tmp, buf);
   await rename(tmp, path);

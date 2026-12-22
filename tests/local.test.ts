@@ -264,7 +264,7 @@ describe('EPUB na biblioteca local', () => {
     const fora = `${encodePath(join(box, 'segredo.txt'))}.${encodePath('x')}`;
     expect(localBookBlocks(fora)).rejects.toThrow('fora da biblioteca');
     // token de pagina (PDF) nao vira token de livro
-    expect(localBookBlocks(`${encodePath(pdf)}.${encodePath('x')}`)).rejects.toThrow('nao pertence a um livro');
+    expect(localBookBlocks(`${encodePath(pdf)}.${encodePath('x')}`)).rejects.toThrow('não pertence a um livro');
   });
 
   test('a capa do EPUB e a unica pagina que a grade pede', async () => {

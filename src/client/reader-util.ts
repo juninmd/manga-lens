@@ -27,7 +27,7 @@ export function loadPageImage(url: string, signal: AbortSignal, timeoutMs = 20_0
     };
     signal.addEventListener('abort', onAbort, { once: true });
     img.onload = () => finish(img.naturalWidth > 0 ? null : new Error('imagem vazia'));
-    img.onerror = () => finish(new Error('imagem nao carregou'));
+    img.onerror = () => finish(new Error('imagem não carregou'));
     img.src = url;
   });
 }
@@ -70,7 +70,7 @@ export function iconLabel(text: string): { children: (string | HTMLElement)[]; a
 }
 
 export const MODES: [ReadingMode, string][] = [
-  ['single', 'pagina'],
+  ['single', 'página'],
   ['double', 'dupla'],
   ['strip', 'tira'],
 ];

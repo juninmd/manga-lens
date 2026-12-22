@@ -29,32 +29,32 @@ export function isPrivateHost(hostname: string): boolean {
 
 function provider(raw: unknown, field: string): AiProvider | undefined {
   if (raw === undefined || raw === null || raw === '') return undefined;
-  if (typeof raw !== 'string') throw new AiConfigError(`${field} invalido`);
+  if (typeof raw !== 'string') throw new AiConfigError(`${field} inválido`);
   const p = raw.toLowerCase().replace(/[-_]/g, '');
   const norm = p === 'openai' ? 'openaicompatible' : p;
-  if (!PROVIDERS.includes(norm as AiProvider)) throw new AiConfigError('provider invalido');
+  if (!PROVIDERS.includes(norm as AiProvider)) throw new AiConfigError('provider inválido');
   return norm as AiProvider;
 }
 
 function text(raw: unknown, field: string, max: number): string | undefined {
   if (raw === undefined || raw === null) return undefined;
-  if (typeof raw !== 'string') throw new AiConfigError(`${field} invalido`);
+  if (typeof raw !== 'string') throw new AiConfigError(`${field} inválido`);
   const v = raw.trim();
-  if (v.length > max) throw new AiConfigError(`${field} longo demais (maximo ${max} caracteres)`);
+  if (v.length > max) throw new AiConfigError(`${field} longo demais (máximo ${max} caracteres)`);
   if (CONTROL.test(v)) throw new AiConfigError(`${field} com caracteres de controle`);
   return v;
 }
 
 export function parseBaseUrl(raw: string): string {
-  if (raw.length > 300) throw new AiConfigError('baseUrl longa demais (maximo 300 caracteres)');
+  if (raw.length > 300) throw new AiConfigError('baseUrl longa demais (máximo 300 caracteres)');
   let url: URL;
   try {
     url = new URL(raw);
   } catch {
-    throw new AiConfigError('baseUrl invalida');
+    throw new AiConfigError('baseUrl inválida');
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new AiConfigError('baseUrl precisa ser http ou https');
-  if (url.username || url.password) throw new AiConfigError('baseUrl nao pode ter usuario e senha embutidos');
+  if (url.username || url.password) throw new AiConfigError('baseUrl não pode ter usuário e senha embutidos');
   if (url.protocol === 'http:' && !isPrivateHost(url.hostname)) {
     throw new AiConfigError('baseUrl publica precisa de https');
   }
@@ -66,7 +66,7 @@ export function parseBaseUrl(raw: string): string {
  * proxima traducao, entao nada entra sem passar por aqui.
  */
 export function parseAiConfigBody(raw: unknown): AiConfigPatch {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new AiConfigError('corpo invalido');
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new AiConfigError('corpo inválido');
   const b = raw as Record<string, unknown>;
   const baseUrl = text(b.baseUrl, 'baseUrl', 300);
   const apiKey = text(b.apiKey, 'apiKey', 500);

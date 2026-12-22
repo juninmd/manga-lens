@@ -59,7 +59,7 @@ function toCard(m: MdManga): SeriesCard {
   return {
     id: m.id,
     provider: 'mangadex',
-    title: pick(a.title) ?? '(sem titulo)',
+    title: pick(a.title) ?? '(sem título)',
     altTitles: a.altTitles.map((t) => Object.values(t)[0]).filter(Boolean) as string[],
     cover: fileName ? `${COVERS}/${m.id}/${fileName}.512.jpg` : undefined,
     year: a.year ?? undefined,

@@ -12,7 +12,7 @@ export interface EngineInfo {
 export const engines: EngineInfo[] = [
   {
     id: 'auto',
-    name: 'Automatico (sem IA primeiro)',
+    name: 'Automático (sem IA primeiro)',
     needsAi: false,
     note: 'tenta Google, depois MyMemory, e recorre a IA apenas se os dois falharem',
   },
@@ -20,25 +20,25 @@ export const engines: EngineInfo[] = [
     id: 'llm',
     name: 'IA (contexto)',
     needsAi: true,
-    note: 'corrige ruido do OCR e entende girias; depende do endpoint OpenAI-compatible',
+    note: 'corrige ruído do OCR e entende gírias; depende do endpoint OpenAI-compatible',
   },
   {
     id: 'vision',
-    name: 'IA com visao (le a pagina)',
+    name: 'IA com visão (lê a página)',
     needsAi: true,
-    note: 'o modelo de visao le os baloes direto da imagem, sem Tesseract; exige Modelo de visao configurado',
+    note: 'o modelo de visão lê os balões direto da imagem, sem Tesseract; exige Modelo de visão configurado',
   },
   {
     id: 'google',
     name: 'Google (sem IA)',
     needsAi: false,
-    note: 'rapido e sem chave; traduz literal e nao conserta erro de OCR',
+    note: 'rápido e sem chave; traduz literal e não conserta erro de OCR',
   },
   {
     id: 'mymemory',
     name: 'MyMemory (sem IA)',
     needsAi: false,
-    note: 'plano anonimo com cota diaria; reserva quando o Google recusa',
+    note: 'plano anônimo com cota diária; reserva quando o Google recusa',
   },
 ];
 
@@ -63,15 +63,15 @@ const sourceOf = (lang: string | undefined): string => LANG[(lang ?? '').toLower
 
 /** Idiomas de chegada oferecidos na leitura. O primeiro e' o padrao. */
 export const targets = [
-  { id: 'pt-BR', name: 'Portugues (Brasil)' },
-  { id: 'en', name: 'Ingles' },
+  { id: 'pt-BR', name: 'Português (Brasil)' },
+  { id: 'en', name: 'Inglês' },
   { id: 'es', name: 'Espanhol' },
-  { id: 'fr', name: 'Frances' },
-  { id: 'de', name: 'Alemao' },
+  { id: 'fr', name: 'Francês' },
+  { id: 'de', name: 'Alemão' },
   { id: 'it', name: 'Italiano' },
-  { id: 'ja', name: 'Japones' },
+  { id: 'ja', name: 'Japonês' },
   { id: 'ko', name: 'Coreano' },
-  { id: 'zh-CN', name: 'Chines (simplificado)' },
+  { id: 'zh-CN', name: 'Chinês (simplificado)' },
   { id: 'ru', name: 'Russo' },
 ] as const;
 
@@ -109,9 +109,9 @@ function engineErrorMessage(engine: string, err: unknown): string {
   if (engine === 'mymemory' && (status === 403 || status === 429 || /quota|limit/i.test(String((err as Error).message)))) {
     return 'mymemory: cota esgotada — use Google ou IA';
   }
-  if (status === 429) return `${engine}: limite de requisicoes (429) — aguarde ~1 min ou use o motor Automatico`;
-  if (status !== undefined) return `${engine} indisponivel (HTTP ${status})`;
-  return `${engine} indisponivel: ${(err as Error).message}`;
+  if (status === 429) return `${engine}: limite de requisições (429) — aguarde ~1 min ou use o motor Automático`;
+  if (status !== undefined) return `${engine} indisponível (HTTP ${status})`;
+  return `${engine} indisponível: ${(err as Error).message}`;
 }
 
 async function myMemoryTranslate(text: string, source: string, target: string): Promise<string> {
@@ -257,6 +257,6 @@ export async function translateWithEngine(
   const failed = results.filter((r) => r.failed).length;
   // um bloco perdido e' aceitavel; o motor inteiro fora do ar precisa virar erro
   // para o modo automatico saber que tem de tentar o proximo
-  if (attempted > 0 && failed === attempted) throw new Error(lastError || `${engine} indisponivel`);
+  if (attempted > 0 && failed === attempted) throw new Error(lastError || `${engine} indisponível`);
   return results.map((r) => ({ id: r.id, pt: r.pt }));
 }

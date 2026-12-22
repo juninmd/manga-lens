@@ -12,7 +12,7 @@ afterAll(() => rm(dir, { recursive: true, force: true }));
 let seq = 0;
 const fresh = (): string => `Obra ${++seq}`;
 
-describe('memoria da obra', () => {
+describe('memória da obra', () => {
   test('so entram notas de paginas ANTERIORES — nada de spoiler da frente', async () => {
     const s = fresh();
     await remember(s, 'pt-BR', '2', 3, { note: 'cap 2 p4' });
@@ -138,8 +138,8 @@ describe('glossario editado por quem le', () => {
 
   test('termo vazio, texto de controle e excesso de fixados sao barrados', async () => {
     const s = fresh();
-    await expect(setTerm(s, 'pt-BR', { orig: '  ', pt: 'x' })).rejects.toThrow('obrigatorios');
-    await expect(setTerm(s, 'pt-BR', { orig: 'x', pt: 42 })).rejects.toThrow('obrigatorios');
+    await expect(setTerm(s, 'pt-BR', { orig: '  ', pt: 'x' })).rejects.toThrow('obrigatórios');
+    await expect(setTerm(s, 'pt-BR', { orig: 'x', pt: 42 })).rejects.toThrow('obrigatórios');
     const saved = await setTerm(s, 'pt-BR', { orig: 'A\u0000\nB', pt: 'y'.repeat(200), gender: 'robo' });
     expect(saved).toEqual({ orig: 'A B', pt: 'y'.repeat(40), gender: '?', locked: true });
     for (let i = 1; i < MAX_LOCKED; i++) await setTerm(s, 'pt-BR', { orig: `t${i}`, pt: `T${i}` });

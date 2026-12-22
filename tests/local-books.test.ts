@@ -61,7 +61,7 @@ describe('livro em texto puro na biblioteca local', () => {
   test('TXT: os titulos do texto viram capitulos de leitor de livro', async () => {
     const detail = await local.series(encodePath(txt));
     expect(detail.type).toBe('book');
-    expect(detail.chapters.map((c) => c.title)).toEqual(['Inicio', 'Capítulo 1 — A torre', 'Capítulo 2 — A luz']);
+    expect(detail.chapters.map((c) => c.title)).toEqual(['Início', 'Capítulo 1 — A torre', 'Capítulo 2 — A luz']);
     expect(detail.chapters.every((c) => c.text)).toBe(true);
     const blocks = await localBookBlocks(detail.chapters[1]!.id);
     // a quebra dura do arquivo e' largura de coluna, nao paragrafo
@@ -89,8 +89,8 @@ describe('livro em texto puro na biblioteca local', () => {
     const outside = join(box, 'fora.txt');
     await writeFile(outside, 'segredo');
     expect(localBookBlocks(`${encodePath(outside)}.${encodePath('0')}`)).rejects.toThrow('fora da biblioteca');
-    expect(localBookBlocks(`${encodePath(txt)}.${encodePath('../x')}`)).rejects.toThrow('nao pertence a um livro');
-    expect(localBookBlocks(`${encodePath(txt)}.${encodePath('-1')}`)).rejects.toThrow('nao pertence a um livro');
+    expect(localBookBlocks(`${encodePath(txt)}.${encodePath('../x')}`)).rejects.toThrow('não pertence a um livro');
+    expect(localBookBlocks(`${encodePath(txt)}.${encodePath('-1')}`)).rejects.toThrow('não pertence a um livro');
     // indice alem do fim: capitulo vazio, nunca leitura fora do arquivo
     expect(await localBookBlocks(`${encodePath(txt)}.${encodePath('99')}`)).toEqual([]);
   });
@@ -113,7 +113,7 @@ describe('PDF de texto', () => {
     const detail = await local.series(encodePath(textPdf));
     expect(detail.type).toBe('book');
     expect(detail.chapters).toHaveLength(1);
-    expect(detail.chapters[0]).toMatchObject({ title: 'Paginas 1–3', text: true });
+    expect(detail.chapters[0]).toMatchObject({ title: 'Páginas 1–3', text: true });
     const blocks = await localBookBlocks(detail.chapters[0]!.id);
     const texts = blocks.map((b) => b.text);
     expect(texts[0]).toBe('Parte 1');
@@ -148,9 +148,9 @@ describe('PDF com sumario', () => {
 
   test('faixa de paginas forjada no id e recusada', async () => {
     const tok = (range: string) => `${encodePath(outlinePdf)}.${encodePath(range)}`;
-    expect(localBookBlocks(tok('0-999999'))).rejects.toThrow('nao pertence a um livro');
-    expect(localBookBlocks(tok('2-1'))).rejects.toThrow('nao pertence a um livro');
-    expect(localBookBlocks(tok('../x'))).rejects.toThrow('nao pertence a um livro');
+    expect(localBookBlocks(tok('0-999999'))).rejects.toThrow('não pertence a um livro');
+    expect(localBookBlocks(tok('2-1'))).rejects.toThrow('não pertence a um livro');
+    expect(localBookBlocks(tok('../x'))).rejects.toThrow('não pertence a um livro');
     // o formato antigo (so' a pagina inicial) continua abrindo
     expect((await localBookBlocks(tok('2'))).map((b) => b.text)).toContain('Fim da pagina 3.');
   });

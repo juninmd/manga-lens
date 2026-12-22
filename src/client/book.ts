@@ -41,7 +41,7 @@ const CONTEXT_PARAS = 2;
 
 const THEMES: [BookTheme, string][] = [
   ['dark', 'escuro'],
-  ['sepia', 'sepia'],
+  ['sepia', 'sépia'],
   ['light', 'claro'],
 ];
 
@@ -114,26 +114,26 @@ export class BookReader {
   );
   private chapterSelect = el('select', {
     class: 'ml-select ml-select-sm ml-book-toc',
-    'aria-label': 'Sumario: ir para o capitulo',
+    'aria-label': 'Sumário: ir para o capítulo',
     onchange: () => this.goToChapter(this.chapterSelect.value),
   });
   private bilingualBtn = el(
     'button',
-    { class: 'ml-btn ml-btn-sm', onclick: () => this.toggleBilingual(), title: 'Original e traducao lado a lado (B)' },
-    '◫ bilingue',
+    { class: 'ml-btn ml-btn-sm', onclick: () => this.toggleBilingual(), title: 'Original e tradução lado a lado (B)' },
+    '◫ bilíngue',
   );
   private themeBtn = el('button', { class: 'ml-btn ml-btn-sm', onclick: () => this.cycleTheme() }, '');
   private fontBtn = el('button', { class: 'ml-btn ml-btn-sm', onclick: () => this.toggleFont() }, '');
   /** opcoes de traducao: popover nativo (fecha no Esc e no clique fora, sem codigo) */
-  private optionsEl = el('div', { class: 'ml-book-options', id: 'ml-book-options', popover: 'auto', 'aria-label': 'Opcoes de traducao' });
+  private optionsEl = el('div', { class: 'ml-book-options', id: 'ml-book-options', popover: 'auto', 'aria-label': 'Opções de tradução' });
   private targets: TargetLangInfo[] = [];
   /** leitura em voz alta */
   private speakBtn = el(
     'button',
-    { class: 'ml-btn ml-btn-sm', onclick: () => this.toggleSpeech(), title: 'Ler em voz alta a partir do paragrafo visivel (L)', 'aria-pressed': 'false' },
+    { class: 'ml-btn ml-btn-sm', onclick: () => this.toggleSpeech(), title: 'Ler em voz alta a partir do parágrafo visível (L)', 'aria-pressed': 'false' },
     '🔊 ouvir',
   );
-  private ttsEl = el('div', { class: 'ml-book-options ml-book-tts', id: 'ml-book-tts', popover: 'auto', 'aria-label': 'Opcoes de voz' });
+  private ttsEl = el('div', { class: 'ml-book-options ml-book-tts', id: 'ml-book-tts', popover: 'auto', 'aria-label': 'Opções de voz' });
   private ttsEngines: TtsEngineInfo[] = [];
   private speaker?: Speaker;
   private speakingIndex = -1;
@@ -176,10 +176,12 @@ export class BookReader {
         this.targets = t;
       })
       .catch(() => undefined);
-    this.host.addEventListener('keydown', (e) => this.onKey(e));
+    // no documento: reconstruir as opcoes tirava o foco de dentro do leitor e os atalhos morriam
+    document.addEventListener('keydown', (e) => this.onKey(e));
     this.article.addEventListener('scroll', () => {
       this.scheduleSave();
       this.paintReadProgress();
+      this.markReadAtEnd();
     });
     this.applyLook();
   }
@@ -191,15 +193,15 @@ export class BookReader {
       el(
         'div',
         { class: 'ml-top-left' },
-        el('button', { class: 'ml-btn ml-btn-ghost', onclick: () => this.close(), 'aria-label': 'Voltar ao catalogo' }, '‹ voltar'),
+        el('button', { class: 'ml-btn ml-btn-ghost', onclick: () => this.close(), 'aria-label': 'Voltar ao catálogo' }, '‹ voltar'),
         this.titleEl,
       ),
       el(
         'div',
         { class: 'ml-top-center' },
-        el('button', { class: 'ml-btn ml-btn-sm', onclick: () => this.goChapter(-1), 'aria-label': 'Capitulo anterior', title: 'Capitulo anterior ([)' }, '«'),
+        el('button', { class: 'ml-btn ml-btn-sm', onclick: () => this.goChapter(-1), 'aria-label': 'Capítulo anterior', title: 'Capítulo anterior ([)' }, '«'),
         this.chapterSelect,
-        el('button', { class: 'ml-btn ml-btn-sm', onclick: () => this.goChapter(1), 'aria-label': 'Proximo capitulo', title: 'Proximo capitulo (])' }, '»'),
+        el('button', { class: 'ml-btn ml-btn-sm', onclick: () => this.goChapter(1), 'aria-label': 'Próximo capítulo', title: 'Próximo capítulo (])' }, '»'),
         this.translateBtn,
         this.progressBar,
         this.statusEl,
@@ -208,21 +210,21 @@ export class BookReader {
         'div',
         { class: 'ml-top-right' },
         this.speakBtn,
-        el('button', { class: 'ml-btn ml-btn-sm', popovertarget: 'ml-book-tts', title: 'Motor de voz (Kokoro, Piper, SaaS), voz e velocidade', 'aria-label': 'Opcoes de voz' }, '⚙ voz'),
+        el('button', { class: 'ml-btn ml-btn-sm', popovertarget: 'ml-book-tts', title: 'Motor de voz (Kokoro, Piper, SaaS), voz e velocidade', 'aria-label': 'Opções de voz' }, '⚙ voz'),
         this.bilingualBtn,
         el(
           'button',
           {
             class: 'ml-btn ml-btn-sm',
             onclick: () => this.showGlossary(),
-            title: 'Glossario da obra: nomes e termos que a traducao por IA mantem iguais (G)',
+            title: 'Glossário da obra: nomes e termos que a tradução por IA mantém iguais (G)',
           },
-          '📖 glossario',
+          '📖 glossário',
         ),
         el(
           'button',
-          { class: 'ml-btn ml-btn-sm', popovertarget: 'ml-book-options', title: 'Motor, idioma de chegada e estilo da traducao' },
-          '⚙ traducao',
+          { class: 'ml-btn ml-btn-sm', popovertarget: 'ml-book-options', title: 'Motor, idioma de chegada e estilo da tradução' },
+          '⚙ tradução',
         ),
         this.themeBtn,
         this.fontBtn,
@@ -255,7 +257,7 @@ export class BookReader {
     this.titleEl.textContent = detail.title;
     this.titleEl.title = `${detail.title} — ${chapter.title ?? `cap. ${chapter.number ?? ''}`}`;
     this.fillToc(detail, chapter);
-    this.article.replaceChildren(el('p', { class: 'ml-book-note' }, 'carregando o capitulo...'));
+    this.article.replaceChildren(el('p', { class: 'ml-book-note' }, 'carregando o capítulo...'));
     this.setProgress(0, 0);
     this.paintReadProgress();
 
@@ -264,7 +266,7 @@ export class BookReader {
       blocks = (await getBookChapter(detail.provider, chapter.id)).blocks;
     } catch (err) {
       if (gen !== this.gen) return;
-      this.article.replaceChildren(el('p', { class: 'ml-book-note' }, `nao consegui abrir o capitulo: ${humanizeError(err)}`));
+      this.article.replaceChildren(el('p', { class: 'ml-book-note' }, `não consegui abrir o capítulo: ${humanizeError(err)}`));
       return;
     }
     if (gen !== this.gen) return;
@@ -277,14 +279,17 @@ export class BookReader {
       return { id: b.id, text: b.text, row, node, src };
     });
     this.article.replaceChildren(
-      ...(this.paras.length ? this.paras.map((p) => p.row) : [el('p', { class: 'ml-book-note' }, 'capitulo sem texto')]),
+      ...(this.paras.length ? this.paras.map((p) => p.row) : [el('p', { class: 'ml-book-note' }, 'capítulo sem texto')]),
     );
-    this.statusEl.textContent = `${this.paras.length} paragrafos`;
+    this.statusEl.textContent = `${this.paras.length} parágrafos`;
     // capitulo ja' traduzido nesta sessao volta pronto
     const known = this.translated.get(this.cacheKey());
     if (known) for (const [id, pt] of known) this.applyTranslation(id, pt);
     this.scrollTo(startBlock);
     this.paintReadProgress();
+    // sem rolar nada, "continuar lendo" ficava no capitulo anterior
+    this.saveNow();
+    this.markReadAtEnd();
     if (store.settings.autoTranslate && this.paras.some((p) => !p.pt)) void this.runTranslate();
     if (keepSpeaking) this.startSpeech(0);
   }
@@ -292,7 +297,7 @@ export class BookReader {
   /** O sumario na barra: o capitulo atual vira o titulo, e trocar e' um clique. */
   private fillToc(detail: SeriesDetail, chapter: ChapterRef): void {
     this.chapterSelect.replaceChildren(
-      ...detail.chapters.map((c, i) => el('option', { value: c.id, selected: c.id === chapter.id }, `${i + 1}. ${c.title ?? `Capitulo ${c.number ?? i + 1}`}`)),
+      ...detail.chapters.map((c, i) => el('option', { value: c.id, selected: c.id === chapter.id }, `${i + 1}. ${c.title ?? `Capítulo ${c.number ?? i + 1}`}`)),
     );
   }
 
@@ -317,7 +322,7 @@ export class BookReader {
   private toggleTranslate(): void {
     if (this.busy) {
       this.cancel();
-      this.statusEl.textContent = 'traducao cancelada';
+      this.statusEl.textContent = 'tradução cancelada';
       return;
     }
     void this.runTranslate();
@@ -363,7 +368,7 @@ export class BookReader {
       this.busy = false;
       this.abort = undefined;
       this.translateBtn.textContent = 'traduzir';
-      this.statusEl.textContent = `capitulo traduzido (${this.paras.length} paragrafos)`;
+      this.statusEl.textContent = `capítulo traduzido (${this.paras.length} parágrafos)`;
       return;
     }
     let done = 0;
@@ -430,9 +435,8 @@ export class BookReader {
     if (abort.signal.aborted) return;
     this.statusEl.textContent = failed
       ? `traduzido com ${failed} trecho(s) perdido(s)`
-      : `capitulo traduzido (${this.paras.length} paragrafos)`;
-    if (failed) toast(`parte do capitulo nao traduziu: ${lastError}`, 'error');
-    markChapterRead(detail.provider, detail.id, chapter.id);
+      : `capítulo traduzido (${this.paras.length} parágrafos)`;
+    if (failed) toast(`parte do capítulo não traduziu: ${lastError}`, 'error');
   }
 
   private applyTranslation(id: number, pt: string): void {
@@ -558,12 +562,12 @@ export class BookReader {
     ];
     const targets: [string, string][] = this.targets.length ? this.targets.map((t) => [t.id, t.name]) : [[s.targetLang, s.targetLang]];
     this.optionsEl.replaceChildren(
-      el('span', { class: 'ml-popover-label' }, 'Traducao do livro'),
+      el('span', { class: 'ml-popover-label' }, 'Tradução do livro'),
       el(
         'div',
         { class: 'ml-segmented' },
-        mode('🌐 Tradutor Web', !ai, 'ocr', 'Google/MyMemory: sem chave e sem IA, traduz paragrafo a paragrafo'),
-        mode('✨ IA (contexto)', ai, 'ai', 'O LLM traduz com o glossario da obra, o resumo do que veio antes e o estilo escolhido'),
+        mode('🌐 Tradutor Web', !ai, 'ocr', 'Google/MyMemory: sem chave e sem IA, traduz parágrafo a parágrafo'),
+        mode('✨ IA (contexto)', ai, 'ai', 'O LLM traduz com o glossário da obra, o resumo do que veio antes e o estilo escolhido'),
       ),
       el(
         'div',
@@ -573,10 +577,10 @@ export class BookReader {
         }),
         ...(ai
           ? [
-              ...select<Tone>('ml-book-tone', 'Tom', s.tone, [['natural', 'Natural'], ['literal', 'Literal (colada no original)'], ['localized', 'Localizada (adapta referencias)']], (v) => {
+              ...select<Tone>('ml-book-tone', 'Tom', s.tone, [['natural', 'Natural'], ['literal', 'Literal (colada no original)'], ['localized', 'Localizada (adapta referências)']], (v) => {
                 s.tone = v;
               }),
-              ...select<Honorifics>('ml-book-honor', 'Honorificos', s.honorifics, [['keep', 'Manter (-san, senpai)'], ['adapt', 'Adaptar (senhor, dona)']], (v) => {
+              ...select<Honorifics>('ml-book-honor', 'Honoríficos', s.honorifics, [['keep', 'Manter (-san, senpai)'], ['adapt', 'Adaptar (senhor, dona)']], (v) => {
                 s.honorifics = v;
               }),
             ]
@@ -587,7 +591,7 @@ export class BookReader {
         {
           class: `ml-btn ml-btn-sm ${s.autoTranslate ? 'is-active' : ''}`,
           'aria-pressed': String(s.autoTranslate),
-          title: 'Comeca a traduzir assim que o capitulo abre',
+          title: 'Começa a traduzir assim que o capítulo abre',
           onclick: () => {
             s.autoTranslate = !s.autoTranslate;
             persist();
@@ -596,7 +600,7 @@ export class BookReader {
         },
         s.autoTranslate ? '⚡ Traduzir ao abrir (ligado)' : '⚡ Traduzir ao abrir',
       ),
-      ...(ai ? [] : [el('span', { class: 'ml-popover-hint' }, 'Glossario, tom e honorificos so valem no modo IA.')]),
+      ...(ai ? [] : [el('span', { class: 'ml-popover-hint' }, 'Glossário, tom e honoríficos só valem no modo IA.')]),
     );
   }
 
@@ -615,7 +619,7 @@ export class BookReader {
     }
     const known = this.translated.get(this.cacheKey());
     if (known) for (const [id, pt] of known) this.applyTranslation(id, pt);
-    this.statusEl.textContent = known?.size ? `capitulo traduzido (${this.paras.length} paragrafos)` : `${this.paras.length} paragrafos`;
+    this.statusEl.textContent = known?.size ? `capítulo traduzido (${this.paras.length} parágrafos)` : `${this.paras.length} parágrafos`;
   }
 
   private showGlossary(): void {
@@ -625,7 +629,7 @@ export class BookReader {
       // tela ate' a nova traducao chegar, mas todo paragrafo volta para a fila
       this.translated.delete(this.cacheKey());
       for (const p of this.paras) p.pt = undefined;
-      if (this.engineFor() === 'llm') toast('glossario atualizado — aperte traduzir para aplicar os termos');
+      if (this.engineFor() === 'llm') toast('glossário atualizado — aperte traduzir para aplicar os termos');
     });
   }
 
@@ -751,7 +755,7 @@ export class BookReader {
           restart();
         },
       },
-      el('option', { value: '', selected: !s.ttsVoice }, current.voice ? `padrao (${current.voice})` : 'padrao'),
+      el('option', { value: '', selected: !s.ttsVoice }, current.voice ? `padrão (${current.voice})` : 'padrão'),
       ...voices.map(([id, name]) => el('option', { value: id, selected: id === s.ttsVoice }, name)),
     );
     const rateSelect = el(
@@ -775,19 +779,19 @@ export class BookReader {
       fields.push(el('label', { for: input.id }, label), input);
     };
     const serverSide = current.id !== 'browser' && current.id !== 'azure' && current.id !== 'google' && current.id !== 'elevenlabs';
-    if (serverSide) field('baseUrl', current.local ? 'Endereco do servidor' : 'URL da API', current.baseUrl);
+    if (serverSide) field('baseUrl', current.local ? 'Endereço do servidor' : 'URL da API', current.baseUrl);
     if (current.needsKey) field('apiKey', 'Chave de API', '', { type: 'password', placeholder: current.hasKey ? '•••••• (salva)' : 'cole a chave aqui' });
-    if (current.id === 'azure') field('region', 'Regiao', current.region);
+    if (current.id === 'azure') field('region', 'Região', current.region);
     if (current.id === 'openai' || current.id === 'elevenlabs') field('model', 'Modelo', current.model);
     const save = async (): Promise<void> => {
       const patch: Record<string, string> = {};
       for (const [k, input] of Object.entries(inputs)) if (k !== 'apiKey' || input.value) patch[k] = input.value;
       try {
         this.ttsEngines = await saveTtsConfig({ engine: current.id, ...patch });
-        toast('configuracao de voz salva');
+        toast('configuração de voz salva');
         this.buildTtsOptions();
       } catch (err) {
-        toast(`nao consegui salvar: ${humanizeError(err)}`, 'error');
+        toast(`não consegui salvar: ${humanizeError(err)}`, 'error');
       }
     };
 
@@ -797,7 +801,7 @@ export class BookReader {
         : current.id === 'piper'
           ? 'Piper roda local: pip install "piper-tts[http]", python -m piper.download_voices pt_BR-faber-medium e python -m piper.http_server -m pt_BR-faber-medium.'
           : 'Usa as vozes instaladas no sistema. Sem servidor e sem chave.'
-      : 'O texto do capitulo vai para o servico na nuvem e pode ter custo. A chave fica so neste computador.';
+      : 'O texto do capítulo vai para o serviço na nuvem e pode ter custo. A chave fica só neste computador.';
 
     this.ttsEl.replaceChildren(
       el('span', { class: 'ml-popover-label' }, 'Leitura em voz alta'),
@@ -814,7 +818,7 @@ export class BookReader {
       ),
       ...(fields.length ? [el('button', { class: 'ml-btn ml-btn-sm ml-btn-action-primary', onclick: () => void save() }, 'salvar')] : []),
       el('span', { class: 'ml-popover-hint' }, hint),
-      el('span', { class: 'ml-popover-hint' }, 'Le a traducao quando ja existe; senao, o original. Se o motor local estiver fora, cai na voz do sistema.'),
+      el('span', { class: 'ml-popover-hint' }, 'Le a tradução quando já existe; senão, o original. Se o motor local estiver fora, cai na voz do sistema.'),
     );
   }
 
@@ -836,6 +840,13 @@ export class BookReader {
     this.readFill.style.width = `${max > 0 ? Math.min(100, (this.article.scrollTop / max) * 100) : 0}%`;
   }
 
+  /** Chegou ao fim do texto: capitulo lido. Traduzir nao conta como ler. */
+  private markReadAtEnd(): void {
+    if (!this.detail || !this.chapter || !this.paras.length) return;
+    const { scrollHeight, scrollTop, clientHeight } = this.article;
+    if (clientHeight > 0 && scrollHeight - scrollTop - clientHeight < 24) markChapterRead(this.detail.provider, this.detail.id, this.chapter.id);
+  }
+
   private scheduleSave(): void {
     clearTimeout(this.saveTimer);
     this.saveTimer = window.setTimeout(() => this.saveNow(), 400);
@@ -851,7 +862,7 @@ export class BookReader {
       page: this.currentIndex(),
       title: this.detail.title,
       cover: this.detail.cover,
-      at: Date.now(),
+      contentType: this.detail.contentType,
     });
   }
 
@@ -861,9 +872,11 @@ export class BookReader {
     const at = list.findIndex((c) => c.id === this.chapter?.id);
     const next = list[at + step];
     if (!next) {
-      toast(step > 0 ? 'ultimo capitulo' : 'primeiro capitulo');
+      toast(step > 0 ? 'último capítulo' : 'primeiro capítulo');
       return;
     }
+    // seguir para o proximo e' ter terminado este, mesmo sem rolar ate' a ultima linha
+    if (step > 0) markChapterRead(this.detail.provider, this.detail.id, this.chapter.id);
     this.switchTo(next);
   }
 
@@ -882,11 +895,14 @@ export class BookReader {
   }
 
   private onKey(e: KeyboardEvent): void {
+    if (!this.isOpen || e.defaultPrevented) return;
     // digitando no sumario (ou em qualquer campo) as letras nao sao atalho
     const target = e.target as HTMLElement | null;
     if (e.key !== 'Escape' && target?.matches('select, input, textarea')) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    // Esc fecha uma camada por vez: com um popover aberto, o navegador fecha so' ele
     if (e.key === 'Escape') {
+      if (this.host.querySelector(':popover-open')) return;
       e.preventDefault();
       this.close();
     } else if (e.key === 't' || e.key === 'T') {

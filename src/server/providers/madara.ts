@@ -243,9 +243,9 @@ export function createMadaraProvider(site: MadaraSite): Provider {
       const url = seriesUrl(chapterId);
       const html = await fetchText(url, { referer });
       const body = container(html, ['reading-content', 'read-container']);
-      if (body === undefined) throw new Error(`${site.name}: leitor de paginas nao encontrado`);
+      if (body === undefined) throw new Error(`${site.name}: leitor de páginas não encontrado`);
       const out: PageRef[] = imageUrls(body, url).map((image) => ({ url: image, referer: url }));
-      if (!out.length) throw new Error(`${site.name}: capitulo sem paginas`);
+      if (!out.length) throw new Error(`${site.name}: capítulo sem páginas`);
       return out;
     },
   };

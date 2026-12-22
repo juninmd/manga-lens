@@ -34,7 +34,7 @@ function requestSlot(signal: AbortSignal): Promise<() => void> {
       if (acquired) return;
       const index = pendingRequests.indexOf(start);
       if (index >= 0) pendingRequests.splice(index, 1);
-      reject(new Error('requisicao cancelada'));
+      reject(new Error('requisição cancelada'));
     };
     const start = (): void => {
       acquired = true;
@@ -105,7 +105,7 @@ function wrapResponseBody(
   };
 
   const onAbort = (): void => {
-    const err = new HttpError('requisicao cancelada', 504);
+    const err = new HttpError('requisição cancelada', 504);
     ctrl.abort(err);
     try {
       controllerRef?.error(err);
@@ -234,7 +234,7 @@ export async function httpFetch(url: string, opts: FetchOpts = {}): Promise<Resp
       // desistencia deliberada (429/5xx apos os retries) ja' carrega o status do
       // upstream; sem isto o proprio catch a converteria num generico 502
       if (err instanceof HttpError) throw err;
-      if (opts.signal?.aborted) throw new HttpError('requisicao cancelada', 504);
+      if (opts.signal?.aborted) throw new HttpError('requisição cancelada', 504);
       lastErr = err;
       if (attempt >= retries) break;
       await Bun.sleep(backoffMs(attempt));
@@ -253,7 +253,7 @@ export async function fetchJson<T>(url: string, opts: FetchOpts = {}): Promise<T
     // Cloudflare/manutencao devolvem 200 com HTML: "JSON Parse error: <" nao
     // dizia nada a quem le o aviso na busca
     const host = new URL(url).hostname;
-    const hint = body.trimStart().startsWith('<') ? 'pagina HTML no lugar de JSON (bloqueio/manutencao?)' : 'JSON invalido';
+    const hint = body.trimStart().startsWith('<') ? 'página HTML no lugar de JSON (bloqueio/manutenção?)' : 'JSON inválido';
     throw new HttpError(`${hint} (${host})`, 502);
   }
 }

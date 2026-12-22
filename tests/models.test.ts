@@ -40,7 +40,7 @@ describe('GET /api/models/:name', () => {
     serve(new TextEncoder().encode('modelo de TESTE'));
     const res = await get('adulterado');
     expect(res.status).toBe(502);
-    expect(await res.text()).toContain('hash nao confere');
+    expect(await res.text()).toContain('hash não confere');
     expect(await readdir(join(dir, 'models')).catch(() => [])).not.toContainEqual(expect.stringContaining('adulterado'));
   });
 

@@ -15,7 +15,7 @@ export async function composeTranslatedPage(img: HTMLImageElement, blocks: OcrBl
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('canvas indisponivel');
+  if (!ctx) throw new Error('canvas indisponível');
   ctx.drawImage(img, 0, 0, width, height);
   if (blocks.some((b) => b.pt?.trim())) {
     const overlay = document.createElement('canvas');
@@ -24,7 +24,7 @@ export async function composeTranslatedPage(img: HTMLImageElement, blocks: OcrBl
   }
   return new Promise((resolve, reject) => {
     try {
-      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('nao consegui gerar a imagem'))), 'image/jpeg', QUALITY);
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('não consegui gerar a imagem'))), 'image/jpeg', QUALITY);
     } catch (err) {
       // canvas "tainted" (imagem sem CORS): sem como exportar
       reject(err);

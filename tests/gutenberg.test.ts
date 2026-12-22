@@ -151,7 +151,7 @@ describe('abrir um livro', () => {
   test('item fora do acervo do Gutenberg e recusado antes de qualquer download', async () => {
     // a colecao aberta do Archive tem EPUB protegido enviado por usuario: o id sozinho nao pode puxa-lo
     const urls = fakeArchive({ collection: 'opensource' });
-    await expect(gutenberg.series('livrodeoutro00001')).rejects.toThrow('nao pertence ao acervo');
+    await expect(gutenberg.series('livrodeoutro00001')).rejects.toThrow('não pertence ao acervo');
     expect(urls.some((u) => u.includes('/download/'))).toBe(false);
   });
 
@@ -168,12 +168,12 @@ describe('abrir um livro', () => {
 
   test('pagina de erro com status 200 nao vira EPUB no cache', async () => {
     fakeArchive({ download: () => new Response('<html>manutencao</html>', { status: 200 }) });
-    await expect(gutenberg.series('maisumlivro00003gut')).rejects.toThrow('EPUB valido');
+    await expect(gutenberg.series('maisumlivro00003gut')).rejects.toThrow('EPUB válido');
   });
 
   test('identificador com caminho ou capitulo com indice invalido sao recusados', async () => {
     fakeArchive();
-    await expect(gutenberg.series('../../etc/passwd')).rejects.toThrow('invalido');
+    await expect(gutenberg.series('../../etc/passwd')).rejects.toThrow('inválido');
     await expect(gutenberg.book!('x.y')).rejects.toThrow();
     const detail = await gutenberg.series('dracula45839gut');
     const [id] = detail.chapters[0]!.id.split('.');

@@ -16,6 +16,7 @@ import { chromium } from 'playwright';
 const PORT = 7700 + Math.floor(Math.random() * 200);
 const BASE = `http://127.0.0.1:${PORT}`;
 const SERIES = 'Obra E2E';
+const BOOK = 'Coração de Papel';
 let root;
 let server;
 let browser;
@@ -34,6 +35,9 @@ async function makeLibrary(dir) {
     }
   }
   await page.close();
+  // paragrafos de sobra: o livro precisa rolar para "chegou ao fim" fazer sentido
+  const body = Array.from({ length: 60 }, (_, i) => `Paragrafo ${i + 1} do livro, com texto suficiente para ocupar mais de uma linha na tela.`).join('\n\n');
+  await writeFile(join(dir, `${BOOK}.md`), `# Um\n\n${body}\n\n# Dois\n\n${body}\n`);
 }
 
 async function waitForServer() {
@@ -68,6 +72,8 @@ after(async () => {
 
 /** Pagina nova com a API de terceiros respondida aqui: busca so' na biblioteca local. */
 async function open() {
+  // o espelho em disco devolveria o progresso e os lidos do teste anterior
+  await fetch(`${BASE}/api/state`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: { version: 1 } }) });
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   const errors = [];
@@ -88,10 +94,10 @@ async function open() {
   return { page, context, errors };
 }
 
-async function openSeries(page) {
+async function openSeries(page, title = SERIES) {
   // foco + Enter em vez de clique: o trilho lateral expande sob o ponteiro e,
   // conforme a fonte/viewport do runner, cobre o card (o clique cai no trilho)
-  const card = page.locator('.ml-card', { hasText: SERIES }).first();
+  const card = page.locator('.ml-card', { hasText: title }).first();
   await card.focus();
   await page.keyboard.press('Enter');
   await page.locator('.ml-series .ml-chapter').first().waitFor();
@@ -107,7 +113,7 @@ async function openReader(page) {
   });
 }
 
-describe('catalogo', () => {
+describe('catálogo', () => {
   test('lista a obra da biblioteca local e abre o painel com os capitulos', async () => {
     const { page, context, errors } = await open();
     await page.locator('.ml-card', { hasText: SERIES }).first().waitFor({ timeout: 20_000 });
@@ -198,6 +204,104 @@ describe('opcoes e IA', () => {
     await page.locator('#ai-drawer-content select, #ai-drawer-content button').first().waitFor();
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.querySelector('.ml-ai-drawer.is-open'));
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+});
+
+describe('regressoes de uso', () => {
+  const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('manga-lens:v1') ?? '{}'));
+
+  test('backup importado continua valendo depois de recarregar', async () => {
+    const { page, context, errors } = await open();
+    await openSeries(page);
+    await page.locator('.ml-series .ml-chapter-check').first().click();
+    await page.waitForFunction(() => /"read":\{"local:[^}]+\["/.test(localStorage.getItem('manga-lens:v1') ?? ''));
+    const backup = { version: 1, exportedAt: new Date().toISOString(), store: { ...(await stored(page)), read: {}, favorites: {} } };
+    // o espelho em disco precisa ter recebido o estado "novo" que o backup vai desfazer
+    await page.waitForResponse((r) => r.url().endsWith('/api/state') && r.request().method() === 'POST');
+    page.on('dialog', (d) => void d.accept());
+    const reloaded = page.waitForEvent('load');
+    await page.locator('input[type="file"]').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+    await reloaded;
+    await page.locator('.ml-card').first().waitFor({ timeout: 20_000 });
+    assert.deepEqual(Object.values((await stored(page)).read ?? {}).flat(), []);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  test('gaveta de filtros fica por cima do trilho e cabe na largura', async () => {
+    const { page, context, errors } = await open();
+    await page.locator('.ml-card').first().waitFor({ timeout: 20_000 });
+    await page.locator('[data-act="filters"]').click();
+    await page.locator('.ml-drawer.is-open').first().waitFor();
+    await page.waitForFunction(() => document.querySelector('.ml-drawer.is-open').getBoundingClientRect().left >= 0);
+    const seen = await page.evaluate(() => {
+      const drawer = document.querySelector('.ml-drawer.is-open');
+      const body = drawer.querySelector('.ml-drawer-body');
+      return { onTop: drawer.contains(document.elementFromPoint(20, 200)), overflow: body.scrollWidth - body.clientWidth };
+    });
+    assert.deepEqual(seen, { onTop: true, overflow: 0 });
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  test('leitor: tira mantem a pagina e espaco aciona o botao com foco', async () => {
+    const { page, context, errors } = await open();
+    await openReader(page);
+    const label = (n) => page.waitForFunction((want) => document.querySelector('.ml-page-label')?.textContent?.startsWith(`${want} /`), n);
+    await page.keyboard.press('ArrowDown');
+    await label(2);
+    await page.locator('#ml-btn-options').focus();
+    await page.keyboard.press('Space');
+    await page.locator('.ml-popover').first().waitFor();
+    await label(2);
+    await page.locator('.ml-reader .ml-group button', { hasText: 'tira' }).first().click();
+    await page.waitForTimeout(400);
+    await label(2);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  test('livro: Esc fecha so as opcoes, chegar ao fim marca lido e o favorito vai para a aba Livro', async () => {
+    const { page, context, errors } = await open();
+    await page.locator('.ml-typetab-livro').click();
+    await page.locator('.ml-search').fill('coracao');
+    await openSeries(page, BOOK);
+    await page.locator('.ml-series button', { hasText: 'favoritar' }).click();
+    await page.locator('.ml-series .ml-chapter-open').first().click();
+    await page.locator('.ml-book-p').first().waitFor();
+    await page.locator('[popovertarget="ml-book-options"]').click();
+    await page.locator('#ml-book-options:popover-open').waitFor();
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('#ml-book-options:popover-open'));
+    assert.equal(await page.locator('.ml-book.is-open').count(), 1);
+    assert.deepEqual((await stored(page)).read ?? {}, {});
+    await page.evaluate(() => document.querySelector('.ml-book-page').scrollTo(0, 1e6));
+    await page.waitForFunction(() => Object.values(JSON.parse(localStorage.getItem('manga-lens:v1') ?? '{}').read ?? {}).flat().length === 1);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.ml-book.is-open'));
+    const shelf = page.locator('[data-fav]', { hasText: BOOK });
+    // recarregar sem a rota do painel: a home volta sem o filtro da busca
+    await page.goto(BASE);
+    await page.reload();
+    await page.locator('.ml-card').first().waitFor({ timeout: 20_000 });
+    assert.equal(await shelf.count(), 0);
+    await page.locator('.ml-typetab-livro').click();
+    await shelf.waitFor();
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  test('link quebrado avisa em vez de falhar calado', async () => {
+    const { page, context, errors } = await open();
+    await page.locator('.ml-card').first().waitFor({ timeout: 20_000 });
+    for (const hash of ['#/r/local/%E0%A4%A', '#/r/local/bmFkYQ/bmFkYQ']) {
+      await page.evaluate((h) => { location.hash = h; }, hash);
+      await page.locator('.ml-toast.is-error').first().waitFor();
+      await page.locator('.ml-toast-close').first().click();
+      await page.waitForFunction(() => !document.querySelector('.ml-toast.is-error'));
+    }
     assert.deepEqual(errors, []);
     await context.close();
   });

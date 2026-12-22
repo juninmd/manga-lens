@@ -1,7 +1,7 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { checkForUpdate } from './version.ts';
 import { cancelUpdateDownload, getUpdateState, isDesktopApp, startUpdateDownload, UpdateError } from './updater.ts';
-import { join, extname } from 'node:path';
+import { extname, join } from 'node:path';
 import { mkdir, rename, unlink } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import { config, getProviderConfig, hostAllowed, normalizeProvider, saveAiConfig } from './config.ts';
@@ -14,15 +14,15 @@ import { HttpError, httpFetch } from './http.ts';
 import { enabledProviders, getProvider, providers, searchAll } from './providers/index.ts';
 import type { OpdsProvider } from './providers/opds.ts';
 import type { SearchFilters, SeriesCard } from './providers/types.ts';
-import { assertInsideLibrary, localBookBlocks, localPagePaths } from './providers/local.ts';
-import { readZipEntry, readZipIndex, ZipError } from './zip.ts';
+import { localPagePaths } from './providers/local.ts';
+import { ZipError } from './zip.ts';
 import { readSync, setSyncDir, SyncError, syncDir, writeSync } from './sync.ts';
 import { MirrorError, readMirror, writeMirror } from './state-mirror.ts';
 import { AiBodyError, parseExplainBody, parseVisionBody } from './ai-body.ts';
 import { AiConfigError, type AiConfigPatch, parseAiConfigBody } from './ai-config-body.ts';
-import { buildStoredZip, imageExt, MAX_ZIP_BYTES, safeFileName, type ZipInput } from './zip-write.ts';
-import { readRarEntry } from './rar.ts';
-import { pdfPageImage } from './pdf.ts';
+import { MAX_ZIP_BYTES, type ZipInput } from './zip-write.ts';
+import { cbzPageName, cbzResponse } from './save-cbz.ts';
+import { fileProblem, pageResponse } from './archive-page.ts';
 import {
   aiHealth,
   explainStream,
@@ -89,10 +89,10 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 app.use('*', async (c, next) => {
   const host = c.req.header('Host') ?? '';
-  if (host && !LOOPBACK_HOST.test(host)) return c.text('host invalido', 403);
+  if (host && !LOOPBACK_HOST.test(host)) return c.text('host inválido', 403);
   const origin = c.req.header('Origin') ?? '';
   if (!SAFE_METHODS.has(c.req.method) && origin && !originAllowed(origin)) {
-    return c.text('origem nao permitida', 403);
+    return c.text('origem não permitida', 403);
   }
   if (c.req.method === 'OPTIONS' && originAllowed(origin)) {
     return new Response(null, {
@@ -113,12 +113,15 @@ app.use('*', async (c, next) => {
 
 app.onError((err, c) => {
   // corpo que nao e' JSON e' erro de quem chamou: 400, nao "falha interna"
-  if (err instanceof SyntaxError) return c.json({ error: 'JSON invalido no corpo da requisicao' }, 400);
+  if (err instanceof SyntaxError) return c.json({ error: 'JSON inválido no corpo da requisição' }, 400);
   console.error('[erro]', err.message);
   // arquivo local corrompido (CBZ truncado) e caminho fora da biblioteca sao problema do
   // arquivo/pedido, nao falha do servidor: 500 "falha interna" assustava e nao dizia o que fazer
   if (err instanceof ZipError) return c.json({ error: err.message }, 422);
-  if (/fora da biblioteca/.test(err.message)) return c.json({ error: err.message }, 403);
+  if (/fora da biblioteca/.test(err.message) || (err as NodeJS.ErrnoException).code === 'ENOENT') {
+    const { status, message } = fileProblem(err);
+    return c.json({ error: message }, status);
+  }
   // HttpError do provider (404 de serie removida, 429...) precisa manter o status:
   // virar 500 generico fazia o cliente dizer "fonte fora do ar" para titulo que sumiu
   const status = err instanceof HttpError && err.status >= 400 && err.status <= 599 ? err.status : 500;
@@ -141,8 +144,8 @@ app.get('/api/update/state', (c) => c.json({ ...getUpdateState(), canInstall: is
 const jsonOnly = (c: { req: { header(n: string): string | undefined } }): boolean => (c.req.header('content-type') ?? '').includes('application/json');
 
 app.post('/api/update/download', async (c) => {
-  if (!jsonOnly(c)) return c.json({ error: 'content-type invalido' }, 415);
-  if (!isDesktopApp()) return c.json({ error: 'a instalacao automatica so existe no app desktop' }, 400);
+  if (!jsonOnly(c)) return c.json({ error: 'content-type inválido' }, 415);
+  if (!isDesktopApp()) return c.json({ error: 'a instalação automática só existe no app desktop' }, 400);
   try {
     return c.json(await startUpdateDownload(await checkForUpdate()), 202);
   } catch (err) {
@@ -152,7 +155,7 @@ app.post('/api/update/download', async (c) => {
 });
 
 app.post('/api/update/cancel', async (c) => {
-  if (!jsonOnly(c)) return c.json({ error: 'content-type invalido' }, 415);
+  if (!jsonOnly(c)) return c.json({ error: 'content-type inválido' }, 415);
   return c.json(await cancelUpdateDownload());
 });
 
@@ -212,7 +215,7 @@ app.get('/api/search', async (c) => {
 app.get('/api/series', async (c) => {
   const provider = getProvider(c.req.query('provider') ?? '');
   const id = c.req.query('id');
-  if (!id) return c.json({ error: 'id obrigatorio' }, 400);
+  if (!id) return c.json({ error: 'id obrigatório' }, 400);
   const detail = await provider.series(id);
   return c.json({ ...cardOut(detail), chapters: detail.chapters });
 });
@@ -220,7 +223,7 @@ app.get('/api/series', async (c) => {
 app.get('/api/pages', async (c) => {
   const provider = getProvider(c.req.query('provider') ?? '');
   const chapter = c.req.query('chapter');
-  if (!chapter) return c.json({ error: 'chapter obrigatorio' }, 400);
+  if (!chapter) return c.json({ error: 'chapter obrigatório' }, 400);
   const pages = await provider.pages(chapter);
   return c.json({ pages: pages.map((p) => ({ ...p, url: proxied(p.url, p.referer) })) });
 });
@@ -254,7 +257,7 @@ async function fetchImage(url: string, referer?: string): Promise<Response> {
     res = await normalizeProviderImage(res, parsed.hostname);
     const contentType = res.headers.get('content-type') ?? '';
     if (!contentType.toLowerCase().startsWith('image/')) {
-      throw new HttpError(`conteudo suspeito ou nao suportado (${contentType})`, 415);
+      throw new HttpError(`conteúdo suspeito ou não suportado (${contentType})`, 415);
     }
     return res;
   }
@@ -282,7 +285,7 @@ app.get('/api/img', async (c) => {
   try {
     target = verifyUrl(u, r, s);
   } catch {
-    return c.text('assinatura invalida', 403);
+    return c.text('assinatura inválida', 403);
   }
   let img: { data: Uint8Array<ArrayBuffer>; type: string };
   try {
@@ -312,49 +315,29 @@ app.get('/api/img', async (c) => {
 app.post('/api/download', async (c) => {
   const body = (await c.req.json().catch(() => null)) as { provider?: unknown; chapter?: unknown; series?: unknown; label?: unknown } | null;
   if (!body || typeof body.provider !== 'string' || typeof body.chapter !== 'string' || !body.chapter) {
-    return c.json({ error: 'provider e chapter obrigatorios' }, 400);
+    return c.json({ error: 'provider e chapter obrigatórios' }, 400);
   }
-  if (body.provider === 'local' || opdsProvider(body.provider)) return c.json({ error: 'este capitulo ja esta no seu disco' }, 400);
+  if (body.provider === 'local' || opdsProvider(body.provider)) return c.json({ error: 'este capítulo já está no seu disco' }, 400);
   const provider = getProvider(body.provider);
   const pages = await provider.pages(body.chapter);
-  if (!pages.length) return c.json({ error: 'capitulo sem paginas' }, 422);
-  if (pages.length > 2000) return c.json({ error: 'capitulo com paginas demais' }, 422);
+  if (!pages.length) return c.json({ error: 'capítulo sem páginas' }, 422);
+  if (pages.length > 2000) return c.json({ error: 'capítulo com páginas demais' }, 422);
 
   const files: ZipInput[] = new Array(pages.length);
   let next = 0;
-  const width = Math.max(String(pages.length).length, 3);
   const worker = async (): Promise<void> => {
     while (next < pages.length) {
       const i = next++;
       const page = pages[i]!;
       const img = await loadImage(page.url, page.referer).catch((err: unknown) => {
-        throw new HttpError(`pagina ${i + 1}: ${err instanceof Error ? err.message : String(err)}`, 502);
+        throw new HttpError(`página ${i + 1}: ${err instanceof Error ? err.message : String(err)}`, 502);
       });
-      files[i] = { name: `${String(i + 1).padStart(width, '0')}${imageExt(img.type)}`, data: img.data };
+      files[i] = { name: cbzPageName(i, pages.length, img.type), data: img.data };
     }
   };
   // 3 por vez: rapido sem parecer ataque ao CDN da fonte
   await Promise.all(Array.from({ length: Math.min(3, pages.length) }, worker));
-  const zip = buildStoredZip(files);
-
-  const series = safeFileName(typeof body.series === 'string' ? body.series : '', 'obra');
-  const label = safeFileName(typeof body.label === 'string' ? body.label : '', 'capitulo');
-  const root = config.localRoots[0];
-  if (root) {
-    const dir = join(root, series);
-    await mkdir(dir, { recursive: true });
-    const path = join(dir, `${label}.cbz`);
-    const tmp = `${path}.${process.pid}.tmp`;
-    await Bun.write(tmp, zip);
-    await rename(tmp, path);
-    return c.json({ saved: path, pages: files.length, bytes: zip.length });
-  }
-  return new Response(zip, {
-    headers: {
-      'Content-Type': 'application/vnd.comicbook+zip',
-      'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`${series} - ${label}.cbz`)}`,
-    },
-  });
+  return cbzResponse(files, typeof body.series === 'string' ? body.series : '', typeof body.label === 'string' ? body.label : '');
 });
 
 /** Corpo maximo aceito pelo servidor: cobre o CBZ traduzido montado no cliente. */
@@ -376,153 +359,55 @@ function sniffImage(d: Uint8Array): string | undefined {
  */
 app.post('/api/download/translated', async (c) => {
   const form = await c.req.formData().catch(() => null);
-  if (!form) return c.json({ error: 'corpo multipart obrigatorio' }, 400);
+  if (!form) return c.json({ error: 'corpo multipart obrigatório' }, 400);
   const pages = form.getAll('page').filter((p): p is File => typeof p !== 'string');
-  if (!pages.length) return c.json({ error: 'nenhuma pagina' }, 400);
-  if (pages.length > 2000) return c.json({ error: 'capitulo com paginas demais' }, 422);
+  if (!pages.length) return c.json({ error: 'nenhuma página' }, 400);
+  if (pages.length > 2000) return c.json({ error: 'capítulo com páginas demais' }, 422);
   let total = 0;
   for (const p of pages) total += p.size;
-  if (total > MAX_ZIP_BYTES) return c.json({ error: 'capitulo grande demais' }, 413);
+  if (total > MAX_ZIP_BYTES) return c.json({ error: 'capítulo grande demais' }, 413);
 
-  const width = Math.max(3, String(pages.length).length);
   const files: ZipInput[] = [];
   for (const [i, p] of pages.entries()) {
     const data = new Uint8Array(await p.arrayBuffer());
     // o tipo vem dos bytes, nao do cabecalho da parte (que o cliente escolhe)
     const type = sniffImage(data);
-    if (!type) return c.json({ error: `pagina ${i + 1} nao e JPEG, PNG nem WebP` }, 415);
-    files.push({ name: `${String(i + 1).padStart(width, '0')}${imageExt(type)}`, data });
+    if (!type) return c.json({ error: `página ${i + 1} não é JPEG, PNG nem WebP` }, 415);
+    files.push({ name: cbzPageName(i, pages.length, type), data });
   }
-  const zip = buildStoredZip(files);
-  const seriesRaw = form.get('series');
-  const labelRaw = form.get('label');
-  const series = safeFileName(typeof seriesRaw === 'string' ? seriesRaw : '', 'obra');
-  const label = safeFileName(`${typeof labelRaw === 'string' && labelRaw ? labelRaw : 'capitulo'} (traduzido)`, 'capitulo');
-  const root = config.localRoots[0];
-  if (root) {
-    const dir = join(root, series);
-    await mkdir(dir, { recursive: true });
-    const path = join(dir, `${label}.cbz`);
-    const tmp = `${path}.${process.pid}.tmp`;
-    await Bun.write(tmp, zip);
-    await rename(tmp, path);
-    return c.json({ saved: path, pages: files.length, bytes: zip.length });
-  }
-  return new Response(zip, {
-    headers: {
-      'Content-Type': 'application/vnd.comicbook+zip',
-      'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`${series} - ${label}.cbz`)}`,
-    },
-  });
+  const field = (name: string): string => {
+    const v = form.get(name);
+    return typeof v === 'string' ? v : '';
+  };
+  return cbzResponse(files, field('series'), `${field('label') || 'capitulo'} (traduzido)`);
 });
-
-const MIME: Record<string, string> = {
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.png': 'image/png',
-  '.webp': 'image/webp',
-  '.gif': 'image/gif',
-  '.avif': 'image/avif',
-  '.bmp': 'image/bmp',
-};
 
 /**
  * Paragrafos de um capitulo de texto, de qualquer provider de livro (EPUB/TXT/FB2
  * locais, PDF de texto, acervo online). O leitor de livro pede daqui e manda ao tradutor.
  */
-app.get('/api/book', async (c) => {
-  const provider = getProvider(c.req.query('provider') ?? '');
-  if (!provider.book) return c.json({ error: 'esta fonte nao tem livros de texto' }, 400);
+const bookBlocks = async (c: Context, providerId: string): Promise<Response> => {
+  const provider = getProvider(providerId);
+  if (!provider.book) return c.json({ error: 'esta fonte não tem livros de texto' }, 400);
   try {
     return c.json({ blocks: await provider.book(c.req.query('c') ?? '') });
   } catch (err) {
-    const message = (err as Error).message;
-    // fora da biblioteca e' recusa; entrada inexistente e' capitulo quebrado, nao erro do servidor
-    return c.text(message, /fora da biblioteca/.test(message) ? 403 : 422);
+    const { status, message } = fileProblem(err);
+    return c.text(message, status);
   }
-});
-
-/** Paragrafos de um capitulo de livro (EPUB). Mantida para links e clientes antigos: `/api/book` cobre todas as fontes. */
-app.get('/api/local/book', async (c) => {
-  try {
-    return c.json({ blocks: await localBookBlocks(c.req.query('c') ?? '') });
-  } catch (err) {
-    const message = (err as Error).message;
-    // fora da biblioteca e' recusa; entrada inexistente no EPUB e' capitulo quebrado
-    return c.text(message, /fora da biblioteca/.test(message) ? 403 : 422);
-  }
-});
+};
+app.get('/api/book', (c) => bookBlocks(c, c.req.query('provider') ?? ''));
+/** Mantida para links e clientes antigos: `/api/book` cobre todas as fontes. */
+app.get('/api/local/book', (c) => bookBlocks(c, 'local'));
 
 app.get('/api/local/page', async (c) => {
-  const chapterToken = c.req.query('c') ?? '';
-  const index = Number(c.req.query('i') ?? '0');
-  let located: Awaited<ReturnType<typeof localPagePaths>>;
   try {
-    located = await localPagePaths(chapterToken);
+    return await pageResponse(await localPagePaths(c.req.query('c') ?? ''), Number(c.req.query('i') ?? '0'));
   } catch (err) {
-    // caminho fora da LOCAL_LIBRARY e' recusa; arquivo corrompido (CBZ truncado) nao e'
-    // acesso negado: 422, como as rotas vizinhas de livro
-    const message = (err as Error).message;
-    if (/fora da biblioteca/.test(message)) return c.text(`acesso negado: ${message}`, 403);
-    return c.text(message, 422);
-  }
-  const { kind, base, names } = located;
-  const name = names[index];
-  if (!name) return c.text('pagina inexistente', 404);
-  const type = MIME[extname(name).toLowerCase()] ?? 'application/octet-stream';
-
-  // sem `Access-Control-Allow-Origin: *`: o token e' so' o caminho em base64,
-  // e um site qualquer no browser adivinharia `D:\Manga\...` e leria a
-  // biblioteca. O middleware ja' libera a origem do app (o <img> do leitor
-  // carrega com `crossorigin=anonymous`, entao manda `Origin`).
-  const imageHeaders = {
-    'Content-Type': type,
-    'Cache-Control': 'public, max-age=3600',
-    'Cross-Origin-Resource-Policy': 'cross-origin',
-  };
-
-  if (kind === 'dir') {
-    const file = Bun.file(assertInsideLibrary(join(base, name)));
-    return new Response(file, { headers: imageHeaders });
-  }
-  // `base` ja' passou por assertInsideLibrary; decodificar o token de novo aqui
-  // seria reabrir o caminho cru vindo da query
-  if (kind === 'pdf') {
-    try {
-      const png = await pdfPageImage(base, index);
-      // PDF de texto nativo nao tem bitmap para extrair; rasterizar exigiria
-      // canvas nativo, que custaria binario por plataforma no sidecar
-      if (!png) return c.text('esta pagina do PDF e texto, nao imagem — o leitor ainda nao renderiza PDF de texto', 415);
-      return new Response(png, { headers: imageHeaders });
-    } catch (err) {
-      return c.text(`pagina indisponivel no PDF: ${(err as Error).message}`, 422);
-    }
-  }
-  if (kind === 'rar') {
-    try {
-      return new Response(await readRarEntry(base, name), { headers: imageHeaders });
-    } catch (err) {
-      // CBR com senha ou corrompido e' problema do arquivo, nao do servidor
-      return c.text(`pagina indisponivel no CBR: ${(err as Error).message}`, 422);
-    }
-  }
-  try {
-    const entries = await readZipIndex(base);
-    const entry = entries.find((e) => e.name === name);
-    if (!entry) return c.text('pagina inexistente no CBZ', 404);
-    return new Response(asBody(await readZipEntry(base, entry)), { headers: imageHeaders });
-  } catch (err) {
-    // zip bomb, ZIP64, senha ou arquivo truncado: problema do arquivo, nao do servidor
-    return c.text(`pagina indisponivel no CBZ: ${(err as Error).message}`, 422);
+    const { status, message } = fileProblem(err);
+    return c.text(message, status);
   }
 });
-
-/**
- * O Buffer da pagina como corpo, sem copiar: `new Uint8Array(buf)` duplicava
- * cada imagem (centenas de KB) so' para agradar o tipo de `Response`.
- */
-const asBody = (buf: Buffer): Uint8Array<ArrayBuffer> =>
-  new Uint8Array(buf.buffer as ArrayBuffer, buf.byteOffset, buf.byteLength);
 
 /** Provider OPDS pelo id: rota de pagina/capa nao aceita outro tipo de provider. */
 function opdsProvider(id: string): OpdsProvider | null {
@@ -537,35 +422,20 @@ function opdsProvider(id: string): OpdsProvider | null {
  */
 app.get('/api/opds/page', async (c) => {
   const provider = opdsProvider(c.req.query('p') ?? '');
-  if (!provider) return c.text('catalogo desconhecido', 404);
-  const index = Number(c.req.query('i') ?? '0');
+  if (!provider) return c.text('catálogo desconhecido', 404);
   let located: Awaited<ReturnType<OpdsProvider['archive']>>;
   try {
     located = await provider.archive(c.req.query('c') ?? '');
   } catch (err) {
-    return c.text(`edicao indisponivel: ${(err as Error).message}`, 422);
+    return c.text(`edição indisponível: ${(err as Error).message}`, 422);
   }
-  const name = located.names[index];
-  if (!Number.isInteger(index) || !name) return c.text('pagina inexistente', 404);
-  const headers = { 'Content-Type': MIME[extname(name).toLowerCase()] ?? 'application/octet-stream', 'Cache-Control': 'public, max-age=3600', 'Cross-Origin-Resource-Policy': 'cross-origin' };
-  try {
-    if (located.kind === 'pdf') {
-      const png = await pdfPageImage(located.path, index);
-      return png ? new Response(png, { headers }) : c.text('esta pagina do PDF e texto, nao imagem', 415);
-    }
-    if (located.kind === 'cbr') return new Response(await readRarEntry(located.path, name), { headers });
-    const entry = (await readZipIndex(located.path)).find((e) => e.name === name);
-    if (!entry) return c.text('pagina inexistente', 404);
-    return new Response(asBody(await readZipEntry(located.path, entry)), { headers });
-  } catch (err) {
-    return c.text(`pagina indisponivel: ${(err as Error).message}`, 422);
-  }
+  return pageResponse({ kind: located.kind, base: located.path, names: located.names }, Number(c.req.query('i') ?? '0'));
 });
 
 /** Capa de uma obra do catalogo OPDS, buscada com a credencial dele (o <img> do app nao a tem). */
 app.get('/api/opds/cover', async (c) => {
   const provider = opdsProvider(c.req.query('p') ?? '');
-  if (!provider) return c.text('catalogo desconhecido', 404);
+  if (!provider) return c.text('catálogo desconhecido', 404);
   try {
     const res = await provider.cover(Buffer.from(c.req.query('u') ?? '', 'base64url').toString('utf8'));
     return new Response(res.body, {
@@ -576,11 +446,6 @@ app.get('/api/opds/cover', async (c) => {
   }
 });
 
-/** Modelos do Tesseract proxiados e cacheados em disco: primeira pagina paga, o resto e' local. */
-/**
- * N workers do Tesseract pedem o mesmo modelo ao mesmo tempo no primeiro OCR:
- * sem isto o servidor baixava (e gravava) o arquivo N vezes.
- */
 /** Modelo plausivel: tamanho minimo e, se `.gz`, cabecalho gzip integro. */
 export function tessdataLooksValid(file: string, buf: Uint8Array): boolean {
   if (buf.length < 1024) return false;
@@ -596,11 +461,16 @@ export function tessdataLooksValid(file: string, buf: Uint8Array): boolean {
   }
 }
 
+/**
+ * N workers do Tesseract pedem o mesmo modelo ao mesmo tempo no primeiro OCR:
+ * sem isto o servidor baixava (e gravava) o arquivo N vezes.
+ */
 const tessdataInflight = new Map<string, Promise<Uint8Array<ArrayBuffer>>>();
 
+/** Modelos do Tesseract proxiados e cacheados em disco: primeira pagina paga, o resto e' local. */
 app.get('/api/tessdata/:file', async (c) => {
   const file = c.req.param('file');
-  if (!/^[a-z_]{3,24}\.traineddata(\.gz)?$/.test(file)) return c.text('modelo invalido', 400);
+  if (!/^[a-z_]{3,24}\.traineddata(\.gz)?$/.test(file)) return c.text('modelo inválido', 400);
   const dir = join(config.cacheDir, 'tessdata');
   await mkdir(dir, { recursive: true });
   const path = join(dir, file);
@@ -619,7 +489,7 @@ app.get('/api/tessdata/:file', async (c) => {
       const buf = new Uint8Array(await res.arrayBuffer()) as Uint8Array<ArrayBuffer>;
       const declared = Number(res.headers.get('content-length') ?? 0);
       if (declared && declared !== buf.length) throw new Error(`modelo truncado (${buf.length} de ${declared} bytes)`);
-      if (!tessdataLooksValid(file, buf)) throw new Error('modelo baixado invalido');
+      if (!tessdataLooksValid(file, buf)) throw new Error('modelo baixado inválido');
       // temporario + rename: queda no meio nao deixa arquivo pela metade com o nome final
       const tmp = `${path}.${process.pid}.tmp`;
       await Bun.write(tmp, buf);
@@ -648,7 +518,7 @@ app.get('/api/models/:name', async (c) => {
     if (!bytes) return c.text('modelo desconhecido', 404);
     return new Response(bytes, { headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'private, max-age=86400' } });
   } catch (err) {
-    return c.text(`nao consegui baixar o modelo: ${(err as Error).message}`, 502);
+    return c.text(`não consegui baixar o modelo: ${(err as Error).message}`, 502);
   }
 });
 
@@ -747,7 +617,7 @@ app.post('/api/tts/speak', async (c) => {
   } catch (err) {
     const message = (err as Error).message;
     const offline = /fetch failed|ECONNREFUSED|Unable to connect|timed out|timeout/i.test(message);
-    return c.json({ error: offline ? 'motor de voz fora do ar — o servidor local esta rodando?' : message }, offline ? 503 : 502);
+    return c.json({ error: offline ? 'motor de voz fora do ar — o servidor local está rodando?' : message }, offline ? 503 : 502);
   }
 });
 
@@ -773,7 +643,7 @@ app.post('/api/ai/translate', async (c) => {
   // `mode`, `style` e `context` vem da rede e entram no prompt: so' passam ja' validados
   const prose = body?.mode === 'prose';
   const blocks = sanitizeBlocks(body?.blocks, prose ? MAX_PROSE_CHARS : undefined);
-  if (!blocks) return c.json({ error: 'blocks vazio ou invalido' }, 400);
+  if (!blocks) return c.json({ error: 'blocks vazio ou inválido' }, 400);
   body.blocks = blocks;
   body.mode = prose ? 'prose' : undefined;
   body.style = parseStyle(body.style);
@@ -781,7 +651,7 @@ app.post('/api/ai/translate', async (c) => {
     ? (body.context as unknown[]).filter((t): t is string => typeof t === 'string').slice(-3).map((t) => oneLine(t).slice(-400)).filter(Boolean)
     : undefined;
   if (body.pageImage !== undefined && (typeof body.pageImage !== 'string' || body.pageImage.length > MAX_PAGE_IMAGE || !PAGE_IMAGE_RE.test(body.pageImage))) {
-    return c.json({ error: 'imagem da pagina invalida' }, 400);
+    return c.json({ error: 'imagem da página inválida' }, 400);
   }
   // viram chave da memoria da obra: mesmo teto das rotas /api/ai/memory
   for (const field of ['series', 'target', 'chapter'] as const) {
@@ -789,9 +659,9 @@ app.post('/api/ai/translate', async (c) => {
   }
   const shortText = (v: unknown, max: number): boolean => v === undefined || (typeof v === 'string' && v.length <= max);
   if (!shortText(body.series, 300) || !shortText(body.target, 20) || !shortText(body.chapter, 40)) {
-    return c.json({ error: 'series, capitulo ou idioma invalido' }, 400);
+    return c.json({ error: 'série, capítulo ou idioma inválido' }, 400);
   }
-  if (body.page !== undefined && !(Number.isInteger(body.page) && body.page >= 0)) return c.json({ error: 'pagina invalida' }, 400);
+  if (body.page !== undefined && !(Number.isInteger(body.page) && body.page >= 0)) return c.json({ error: 'página inválida' }, 400);
   const chosen: Engine = body.engine ?? 'auto';
   if (chosen !== 'auto') {
     try {
@@ -830,7 +700,7 @@ const memoryKey = (series: unknown, target: unknown): { series: string; target: 
 
 app.get('/api/ai/memory', async (c) => {
   const key = memoryKey(c.req.query('series'), c.req.query('target'));
-  if (!key) return c.json({ error: 'series obrigatorio' }, 400);
+  if (!key) return c.json({ error: 'series obrigatório' }, 400);
   return c.json(await memorySummary(key.series, key.target));
 });
 
@@ -838,7 +708,7 @@ app.get('/api/ai/memory', async (c) => {
 app.post('/api/ai/memory/term', async (c) => {
   const body = (await c.req.json().catch(() => null)) as { series?: unknown; target?: unknown; orig?: unknown; pt?: unknown; gender?: unknown; was?: unknown } | null;
   const key = memoryKey(body?.series, body?.target);
-  if (!key) return c.json({ error: 'series obrigatorio' }, 400);
+  if (!key) return c.json({ error: 'series obrigatório' }, 400);
   try {
     return c.json({ term: await setTerm(key.series, key.target, { orig: body?.orig, pt: body?.pt, gender: body?.gender, was: body?.was }) });
   } catch (err) {
@@ -849,7 +719,7 @@ app.post('/api/ai/memory/term', async (c) => {
 app.post('/api/ai/memory/term/delete', async (c) => {
   const body = (await c.req.json().catch(() => null)) as { series?: unknown; target?: unknown; orig?: unknown } | null;
   const key = memoryKey(body?.series, body?.target);
-  if (!key) return c.json({ error: 'series obrigatorio' }, 400);
+  if (!key) return c.json({ error: 'series obrigatório' }, 400);
   try {
     return c.json({ removed: await removeTerm(key.series, key.target, body?.orig) });
   } catch (err) {
@@ -860,7 +730,7 @@ app.post('/api/ai/memory/term/delete', async (c) => {
 app.post('/api/ai/memory/clear', async (c) => {
   const body = (await c.req.json().catch(() => null)) as { series?: unknown; target?: unknown } | null;
   const key = memoryKey(body?.series, body?.target);
-  if (!key) return c.json({ error: 'series obrigatorio' }, 400);
+  if (!key) return c.json({ error: 'series obrigatório' }, 400);
   await forget(key.series, key.target);
   return c.json({ ok: true });
 });
@@ -876,7 +746,7 @@ app.get('/api/storage', async (c) => c.json({ areas: await storageUsage() }));
 
 app.post('/api/storage/clear', async (c) => {
   const body = (await c.req.json().catch(() => null)) as { area?: unknown } | null;
-  if (!isStorageArea(body?.area)) return c.json({ error: 'area invalida' }, 400);
+  if (!isStorageArea(body?.area)) return c.json({ error: 'area inválida' }, 400);
   await clearStorage(body.area);
   return c.json({ areas: await storageUsage() });
 });
@@ -909,12 +779,12 @@ app.post('/api/ai/explain', async (c) => {
 /** Worker e core do Tesseract servidos do node_modules — nada de CDN em runtime. */
 app.get('/vendor/tesseract/:file', async (c) => {
   const file = c.req.param('file');
-  if (!/^[\w.-]+\.(js|wasm)$/.test(file) || file.includes('..')) return c.text('nao encontrado', 404);
+  if (!/^[\w.-]+\.(js|wasm)$/.test(file) || file.includes('..')) return c.text('não encontrado', 404);
   const path = file.startsWith('worker')
     ? join('node_modules', 'tesseract.js', 'dist', file)
     : join('node_modules', 'tesseract.js-core', file);
   const bun = Bun.file(path);
-  if (!(await bun.exists())) return c.text('nao encontrado', 404);
+  if (!(await bun.exists())) return c.text('não encontrado', 404);
   return new Response(bun, {
     headers: {
       'Content-Type': file.endsWith('.wasm') ? 'application/wasm' : 'text/javascript',
@@ -938,7 +808,7 @@ app.get('/api/sync/config', (c) => c.json({ dir: syncDir(), enabled: Boolean(syn
 
 app.post('/api/sync/config', async (c) => {
   const body = (await c.req.json().catch(() => null)) as { dir?: unknown } | null;
-  if (!body || typeof body.dir !== 'string') return c.json({ error: 'dir obrigatorio' }, 400);
+  if (!body || typeof body.dir !== 'string') return c.json({ error: 'dir obrigatório' }, 400);
   try {
     setSyncDir(body.dir);
   } catch (err) {
@@ -959,7 +829,7 @@ app.get('/api/sync', (c) => {
 
 app.post('/api/sync', async (c) => {
   const body = (await c.req.json().catch(() => null)) as { data?: unknown } | null;
-  if (!body || typeof body.data !== 'object' || body.data === null) return c.json({ error: 'data obrigatorio' }, 400);
+  if (!body || typeof body.data !== 'object' || body.data === null) return c.json({ error: 'data obrigatório' }, 400);
   try {
     writeSync(body.data);
   } catch (err) {
@@ -974,7 +844,7 @@ app.get('/api/state', (c) => c.json({ data: readMirror() }));
 app.post('/api/state', async (c) => {
   const body = (await c.req.json().catch(() => null)) as { data?: unknown } | null;
   if (!body || typeof body.data !== 'object' || body.data === null || Array.isArray(body.data)) {
-    return c.json({ error: 'data obrigatorio' }, 400);
+    return c.json({ error: 'data obrigatório' }, 400);
   }
   try {
     writeMirror(body.data);

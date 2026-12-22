@@ -117,13 +117,13 @@ describe('leitor de CBZ', () => {
   test('arquivo que nao e zip acusa erro claro', async () => {
     const path = join(dir, 'nao-e-zip.cbz');
     await writeFile(path, Buffer.alloc(4096, 7));
-    await expect(readZipIndex(path)).rejects.toThrow('CBZ invalido');
+    await expect(readZipIndex(path)).rejects.toThrow('CBZ inválido');
   });
 
   test('metodo de compressao exotico e recusado, nao devolve lixo', async () => {
     const path = await write('lzma.cbz', [{ name: 'a.jpg', data: PAGE_2, method: 14 }]);
     const [entry] = await readZipIndex(path);
-    await expect(readZipEntry(path, entry!)).rejects.toThrow('nao suportado');
+    await expect(readZipEntry(path, entry!)).rejects.toThrow('não suportado');
   });
 
   test('zip vazio devolve lista vazia sem estourar', async () => {
@@ -136,7 +136,7 @@ describe('limites e arquivos hostis', () => {
   test('arquivo de 0 bytes acusa CBZ invalido', async () => {
     const path = join(dir, 'zero.cbz');
     await writeFile(path, Buffer.alloc(0));
-    await expect(readZipIndex(path)).rejects.toThrow('CBZ invalido');
+    await expect(readZipIndex(path)).rejects.toThrow('CBZ inválido');
   });
 
   test('tamanho comprimido declarado fora do arquivo e recusado sem alocar', async () => {

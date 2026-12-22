@@ -30,6 +30,7 @@ export async function checkFavorites(
       const fav = due[next++]!;
       try {
         const detail = await load(fav.provider, fav.id);
+        fav.contentType = detail.contentType ?? fav.contentType;
         if (applyCount(fav, detail.chapters.length, now)) {
           found.push({ provider: fav.provider, id: fav.id, title: fav.title, count: fav.newChapters ?? 0 });
         }
@@ -61,9 +62,9 @@ export function applyCount(fav: Favorite, count: number, now = Date.now()): bool
 export function updatesMessage(found: NewChapters[]): string {
   if (found.length === 1) {
     const f = found[0]!;
-    return `capitulo${f.count > 1 ? 's' : ''} novo${f.count > 1 ? 's' : ''} em ${f.title} (+${f.count})`;
+    return `capítulo${f.count > 1 ? 's' : ''} novo${f.count > 1 ? 's' : ''} em ${f.title} (+${f.count})`;
   }
-  return `${found.length} obras favoritas com capitulos novos`;
+  return `${found.length} obras favoritas com capítulos novos`;
 }
 
 /** Avisos do sistema por rodada: um por obra ate' 3; mais que isso vira um resumo so'. */
@@ -78,11 +79,11 @@ export interface ChapterNotice {
 
 export function chapterNotices(found: NewChapters[]): ChapterNotice[] {
   if (found.length > MAX_NOTIFICATIONS) {
-    return [{ title: 'MangaLens', body: `${found.length} obras favoritas com capitulos novos: ${found.map((f) => f.title).slice(0, 5).join(', ')}${found.length > 5 ? '...' : ''}` }];
+    return [{ title: 'MangaLens', body: `${found.length} obras favoritas com capítulos novos: ${found.map((f) => f.title).slice(0, 5).join(', ')}${found.length > 5 ? '...' : ''}` }];
   }
   return found.map((f) => ({
     title: f.title,
-    body: `${f.count} capitulo${f.count > 1 ? 's' : ''} novo${f.count > 1 ? 's' : ''}`,
+    body: `${f.count} capítulo${f.count > 1 ? 's' : ''} novo${f.count > 1 ? 's' : ''}`,
     series: { provider: f.provider, id: f.id },
   }));
 }

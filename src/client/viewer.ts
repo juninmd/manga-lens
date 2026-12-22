@@ -98,7 +98,7 @@ export class Viewer {
     stage.addEventListener('contextmenu', (e) => e.preventDefault());
     this.nav.addEventListener('pointerdown', this.onNavDrag);
     // girar o celular / teclado do chat redimensiona o palco: na tira, sem preservar a rolagem, voltava ao topo
-    new ResizeObserver(() => this.applyFit(this.fit, this.mode === 'strip')).observe(stage);
+    new ResizeObserver(() => this.applyFit()).observe(stage);
   }
 
   setPages(pages: PageRef[], startPage = 0): void {
@@ -183,7 +183,7 @@ export class Viewer {
       img.crossOrigin = 'anonymous';
       img.decoding = 'async';
       img.draggable = false;
-      img.alt = `pagina ${page + 1}`;
+      img.alt = `página ${page + 1}`;
       // strip pode ter centenas de paginas: so carrega o que entra em cena
       img.loading = this.mode === 'strip' && page > indexes[0]! + 3 ? 'lazy' : 'eager';
       img.src = this.pages[page]!.url;
@@ -208,7 +208,7 @@ export class Viewer {
           const retry = document.createElement('button');
           retry.className = 'ml-btn ml-btn-sm ml-sheet-retry';
           retry.type = 'button';
-          retry.textContent = `pagina ${page + 1} nao carregou — tentar de novo`;
+          retry.textContent = `página ${page + 1} não carregou — tentar de novo`;
           retry.addEventListener('click', () => {
             el.classList.remove('is-broken');
             retry.remove();
@@ -276,8 +276,7 @@ export class Viewer {
 
     // relayout roda a cada imagem que carrega: preserva a rolagem, senao a tira
     // volta para o topo o tempo todo enquanto o capitulo carrega
-    if (refit) this.applyFit(this.fit);
-    else if (this.fit !== 'free') this.applyFit(this.fit, true);
+    if (refit || this.fit !== 'free') this.applyFit(this.fit, !refit);
     else this.apply();
   }
 
@@ -285,7 +284,8 @@ export class Viewer {
     return { w: this.stage.clientWidth || 1, h: this.stage.clientHeight || 1 };
   }
 
-  applyFit(fit: FitMode = this.fit, preserveScroll = false): void {
+  /** Na tira a rolagem e' a posicao de leitura: so' uma montagem nova (`relayout(true)`) volta ao topo. */
+  applyFit(fit: FitMode = this.fit, preserveScroll = this.mode === 'strip'): void {
     // na tira "ajustar" encolheria o capitulo inteiro a um fio — la' o unico ajuste que faz sentido e' largura
     if (this.mode === 'strip' && fit !== 'free') fit = 'width';
     this.fit = fit;
@@ -583,7 +583,7 @@ export class Viewer {
     // na tira o alvo e' largura — 'page' encolhia o capitulo e zerava a rolagem
     const atFit = this.fit !== 'free';
     if (atFit) this.zoomAt(1 / this.scale, x, y);
-    else this.applyFit(this.mode === 'strip' ? 'width' : 'page', true);
+    else this.applyFit(this.mode === 'strip' ? 'width' : 'page');
   }
 
   // ---------- navegador (mini mapa) ----------
@@ -690,10 +690,10 @@ export class Viewer {
 
   setRtl(rtl: boolean): void {
     this.rtl = rtl;
-    this.relayout(true);
+    // a tira empilha igual nos dois sentidos: refazer o ajuste perdia a posicao
+    if (this.mode !== 'strip') this.relayout(true);
   }
 
-  /** Paginas visiveis agora — e' nelas que o OCR roda. */
   /** Outro componente (a lente) assumiu o ponteiro: o arrasto em andamento nao vira toque nem inercia. */
   cancelGesture(): void {
     this.pointers.clear();
@@ -703,6 +703,7 @@ export class Viewer {
     this.stage.classList.remove('is-dragging');
   }
 
+  /** Paginas visiveis agora — e' nelas que o OCR roda. */
   visibleSheets(): { page: number; img: HTMLImageElement; ocr: HTMLCanvasElement }[] {
     if (this.mode !== 'strip') return this.sheets.map((s) => ({ page: s.page, img: s.img, ocr: s.ocr }));
     const { h } = this.stageSize();

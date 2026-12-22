@@ -51,6 +51,10 @@ body.is-reading .ml-rail {
   position: relative;
   z-index: 1;
 }
+/* gaveta e modal moram dentro do #app: sem subir a camada, o trilho cobria a borda deles */
+#app:has(.ml-drawer.is-open, .ml-modal.is-open) {
+  z-index: 40;
+}
 
 /* ---------- trilho lateral ---------- */
 body.ml-v2 {
@@ -756,12 +760,13 @@ body.ml-v2 .ml-popover {
   transition: transform 0.18s, background 0.18s;
 }
 .ml-switch[aria-checked='true'] {
-  background: color-mix(in srgb, var(--accent) 35%, var(--bg-3));
+  /* cheio: no tema claro, so' a posicao da bolinha dizia ligado ou desligado */
+  background: var(--accent);
   border-color: var(--accent);
 }
 .ml-switch[aria-checked='true']::after {
   transform: translateX(20px);
-  background: var(--accent);
+  background: var(--bg);
 }
 .ml-switch:disabled {
   opacity: 0.45;

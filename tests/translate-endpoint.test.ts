@@ -64,7 +64,7 @@ describe('POST /api/ai/translate', () => {
     // precisa da mensagem para saber que o problema nao e' o servidor
     const res = await post({ engine: 'vision', sourceLang: 'ja', blocks: [{ id: 0, text: '' }] });
     expect(res.status).toBe(502);
-    expect(((await res.json()) as { error: string }).error).toMatch(/visao|imagem/i);
+    expect(((await res.json()) as { error: string }).error).toMatch(/visão|imagem/i);
   });
 
   test('corpo sem blocos e recusado com 400', async () => {

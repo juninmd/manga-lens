@@ -64,26 +64,26 @@ const TESS_BY_LANG: Record<string, string> = {
 
 /** Opcoes para o select "idioma do OCR": codigo do app -> modelo(s) do Tesseract. */
 export const TESS_LANG_OPTIONS: { code: string; label: string }[] = [
-  { code: 'auto', label: 'automatico (pelo capitulo)' },
+  { code: 'auto', label: 'automático (pelo capítulo)' },
   ...Object.entries(TESS_BY_LANG)
     .filter(([code]) => code !== 'unknown' && code !== 'pt' && code !== 'es-la')
     .map(([code, tess]) => ({ code: tess, label: langLabel(code) })),
 ];
 
 const TESS_MODEL_LABEL: Record<string, string> = {
-  jpn: 'japones',
-  jpn_vert: 'japones vertical',
+  jpn: 'japonês',
+  jpn_vert: 'japonês vertical',
   kor: 'coreano',
-  chi_sim: 'chines simplificado',
-  chi_tra: 'chines tradicional',
-  eng: 'ingles',
-  por: 'portugues',
+  chi_sim: 'chinês simplificado',
+  chi_tra: 'chinês tradicional',
+  eng: 'inglês',
+  por: 'português',
   spa: 'espanhol',
-  fra: 'frances',
+  fra: 'francês',
   ita: 'italiano',
-  deu: 'alemao',
+  deu: 'alemão',
   rus: 'russo',
-  ind: 'indonesio',
+  ind: 'indonésio',
 };
 
 /** Rotulo legivel do modelo efetivamente usado ("jpn+jpn_vert" -> "japones + japones vertical"). */
@@ -102,7 +102,7 @@ const TESS_STATUS: [RegExp, string][] = [
   [/initializing tesseract/i, 'iniciando motor de OCR'],
   [/loading language traineddata/i, 'baixando modelo de idioma'],
   [/initializing api/i, 'preparando idioma'],
-  [/loading image|resolving image/i, 'carregando pagina'],
+  [/loading image|resolving image/i, 'carregando página'],
   [/recognizing text/i, 'reconhecendo texto'],
 ];
 
@@ -823,7 +823,7 @@ export function isWrongScript(text: string, tessLang: string): boolean {
  * que era o que a antiga saida de emergencia fazia (e que, ao traduzir, pintava
  * a folha inteira de branco por causa do `fillRect` sem mascara).
  */
-const LOOSE_STAGE = 'texto fora de balao';
+const LOOSE_STAGE = 'texto fora de balão';
 /** fracao da barra reservada aos baloes; o resto e' a passada solta */
 const LOOSE_START = 0.8;
 
@@ -940,7 +940,7 @@ async function neuralDetections(img: HTMLImageElement, onProgress?: (p: OcrProgr
   try {
     return await detectText(img);
   } catch (err) {
-    if (!detectorWarned) console.warn(`[ocr] detector neural indisponivel, usando a heuristica: ${(err as Error).message}`);
+    if (!detectorWarned) console.warn(`[ocr] detector neural indisponível, usando a heurística: ${(err as Error).message}`);
     detectorWarned = true;
     return null;
   }
@@ -1033,7 +1033,7 @@ async function recognize(
         const viaManga = mangaRead && rawPage ? await readWithManga(mangaRead, crop(rawPage, target.ocr, 12, inside)) : null;
         const { data } = viaManga ? { data: { text: viaManga, confidence: MANGA_CONFIDENCE } } : await worker.recognize(crop(page, target.ocr, 12, inside), {}, { text: true });
         done++;
-        onProgress?.({ stage: `balao ${done}/${targets.length}`, ratio: (share * done) / targets.length });
+        onProgress?.({ stage: `balão ${done}/${targets.length}`, ratio: (share * done) / targets.length });
 
         const rawText = (data.text ?? '').replace(/\s*\n\s*/g, '\n').trim();
         const text = cleanOcrText(rawText);

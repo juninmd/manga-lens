@@ -48,7 +48,7 @@ export const komiku: Provider = {
   },
 
   async series(id) {
-    if (!/^[a-z0-9-]+$/.test(id)) throw new Error('Komiku: id de obra invalido');
+    if (!/^[a-z0-9-]+$/.test(id)) throw new Error('Komiku: id de obra inválido');
     return cached(`komiku:series:${id}`, defaultTtl(), async () => {
       const url = `${BASE}/manga/${id}/`;
       const html = await fetchText(url, { referer: REFERER });
@@ -76,11 +76,11 @@ export const komiku: Provider = {
   },
 
   async pages(chapterId) {
-    if (!/^[a-z0-9-]+$/.test(chapterId)) throw new Error('Komiku: id de capitulo invalido');
+    if (!/^[a-z0-9-]+$/.test(chapterId)) throw new Error('Komiku: id de capítulo inválido');
     const html = await fetchText(`${BASE}/${chapterId}/`, { referer: REFERER });
     const urls = all(html, /src="(https:\/\/image\d*\.komiku\.to\/upload[^"]+\.(?:webp|jpe?g|png))"/g).map((m) => m[1] ?? '');
     const unique = [...new Set(urls)];
-    if (!unique.length) throw new Error('Komiku: capitulo sem paginas');
+    if (!unique.length) throw new Error('Komiku: capítulo sem páginas');
     return unique.map((url): PageRef => ({ url, referer: REFERER }));
   },
 };

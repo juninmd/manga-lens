@@ -13,7 +13,7 @@ import { isDesktop, resolveApiBase, waitForApi } from './base.ts';
 
 // o localStorage cheio ou bloqueado fazia o progresso sumir calado no proximo boot
 window.addEventListener('ml:storage-failed', () => {
-  toast('armazenamento do navegador cheio ou bloqueado: progresso e favoritos seguem salvos na copia em disco do app', 'error');
+  toast('armazenamento do navegador cheio ou bloqueado: progresso e favoritos seguem salvos na cópia em disco do app', 'error');
 });
 
 // no desktop a API vive num sidecar: descobre a porta antes de qualquer fetch.
@@ -24,7 +24,7 @@ try {
 } catch (err) {
   document.body.innerHTML =
     `<div style="padding:40px;font:14px system-ui;color:#e8ecf2">` +
-    `<h2>Nao consegui falar com o servidor interno</h2><p>${(err as Error).message}</p></div>`;
+    `<h2>Não consegui falar com o servidor interno</h2><p>${(err as Error).message}</p></div>`;
   throw err;
 }
 
@@ -43,10 +43,10 @@ if (isDesktop()) {
   else {
     splash.innerHTML = '';
     splash.append(
-      el('span', {}, 'o servidor interno nao respondeu em 12 segundos'),
+      el('span', {}, 'o servidor interno não respondeu em 12 segundos'),
       el('button', { class: 'ml-btn ml-btn-primary', onclick: () => location.reload() }, 'tentar de novo'),
     );
-    throw new Error('sidecar nao respondeu');
+    throw new Error('sidecar não respondeu');
   }
 }
 
@@ -60,7 +60,7 @@ document.addEventListener('drop', (e) => {
 });
 
 // antes de montar a tela: favoritos e progresso que o localStorage perdeu voltam do disco
-if (await restoreFromMirror()) toast('progresso e favoritos restaurados da copia em disco');
+if (await restoreFromMirror()) toast('progresso e favoritos restaurados da cópia em disco');
 
 mountChrome();
 const app = qs<HTMLElement>('#app');
@@ -109,7 +109,7 @@ const seriesPanel = new SeriesPanel((detail, chapter) => openReader(detail, chap
 // painel fechado por Esc/✕ deixa a hash igual: atribuir o mesmo valor nao
 // dispara `hashchange`, entao a rota precisa ser chamada na mao
 function goToSeries(provider: string, id: string): void {
-  const target = `#/s/${encodeURIComponent(provider)}/${encodeURIComponent(id)}`;
+  const target = seriesHash(provider, id);
   if (location.hash === target) void route();
   else location.hash = target;
 }
@@ -131,8 +131,8 @@ const catalog = new Catalog({
     void (async () => {
       const detail = await getSeries(provider, seriesId).catch(() => undefined);
       const chapter = detail?.chapters.find((c) => c.id === chapterId);
-      if (!detail || !chapter) return toast('marcador aponta para um capitulo que sumiu', 'error');
-      location.hash = `#/r/${encodeURIComponent(provider)}/${encodeURIComponent(seriesId)}/${encodeURIComponent(chapterId)}`;
+      if (!detail || !chapter) return toast('marcador aponta para um capítulo que sumiu', 'error');
+      location.hash = readerHash(detail, chapter);
       void surfaceFor(chapter).open(detail, chapter, page);
     })();
   },
@@ -144,7 +144,7 @@ const catalog = new Catalog({
 const runSync = (): void => {
   void syncNow().then((r) => {
     if (r.ok && r.changed) {
-      toast('progresso de outra maquina sincronizado');
+      toast('progresso de outra máquina sincronizado');
       window.dispatchEvent(new CustomEvent('ml:favorites-updated'));
     }
   });
@@ -193,7 +193,15 @@ function openReader(detail: SeriesDetail, chapter: ChapterRef): void {
 }
 
 async function route(): Promise<void> {
-  const parts = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+  let parts: string[];
+  try {
+    parts = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+  } catch {
+    // link cortado no meio de um %XX: sem isto a rota morria com "URI malformed" e nada abria
+    toast('este link está incompleto ou quebrado', 'error');
+    history.replaceState(null, '', '#');
+    parts = [];
+  }
   // Sair pelo botao da barra funcionava (ele chama history.back()), mas o caminho
   // inverso nao: o Back do navegador trocava a hash, a rota abria o painel de
   // serie e o leitor continuava por cima, em tela cheia, tapando tudo.
@@ -213,6 +221,11 @@ async function route(): Promise<void> {
     if (detail && chapter) {
       current = { provider: detail.provider, id: detail.id };
       void surfaceFor(chapter).open(detail, chapter, resumePage(detail, chapter));
+    } else {
+      // link antigo ou arquivo que saiu da biblioteca: antes a tela ficava parada, sem aviso
+      toast(detail ? 'este capítulo não existe mais na obra' : 'não consegui abrir a obra deste link', 'error');
+      if (detail) goToSeries(detail.provider, detail.id);
+      else history.replaceState(null, '', '#');
     }
     return;
   }
@@ -248,17 +261,17 @@ async function showAiStatus(): Promise<void> {
     const provPrefix = h.provider ? `[${h.provider}] ` : '';
     aiBadgeOk = Boolean(h.ok);
     aiBadge.textContent = h.ok
-      ? `IA: ${provPrefix}${h.model}${swapped ? ' (substituto)' : ''}${h.visionModel ? ` + visao (${h.visionModel})` : ''}`
+      ? `IA: ${provPrefix}${h.model}${swapped ? ' (substituto)' : ''}${h.visionModel ? ` + visão (${h.visionModel})` : ''}`
       : `IA offline ${provPrefix}— o Tradutor Web funciona sem IA; clique para configurar`;
     aiBadge.classList.toggle('is-bad', !h.ok);
     aiBadge.title = h.ok
       ? swapped
-        ? `modelo configurado "${h.configuredModel}" nao existe em ${h.baseUrl}; usando ${h.model}. Clique para ocultar`
+        ? `modelo configurado "${h.configuredModel}" não existe em ${h.baseUrl}; usando ${h.model}. Clique para ocultar`
         : 'clique para ocultar'
       : `${h.error ?? 'sem resposta'} (${h.baseUrl}). Clique para abrir o painel de IA`;
   } catch {
     aiBadgeOk = false;
-    aiBadge.textContent = 'IA indisponivel — clique para configurar';
+    aiBadge.textContent = 'IA indisponível — clique para configurar';
     aiBadge.classList.add('is-bad');
   }
   clearTimeout(aiQuietTimer);

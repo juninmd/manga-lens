@@ -1,5 +1,5 @@
 import { api } from './base.ts';
-import { persist, resetReadCache, store, type Bookmark, type Progress } from './state.ts';
+import { bookmarkKey, persist, resetReadCache, store, type Bookmark, type Progress } from './state.ts';
 
 /** O que vai para o arquivo da pasta sincronizada. Preferencias ficam por maquina. */
 export interface SyncPayload {
@@ -14,7 +14,6 @@ export interface SyncPayload {
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const at = (v: unknown): number => (isObj(v) && typeof v.at === 'number' ? v.at : 0);
-const bmKey = (b: Bookmark): string => `bm:${b.provider}:${b.chapterId}:${b.page}`;
 
 /** Le o arquivo remoto com tolerancia: o que nao tem o formato esperado fica de fora. */
 export function asPayload(raw: unknown): SyncPayload | null {
@@ -45,6 +44,16 @@ export function localPayload(now = Date.now()): SyncPayload {
   };
 }
 
+/** Troca o estado local pelo resultado de uma juncao (sincronizacao ou espelho em disco). */
+export function adoptPayload(p: SyncPayload): void {
+  store.favorites = p.favorites;
+  store.progress = p.progress;
+  store.read = p.read;
+  store.bookmarks = p.bookmarks;
+  store.removed = p.removed;
+  resetReadCache();
+}
+
 /** Junta duas maquinas: o mais recente vence por item; remocao vence quem e' mais antigo que ela. */
 export function mergePayloads(a: SyncPayload, b: SyncPayload, now = Date.now()): SyncPayload {
   const removed: Record<string, number> = { ...a.removed };
@@ -56,22 +65,25 @@ export function mergePayloads(a: SyncPayload, b: SyncPayload, now = Date.now()):
     return out;
   };
 
-  const favorites = newer(a.favorites, b.favorites);
-  for (const [k, f] of Object.entries(favorites)) if ((removed[`fav:${k}`] ?? 0) >= at(f)) delete favorites[k];
+  const dropRemoved = <T>(map: Record<string, T>, kind: 'fav' | 'prog'): Record<string, T> =>
+    Object.fromEntries(Object.entries(map).filter(([k, v]) => (removed[`${kind}:${k}`] ?? -1) < at(v)));
+  const favorites = dropRemoved(newer(a.favorites, b.favorites), 'fav');
+  const progress = dropRemoved(newer(a.progress, b.progress), 'prog');
 
   const read: Record<string, string[]> = {};
+  const unread = (k: string, id: string): boolean => (removed[`unread:${k}:${id}`] ?? 0) > (removed[`reread:${k}:${id}`] ?? 0);
   for (const src of [a.read, b.read]) {
-    for (const [k, ids] of Object.entries(src)) read[k] = [...new Set([...(read[k] ?? []), ...ids])];
+    for (const [k, ids] of Object.entries(src)) read[k] = [...new Set([...(read[k] ?? []), ...ids])].filter((id) => !unread(k, id));
   }
 
   const marks = new Map<string, Bookmark>();
   for (const m of [...a.bookmarks, ...b.bookmarks]) {
-    const k = bmKey(m);
+    const k = bookmarkKey(m);
     const cur = marks.get(k);
     if (!cur || at(m) > at(cur)) marks.set(k, m);
   }
   const bookmarks = [...marks.values()]
-    .filter((m) => (removed[bmKey(m)] ?? 0) < at(m))
+    .filter((m) => (removed[bookmarkKey(m)] ?? -1) < at(m))
     .sort((x, y) => at(y) - at(x))
     .slice(0, 200);
 
@@ -79,29 +91,26 @@ export function mergePayloads(a: SyncPayload, b: SyncPayload, now = Date.now()):
   const horizon = now - 180 * 24 * 60 * 60 * 1000;
   for (const [k, t] of Object.entries(removed)) if (t < horizon) delete removed[k];
 
-  return { version: 1, updatedAt: now, favorites, progress: newer(a.progress, b.progress), read, bookmarks, removed };
+  return { version: 1, updatedAt: now, favorites, progress, read, bookmarks, removed };
 }
 
 let running: Promise<SyncResult> | null = null;
 
-export type SyncResult = { ok: true; changed: boolean } | { ok: false; error: string; off?: boolean };
+export type SyncResult = { ok: true; changed: boolean } | { ok: false; error: string };
 
 /** Puxa o arquivo, junta com o local, grava nos dois lados. Uma rodada por vez. */
 export function syncNow(): Promise<SyncResult> {
   running ??= (async (): Promise<SyncResult> => {
     try {
+      // desligada: `/api/sync` responde 409, e o navegador anotava um erro no console a cada boot
+      if (!(await getSyncConfig()).enabled) return { ok: false, error: 'sincronização desligada' };
       const res = await fetch(api('/api/sync'));
       const body = (await res.json().catch(() => ({}))) as { data?: unknown; error?: string };
-      if (!res.ok) return { ok: false, error: body.error ?? `HTTP ${res.status}`, off: body.error === 'sincronizacao desligada' };
+      if (!res.ok) return { ok: false, error: body.error ?? `HTTP ${res.status}` };
       const before = JSON.stringify(localPayload(0));
       const remote = asPayload(body.data);
       const merged = remote ? mergePayloads(localPayload(), remote) : localPayload();
-      store.favorites = merged.favorites;
-      store.progress = merged.progress;
-      store.read = merged.read;
-      resetReadCache();
-      store.bookmarks = merged.bookmarks;
-      store.removed = merged.removed;
+      adoptPayload(merged);
       const changed = JSON.stringify(localPayload(0)) !== before;
       if (changed) persist();
       const put = await fetch(api('/api/sync'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: merged }) });

@@ -47,7 +47,7 @@ export async function readRarIndex(path: string): Promise<RarEntry[]> {
 export async function readRarEntry(path: string, name: string): Promise<Uint8Array<ArrayBuffer>> {
   const extractor = await createExtractorFromData({ data: await archiveData(path) });
   const [file] = [...extractor.extract({ files: [name] }).files];
-  if (!file?.extraction) throw new Error(`pagina "${name}" nao pode ser extraida do CBR (protegida por senha ou ausente)`);
+  if (!file?.extraction) throw new Error(`página "${name}" não pode ser extraída do CBR (protegida por senha ou ausente)`);
   // o unrar devolve uma view do heap WASM: copia para um buffer proprio, senao a
   // resposta viaja apontando para memoria que a proxima extracao reaproveita
   return new Uint8Array(file.extraction) as Uint8Array<ArrayBuffer>;

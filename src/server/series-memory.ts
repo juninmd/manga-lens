@@ -195,7 +195,7 @@ export function setTerm(
 ): Promise<GlossaryEntry> {
   const orig = cleanText(term.orig, MAX_TERM);
   const pt = cleanText(term.pt, MAX_TERM);
-  if (!orig || !pt) return Promise.reject(new Error('termo e traducao sao obrigatorios'));
+  if (!orig || !pt) return Promise.reject(new Error('termo e tradução são obrigatórios'));
   const gender: Gender = term.gender === 'm' || term.gender === 'f' ? term.gender : '?';
   const was = cleanText(term.was, MAX_TERM).toLowerCase();
   return edit(keyOf(series, target), (mem) => {

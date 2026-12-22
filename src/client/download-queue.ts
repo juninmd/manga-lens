@@ -1,5 +1,5 @@
 import { downloadChapter, humanizeError, type ChapterRef } from './api.ts';
-import { el, toast } from './ui.ts';
+import { el, saveBlob, toast } from './ui.ts';
 
 /**
  * Fila de download de varios capitulos (CBZ). Um por vez — o servidor ja' baixa
@@ -9,6 +9,9 @@ import { el, toast } from './ui.ts';
 
 export const chapterLabel = (c: Pick<ChapterRef, 'number' | 'title' | 'id'>): string =>
   c.number ? `Cap. ${c.number}` : (c.title ?? c.id);
+
+/** Biblioteca local e edicao OPDS ja' estao no disco: o servidor recusa baixa-las de novo. */
+export const canDownload = (provider: string): boolean => provider !== 'local' && !provider.startsWith('opds-');
 
 export interface QueueJob {
   provider: string;
@@ -61,22 +64,13 @@ export function chapterRange<C extends { id: string }>(chapters: C[], fromId: st
   return chapters.slice(Math.min(a, b), Math.max(a, b) + 1);
 }
 
-function saveBlob(file: Blob, name: string): void {
-  const url = URL.createObjectURL(file);
-  const a = el('a', { href: url, download: name }) as HTMLAnchorElement;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
-}
-
 let running: AbortController | null = null;
 
 export const queueRunning = (): boolean => running !== null;
 
 /** Baixa os capitulos com um indicador fixo no canto (progresso + cancelar). */
 export async function downloadChapters(series: string, chapters: ChapterRef[]): Promise<void> {
-  if (running) return toast('ja existe um download em andamento');
+  if (running) return toast('já existe um download em andamento');
   if (!chapters.length) return;
   const ctrl = new AbortController();
   running = ctrl;
@@ -87,7 +81,7 @@ export async function downloadChapters(series: string, chapters: ChapterRef[]): 
     { class: 'ml-dl-queue' },
     el('div', { class: 'ml-dl-bar', 'aria-hidden': 'true' }, bar),
     text,
-    el('button', { class: 'ml-btn ml-btn-sm ml-btn-ghost', onclick: () => ctrl.abort(), title: 'para depois do capitulo atual' }, 'cancelar'),
+    el('button', { class: 'ml-btn ml-btn-sm ml-btn-ghost', onclick: () => ctrl.abort(), title: 'para depois do capítulo atual' }, 'cancelar'),
   );
   document.body.append(pill);
   const jobs = chapters.map((c) => ({ provider: c.provider, chapter: c.id, series, label: chapterLabel(c) }));
@@ -101,8 +95,8 @@ export async function downloadChapters(series: string, chapters: ChapterRef[]): 
       onFile: saveBlob,
     });
     const fail = res.failed.length ? `, ${res.failed.length} falharam (${res.failed.map((f) => f.label).join(', ')})` : '';
-    const how = res.cancelled ? 'download cancelado' : 'download concluido';
-    toast(`${how}: ${res.done} de ${jobs.length} capitulos${fail}`, res.failed.length ? 'error' : 'info');
+    const how = res.cancelled ? 'download cancelado' : 'download concluído';
+    toast(`${how}: ${res.done} de ${jobs.length} capítulos${fail}`, res.failed.length ? 'error' : 'info');
   } finally {
     running = null;
     pill.remove();

@@ -15,7 +15,7 @@ describe('titulo de capitulo em texto puro', () => {
 describe('parseTxt', () => {
   test('corta nos titulos e desfaz a quebra dura da coluna', () => {
     const book = parseTxt('Abertura do livro.\n\nCapítulo 1\n\nPrimeira linha\nsegunda linha.\n\nOutro paragrafo.\n\nCapítulo 2\n\nFim.');
-    expect(book.chapters.map((c) => c.title)).toEqual(['Inicio', 'Capítulo 1', 'Capítulo 2']);
+    expect(book.chapters.map((c) => c.title)).toEqual(['Início', 'Capítulo 1', 'Capítulo 2']);
     // a quebra no meio do paragrafo era so' a largura da coluna do arquivo
     expect(book.chapters[1]!.paragraphs).toEqual(['Primeira linha segunda linha.', 'Outro paragrafo.']);
   });
@@ -49,11 +49,17 @@ describe('parseMarkdown', () => {
     const book = parseMarkdown('# O Livro\nIntroducao **forte**.\n\n## Um\nTexto com [link](http://x.test) e `codigo`.\n\n## Dois\n- item da lista');
     expect(book.title).toBe('O Livro');
     // o `#` e' o titulo do livro; o texto solto antes do primeiro `##` vira a abertura
-    expect(book.chapters.map((c) => c.title)).toEqual(['Inicio', 'Um', 'Dois']);
+    expect(book.chapters.map((c) => c.title)).toEqual(['Início', 'Um', 'Dois']);
     expect(book.chapters[0]!.paragraphs).toEqual(['Introducao forte.']);
     expect(book.chapters[1]!.paragraphs).toEqual(['Texto com link e codigo.']);
     expect(book.chapters[2]!.paragraphs).toEqual(['item da lista']);
   });
+});
+
+test('Markdown com varios # nao empresta o titulo do primeiro capitulo ao livro', () => {
+  const book = parseMarkdown('# Um\nTexto.\n\n# Dois\nMais texto.');
+  expect(book.title).toBeUndefined();
+  expect(book.chapters.map((c) => c.title)).toEqual(['Um', 'Dois']);
 });
 
 describe('parseFb2', () => {
@@ -130,7 +136,7 @@ describe('pdfSections', () => {
   test('cada marcador vai ate o seguinte; o que vem antes do primeiro e "Inicio"', () => {
     const out = pdfSections([{ title: 'Um', page: 2 }, { title: 'Dois', page: 5 }], 9);
     expect(out).toEqual([
-      { title: 'Inicio', first: 0, end: 2 },
+      { title: 'Início', first: 0, end: 2 },
       { title: 'Um', first: 2, end: 5 },
       { title: 'Dois', first: 5, end: 9 },
     ]);
@@ -154,8 +160,8 @@ describe('pdfSections', () => {
   });
 
   test('sem sumario (ou com um marcador so), blocos de paginas', () => {
-    expect(pdfSections([], 23, 10).map((s) => s.title)).toEqual(['Paginas 1–10', 'Paginas 11–20', 'Paginas 21–23']);
-    expect(pdfSections([{ title: 'Unico', page: 0 }], 1, 10)).toEqual([{ title: 'Pagina 1', first: 0, end: 1 }]);
+    expect(pdfSections([], 23, 10).map((s) => s.title)).toEqual(['Páginas 1–10', 'Páginas 11–20', 'Páginas 21–23']);
+    expect(pdfSections([{ title: 'Unico', page: 0 }], 1, 10)).toEqual([{ title: 'Página 1', first: 0, end: 1 }]);
   });
 });
 

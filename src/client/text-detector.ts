@@ -48,7 +48,7 @@ export function detectText(img: HTMLImageElement): Promise<Detection[]> {
   const req: DetectRequest = { id, modelUrl: new URL(api('/api/models/text-detector.onnx'), location.href).href, rgba, width: img.naturalWidth, height: img.naturalHeight };
   return new Promise<Detection[]>((resolve, reject) => {
     // o worker e' serial: se um pedido trava, os de tras travam junto — derruba tudo e cai na heuristica
-    const timer = setTimeout(() => failAll(new Error('detector nao respondeu a tempo')), TIMEOUT_MS);
+    const timer = setTimeout(() => failAll(new Error('detector não respondeu a tempo')), TIMEOUT_MS);
     pending.set(id, {
       resolve: (d) => {
         clearTimeout(timer);

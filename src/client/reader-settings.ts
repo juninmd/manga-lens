@@ -21,20 +21,20 @@ export function contextSection(host: ReaderHost): HTMLElement {
   const s = store.settings;
   const series = host.detail?.title;
   const vision = host.aiProviders.find((p) => p.id === s.aiProvider)?.visionModel;
-  const info = el('span', { class: 'ml-popover-hint', role: 'status' }, series ? 'lendo memoria da obra...' : 'abra uma obra para ver a memoria');
+  const info = el('span', { class: 'ml-popover-hint', role: 'status' }, series ? 'lendo memória da obra...' : 'abra uma obra para ver a memória');
   const showMemory = (): void => {
     if (!series) return;
     void seriesMemory(series, s.targetLang)
       .then((m) => {
-        info.textContent = `${plural(m.glossary.length, 'nome')} no glossario · ${plural(m.notes.length, 'pagina resumida', 'paginas resumidas')}`;
+        info.textContent = `${plural(m.glossary.length, 'nome')} no glossário · ${plural(m.notes.length, 'página resumida', 'páginas resumidas')}`;
       })
       .catch((err) => {
-        info.textContent = `memoria indisponivel: ${humanizeError(err)}`;
+        info.textContent = `memória indisponível: ${humanizeError(err)}`;
       });
   };
   showMemory();
   const seesPage = host.toggle(
-    s.aiSeesPage ? 'IA ve a pagina (ligado)' : 'IA ve a pagina',
+    s.aiSeesPage ? 'IA ve a página (ligado)' : 'IA ve a página',
     s.aiSeesPage,
     () => {
       s.aiSeesPage = !s.aiSeesPage;
@@ -43,8 +43,8 @@ export function contextSection(host: ReaderHost): HTMLElement {
       host.buildPopover();
     },
     vision
-      ? `Manda a pagina reduzida, com os baloes numerados, ao modelo de visao (${vision}): acerta melhor quem fala e o genero, mas gasta mais tokens por pagina`
-      : 'Defina um modelo de visao no provedor de IA para usar esta opcao',
+      ? `Manda a página reduzida, com os balões numerados, ao modelo de visão (${vision}): acerta melhor quem fala e o gênero, mas gasta mais tokens por página`
+      : 'Defina um modelo de visão no provedor de IA para usar esta opção',
   );
   if (!vision) seesPage.setAttribute('disabled', '');
   return el(
@@ -57,7 +57,7 @@ export function contextSection(host: ReaderHost): HTMLElement {
     el('button', {
       class: 'ml-btn ml-btn-sm',
       disabled: !series,
-      title: 'Corrija, fixe ou adicione nomes e termos: o que voce fixar a IA nao muda mais',
+      title: 'Corrija, fixe ou adicione nomes e termos: o que você fixar a IA não muda mais',
       onclick: () => {
         if (!series) return;
         host.togglePopover(false);
@@ -68,21 +68,21 @@ export function contextSection(host: ReaderHost): HTMLElement {
           showMemory();
         });
       },
-    }, 'editar glossario'),
+    }, 'editar glossário'),
     el('button', {
       class: 'ml-btn ml-btn-sm ml-btn-ghost',
       disabled: !series,
-      title: 'Apaga os nomes e o resumo aprendidos nesta obra (use se a IA gravou um nome ou genero errado)',
+      title: 'Apaga os nomes e o resumo aprendidos nesta obra (use se a IA gravou um nome ou gênero errado)',
       onclick: () => {
         if (!series) return;
         void clearSeriesMemory(series, s.targetLang)
           .then(() => {
-            toast('memoria da obra apagada');
+            toast('memória da obra apagada');
             showMemory();
           })
-          .catch((err) => toast(`nao consegui apagar a memoria: ${humanizeError(err)}`, 'error'));
+          .catch((err) => toast(`não consegui apagar a memória: ${humanizeError(err)}`, 'error'));
       },
-    }, 'limpar memoria da obra'),
+    }, 'limpar memória da obra'),
   );
 }
 
@@ -116,20 +116,20 @@ export function styleSection(host: ReaderHost): HTMLElement {
   return el(
     'div',
     { class: 'ml-popover-section' },
-    el('span', { class: 'ml-popover-label' }, 'Estilo da traducao'),
+    el('span', { class: 'ml-popover-label' }, 'Estilo da tradução'),
     el(
       'div',
       { class: 'ml-style-grid' },
-      ...pick('tone', 'Tom', 'Natural: fluida, como scanlation. Literal: colada no original. Localizada: adapta piada, giria e referencia cultural', [
+      ...pick('tone', 'Tom', 'Natural: fluida, como scanlation. Literal: colada no original. Localizada: adapta piada, giria e referência cultural', [
         ['natural', 'Natural'],
         ['literal', 'Literal (colada no original)'],
-        ['localized', 'Localizada (adapta referencias)'],
+        ['localized', 'Localizada (adapta referências)'],
       ]),
-      ...pick('honorifics', 'Honorificos', '-san, -kun, senpai, oppa: manter como no original ou trocar pelo tratamento do idioma de chegada', [
+      ...pick('honorifics', 'Honoríficos', '-san, -kun, senpai, oppa: manter como no original ou trocar pelo tratamento do idioma de chegada', [
         ['keep', 'Manter (-san, senpai)'],
         ['adapt', 'Adaptar (senhor, dona)'],
       ]),
-      ...pick('sfx', 'Onomatopeias', 'Traduzir o efeito sonoro, ou deixar a arte original na pagina', [
+      ...pick('sfx', 'Onomatopeias', 'Traduzir o efeito sonoro, ou deixar a arte original na página', [
         ['translate', 'Traduzir'],
         ['keep', 'Manter a arte original'],
       ]),
@@ -172,7 +172,7 @@ export function targetSelect(host: ReaderHost): HTMLElement {
     'select',
     {
       class: 'ml-select ml-select-sm',
-      title: 'idioma de destino da traducao',
+      title: 'idioma de destino da tradução',
       onchange: (e: Event) => {
         store.settings.targetLang = (e.target as HTMLSelectElement).value;
         persist();
@@ -193,7 +193,7 @@ export function engineSelect(host: ReaderHost): HTMLElement {
     'select',
     {
       class: 'ml-select ml-select-sm',
-      title: 'motor de traducao dos baloes (modo Tradutor Web)',
+      title: 'motor de tradução dos balões (modo Tradutor Web)',
       onchange: (e: Event) => {
         store.settings.engine = (e.target as HTMLSelectElement).value as TranslateEngine;
         persist();
@@ -209,7 +209,7 @@ export function engineSelect(host: ReaderHost): HTMLElement {
 
 export function fontSelect(host: ReaderHost): HTMLElement {
   const fonts: [LetterFont, string, string][] = [
-    ['comic', 'Balao de HQ', 'Fonte estilo quadrinhos / manga'],
+    ['comic', 'Balão de HQ', 'Fonte estilo quadrinhos / mangá'],
     ['sans', 'Moderna (Limpa)', 'Fonte limpa e moderna sem serifa'],
     ['serif', 'Classica (livro)', 'Fonte classica de livro impresso'],
   ];
@@ -217,7 +217,7 @@ export function fontSelect(host: ReaderHost): HTMLElement {
     'select',
     {
       class: 'ml-select ml-select-sm',
-      title: 'letra dos baloes traduzidos',
+      title: 'letra dos balões traduzidos',
       onchange: (e: Event) => {
         store.settings.font = (e.target as HTMLSelectElement).value as LetterFont;
         persist();
@@ -244,7 +244,7 @@ export function providerSelect(host: ReaderHost): HTMLElement {
         host.invalidateTranslations();
         // trocar so' no cliente deixava servidor e leitor discordando do provedor
         void saveAiConfig({ active })
-          .catch((err) => toast(`nao consegui ativar o provedor no servidor: ${humanizeError(err)}`, 'error'))
+          .catch((err) => toast(`não consegui ativar o provedor no servidor: ${humanizeError(err)}`, 'error'))
           .finally(() => void host.checkAi());
       },
     },
@@ -266,14 +266,14 @@ export function buildPopover(r: ReaderHost, extra: { reading: HTMLElement | null
   const head = el(
     'div',
     { class: 'ml-popover-head' },
-    el('span', { class: 'ml-popover-title' }, 'Configuracoes de traducao'),
+    el('span', { class: 'ml-popover-title' }, 'Configurações de tradução'),
     el('button', {
       class: 'ml-btn ml-btn-ghost ml-btn-sm',
       onclick: (e: MouseEvent) => {
         e.stopPropagation();
         r.togglePopover(false);
       },
-      title: 'Fechar opcoes',
+      title: 'Fechar opções',
     }, '✕'),
   );
 
@@ -299,18 +299,18 @@ export function buildPopover(r: ReaderHost, extra: { reading: HTMLElement | null
   const modeSection = el(
     'div',
     { class: 'ml-popover-section' },
-    el('span', { class: 'ml-popover-label' }, 'Modo de traducao'),
+    el('span', { class: 'ml-popover-label' }, 'Modo de tradução'),
     el(
       'div',
       { class: 'ml-segmented ml-segmented-3' },
-      modeBtn('IA (contexto)', isAi, 'ai', 'O LLM traduz o texto que o OCR leu, com glossario e contexto da obra'),
+      modeBtn('IA (contexto)', isAi, 'ai', 'O LLM traduz o texto que o OCR leu, com glossário e contexto da obra'),
       modeBtn(
-        'IA com visao',
+        'IA com visão',
         isVision,
         'vision',
         visionModel
-          ? `O modelo de visao (${visionModel}) le os baloes direto da imagem: resolve japones vertical e letra estilizada, que o OCR erra. Gasta mais tokens por pagina`
-          : 'Defina um modelo de visao no provedor de IA para usar este modo',
+          ? `O modelo de visão (${visionModel}) le os balões direto da imagem: resolve japonês vertical e letra estilizada, que o OCR erra. Gasta mais tokens por página`
+          : 'Defina um modelo de visão no provedor de IA para usar este modo',
         !visionModel,
       ),
       modeBtn('Tradutor Web', !isAi && !isVision, 'ocr', 'Google/MyMemory sobre o texto do OCR, sem IA e sem chave'),
@@ -323,14 +323,14 @@ export function buildPopover(r: ReaderHost, extra: { reading: HTMLElement | null
         persist();
         r.buildPopover();
       },
-      'Comeca a traduzir o capitulo inteiro assim que ele abre, sem apertar Traduzir',
+      'Começa a traduzir o capítulo inteiro assim que ele abre, sem apertar Traduzir',
     ),
   );
 
   const providerSection = el(
     'div',
     { class: 'ml-popover-section' },
-    el('span', { class: 'ml-popover-label' }, isAi || isVision ? 'Provedor de IA' : 'Motor de traducao'),
+    el('span', { class: 'ml-popover-label' }, isAi || isVision ? 'Provedor de IA' : 'Motor de tradução'),
     isAi || isVision ? providerSelect(r) : engineSelect(r),
   );
 
@@ -344,7 +344,7 @@ export function buildPopover(r: ReaderHost, extra: { reading: HTMLElement | null
   const fontSection = el(
     'div',
     { class: 'ml-popover-section' },
-    el('span', { class: 'ml-popover-label' }, 'Letra dos baloes'),
+    el('span', { class: 'ml-popover-label' }, 'Letra dos balões'),
     fontSelect(r),
   );
 
@@ -367,7 +367,7 @@ export function buildPopover(r: ReaderHost, extra: { reading: HTMLElement | null
         r.buildPopover();
         r.ocrStatus.textContent = 'detector alterado — pressione O ou R';
       },
-      'Acha baloes e texto solto com um modelo local (11 MB, baixado uma vez). Desligue para voltar a deteccao antiga por manchas brancas',
+      'Acha balões e texto solto com um modelo local (11 MB, baixado uma vez). Desligue para voltar a detecção antiga por manchas brancas',
     ),
   );
 

@@ -77,7 +77,7 @@ test('MangaKatana: octet-stream exige assinatura de imagem e origem exata', asyn
   const response = () => new Response(Uint8Array.from([255, 216, 255, 1, 2, 3]), { headers: { 'Content-Type': 'application/octet-stream' } });
   expect((await normalizeProviderImage(response(), 'i1.mangakatana.com')).headers.get('content-type')).toBe('image/jpeg');
   expect((await normalizeProviderImage(response(), 'evil.test')).headers.get('content-type')).toBe('application/octet-stream');
-  await expect(normalizeProviderImage(new Response('<html>', { headers: { 'Content-Type': 'application/octet-stream' } }), 'i1.mangakatana.com')).rejects.toThrow('conteudo de imagem invalido');
+  await expect(normalizeProviderImage(new Response('<html>', { headers: { 'Content-Type': 'application/octet-stream' } }), 'i1.mangakatana.com')).rejects.toThrow('conteúdo de imagem inválido');
 });
 
 test('HQ Now usa variaveis GraphQL, ordena edicoes e promove somente o CDN conhecido para HTTPS', async () => {
@@ -95,7 +95,7 @@ test('HQ Now usa variaveis GraphQL, ordena edicoes e promove somente o CDN conhe
   expect(detail.cover).toBe('https://static.hq-now.com/cover.jpg');
   expect(detail.chapters.map((c) => c.number)).toEqual(['1', '2']);
   expect((await hqnow.pages('1'))[0]!.url).toBe('https://static.hq-now.com/page.jpg');
-  await expect(hqnow.series('1) { exploit }')).rejects.toThrow('id de HQ invalido');
+  await expect(hqnow.series('1) { exploit }')).rejects.toThrow('id de HQ inválido');
 });
 
 test('catalogo embutido tem IDs e origens unicos, CDNs explicitos', () => {

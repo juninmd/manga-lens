@@ -33,7 +33,7 @@ describe('erros da biblioteca local', () => {
     const res = await get(`/api/pages?provider=local&chapter=${cbz}`);
     expect(res.status).toBe(422);
     const body = (await res.json()) as { error: string };
-    expect(body.error).toMatch(/CBZ invalido/);
+    expect(body.error).toMatch(/CBZ inválido/);
     expect(body.error).not.toMatch(/falha interna/);
   });
 

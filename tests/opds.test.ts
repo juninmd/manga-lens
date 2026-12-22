@@ -85,7 +85,7 @@ function fakeKomga(overrides: Record<string, () => Response> = {}): Server {
 
 const catalog = { id: 'casa', name: 'Casa', url: ROOT, auth: 'leitor:segredo', contentType: 'hq' as const, lang: 'en' };
 
-describe('configuracao', () => {
+describe('configuração', () => {
   test('OPDS_CATALOGS: credencial e tipo opcionais; esquema e id invalidos ficam de fora', () => {
     expect(opdsCatalogs('komga|Minha Komga|http://192.168.0.10:25600/opds/v1.2/catalog|eu:senha|hq;calibre||https://livros.test/opds')).toEqual([
       // HQ sem idioma declarado: ingles, para o OCR nao cair no modelo japones
@@ -171,7 +171,7 @@ describe('catalogo OPDS', () => {
 
   test('credencial errada vira mensagem que diz o que conferir', async () => {
     fakeKomga();
-    await expect(createOpdsProvider({ ...catalog, auth: 'leitor:errada' }).search({})).rejects.toThrow('confira usuario e senha');
+    await expect(createOpdsProvider({ ...catalog, auth: 'leitor:errada' }).search({})).rejects.toThrow('confira usuário e senha');
   });
 
   test('href para outro servidor nao e seguido, e a credencial nao vaza', async () => {
@@ -181,8 +181,8 @@ describe('catalogo OPDS', () => {
     const p = createOpdsProvider(catalog);
     // a entrada com href de fora some do feed em vez de virar um card que levaria a credencial embora
     expect((await p.search({})).items).toEqual([]);
-    await expect(p.series(`n.${Buffer.from(JSON.stringify({ h: 'http://169.254.169.254/latest' })).toString('base64url')}`)).rejects.toThrow('fora do proprio servidor');
-    await expect(p.series(`n.${Buffer.from('{}').toString('base64url')}`)).rejects.toThrow('invalida');
+    await expect(p.series(`n.${Buffer.from(JSON.stringify({ h: 'http://169.254.169.254/latest' })).toString('base64url')}`)).rejects.toThrow('fora do próprio servidor');
+    await expect(p.series(`n.${Buffer.from('{}').toString('base64url')}`)).rejects.toThrow('inválida');
     expect(seen.urls.some((u) => u.includes('169.254'))).toBe(false);
   });
 
@@ -190,7 +190,7 @@ describe('catalogo OPDS', () => {
     const seen = fakeKomga({
       '/opds/v1.2/catalog': () => new Response(null, { status: 302, headers: { location: 'https://outro.test/roubo' } }),
     });
-    await expect(createOpdsProvider(catalog).search({})).rejects.toThrow('fora do proprio servidor');
+    await expect(createOpdsProvider(catalog).search({})).rejects.toThrow('fora do próprio servidor');
     expect(seen.urls.some((u) => u.includes('outro.test'))).toBe(false);
   });
 
@@ -198,23 +198,23 @@ describe('catalogo OPDS', () => {
     fakeKomga({ '/opds/v1.2/books/1/file': () => new Response('<html>login</html>') });
     const p = createOpdsProvider({ ...catalog, id: 'login' });
     const detail = await p.series((await p.search({ q: 'plastic' })).items[0]!.id);
-    await expect(p.pages(detail.chapters[0]!.id)).rejects.toThrow('CBR valido');
+    await expect(p.pages(detail.chapters[0]!.id)).rejects.toThrow('CBR válido');
   });
 
   test('id de capitulo forjado e recusado', async () => {
     fakeKomga();
     const p = createOpdsProvider(catalog);
     const forged = `a.${Buffer.from(JSON.stringify({ a: 'http://outro.test/x.cbz', k: 'cbz' })).toString('base64url')}`;
-    await expect(p.pages(forged)).rejects.toThrow('fora do proprio servidor');
-    await expect(p.pages(`a.${Buffer.from(JSON.stringify({ a: '/x', k: 'exe' })).toString('base64url')}`)).rejects.toThrow('invalido');
-    await expect(p.book!('x.y')).rejects.toThrow('invalido');
+    await expect(p.pages(forged)).rejects.toThrow('fora do próprio servidor');
+    await expect(p.pages(`a.${Buffer.from(JSON.stringify({ a: '/x', k: 'exe' })).toString('base64url')}`)).rejects.toThrow('inválido');
+    await expect(p.book!('x.y')).rejects.toThrow('inválido');
   });
 
   test('capa: buscada com a credencial; resposta que nao e imagem e recusada', async () => {
     fakeKomga({ '/opds/v1.2/covers/html': () => new Response('<html>', { headers: { 'Content-Type': 'text/html' } }) });
     const p = createOpdsProvider(catalog);
     expect((await p.cover('/opds/v1.2/covers/s1')).headers.get('content-type')).toBe('image/jpeg');
-    await expect(p.cover('/opds/v1.2/covers/html')).rejects.toThrow('nao e uma imagem');
+    await expect(p.cover('/opds/v1.2/covers/html')).rejects.toThrow('não e uma imagem');
   });
 });
 

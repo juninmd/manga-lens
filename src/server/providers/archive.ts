@@ -174,13 +174,13 @@ interface Metadata {
 /** Cada item do Archive e' uma edicao fechada: vira uma obra com um capitulo so'. */
 async function series(id: string): Promise<SeriesDetail> {
   const meta = await getJson<Metadata>(`${BASE}/metadata/${encodeURIComponent(id)}`);
-  if (!meta.metadata) throw new Error(`item ${id} nao existe no Archive`);
+  if (!meta.metadata) throw new Error(`item ${id} não existe no Archive`);
   const card = cardOf({ identifier: id, ...meta.metadata } as SearchDoc);
   const chapter: ChapterRef = {
     id,
     provider: 'archive',
     seriesId: id,
-    title: 'Edicao completa',
+    title: 'Edição completa',
     lang: 'en',
     number: '1',
   };
@@ -206,7 +206,7 @@ async function pageCount(id: string): Promise<number> {
     const count = ((await res.text()).match(src.marker) ?? []).length;
     if (count > 0) return count;
   }
-  throw new Error(`item ${id} nao expoe contagem de paginas`);
+  throw new Error(`item ${id} não expõe contagem de páginas`);
 }
 
 async function pages(chapterId: string): Promise<PageRef[]> {
@@ -224,7 +224,7 @@ registerImageHost('.archive.org');
 
 export const archive: Provider = {
   id: 'archive',
-  name: 'Internet Archive (HQ dominio publico)',
+  name: 'Internet Archive (HQ domínio publico)',
   kind: 'online',
   contentType: 'hq',
   supports: ['q', 'page', 'limit', 'sort', 'order'],

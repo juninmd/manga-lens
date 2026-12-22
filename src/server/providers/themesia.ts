@@ -65,7 +65,7 @@ export function createThemesiaProvider(site: MadaraSite): Provider {
         urls = data.sources?.find((s) => s.images?.length)?.images ?? [];
       } else urls = imageUrls(container(html, ['rdminimal', 'readerarea']) ?? '', url);
       const pages = urls.map((u) => absoluteUrl(u, url)).filter((u): u is string => Boolean(u)).map((image) => ({ url: image, referer: url }));
-      if (!pages.length) throw new Error(`${site.name}: capitulo sem paginas`);
+      if (!pages.length) throw new Error(`${site.name}: capítulo sem páginas`);
       return pages;
     },
   };

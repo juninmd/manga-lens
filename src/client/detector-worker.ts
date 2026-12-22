@@ -23,7 +23,7 @@ function load(modelUrl: string): Promise<ort.InferenceSession> {
   ort.env.wasm.numThreads = 1;
   session ??= (async () => {
     const res = await fetch(modelUrl);
-    if (!res.ok) throw new Error(`detector indisponivel (${res.status}): ${await res.text().catch(() => '')}`);
+    if (!res.ok) throw new Error(`detector indisponível (${res.status}): ${await res.text().catch(() => '')}`);
     return await ort.InferenceSession.create(new Uint8Array(await res.arrayBuffer()), { executionProviders: ['wasm'] });
   })().catch((err: unknown) => {
     // falha (offline, sidecar subindo) nao pode ficar em cache: a proxima pagina tenta de novo

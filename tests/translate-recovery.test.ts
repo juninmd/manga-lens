@@ -79,7 +79,7 @@ describe('recuperacao de lote', () => {
       calls.push([]);
       throw new TypeError('fetch failed');
     }) as typeof fetch;
-    await expect(translateBlocks({ provider: 'openaicompatible', blocks: page(4) })).rejects.toThrow(/IA indisponivel/);
+    await expect(translateBlocks({ provider: 'openaicompatible', blocks: page(4) })).rejects.toThrow(/IA indisponível/);
     expect(calls).toHaveLength(1);
   });
 
