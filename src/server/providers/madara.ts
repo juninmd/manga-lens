@@ -1,4 +1,4 @@
-import { fetchText, httpFetch } from '../http.ts';
+import { discardBody, fetchText, httpFetch } from '../http.ts';
 import { registerImageHost, registerSourceUserAgent } from '../config.ts';
 import { cached, defaultTtl } from '../cache.ts';
 import { all, chunks, first, stripTags } from '../scrape.ts';
@@ -169,7 +169,7 @@ export function createMadaraProvider(site: MadaraSite): Provider {
         if (ajax?.ok) {
           const body = await ajax.text();
           if (/<li\b[^>]*class=["'][^"']*wp-manga-chapter/.test(body)) listHtml = body;
-        }
+        } else if (ajax) await discardBody(ajax);
 
         const mangaId = first(page, /id=["']manga-chapters-holder["'][^>]*data-id=["'](\d+)["']/) ?? first(page, /data-(?:id|post-id)=["'](\d+)["']/);
         if (mangaId && listHtml === page) {
@@ -177,7 +177,7 @@ export function createMadaraProvider(site: MadaraSite): Provider {
             method: 'POST', body: new URLSearchParams({ action: 'manga_get_chapters', manga: mangaId }).toString(),
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, referer: url, retries: 0,
           }).catch(() => null);
-          if (legacy?.ok) { const body = await legacy.text(); if (body.includes('wp-manga-chapter')) listHtml = body; }
+          if (legacy?.ok) { const body = await legacy.text(); if (body.includes('wp-manga-chapter')) listHtml = body; } else if (legacy) await discardBody(legacy);
         }
 
         const chapters: ChapterRef[] = all(listHtml, /<a\b[^>]*>([\s\S]*?)<\/a>/gi)

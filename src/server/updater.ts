@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readdir, rename, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { config } from './config.ts';
-import { HttpError, httpFetch } from './http.ts';
+import { discardBody, HttpError, httpFetch } from './http.ts';
 import { REPO, type UpdateInfo } from './version.ts';
 
 /**
@@ -99,7 +99,10 @@ async function openDownload(url: string, signal: AbortSignal): Promise<Response>
       current = new URL(location, current).href;
       continue;
     }
-    if (!res.ok) throw new UpdateError(`o GitHub respondeu ${res.status} ao baixar o instalador`, 502);
+    if (!res.ok) {
+      await discardBody(res);
+      throw new UpdateError(`o GitHub respondeu ${res.status} ao baixar o instalador`, 502);
+    }
     return res;
   }
   throw new UpdateError('redirects demais ao baixar o instalador', 502);
@@ -124,7 +127,10 @@ async function run(info: UpdateInfo, name: string, sha256: string, abort: AbortC
     const res = await openDownload(info.downloadUrl!, abort.signal);
     const declared = Number(res.headers.get('content-length') ?? 0);
     const total = info.installerSize ?? (declared || 0);
-    if (total > MAX_INSTALLER) throw new UpdateError('o instalador e grande demais', 422);
+    if (total > MAX_INSTALLER) {
+      await discardBody(res);
+      throw new UpdateError('o instalador e grande demais', 422);
+    }
     state = { ...state, total, received: 0 };
 
     const hash = createHash('sha256');

@@ -1,4 +1,4 @@
-import { httpFetch } from '../http.ts';
+import { discardBody, httpFetch } from '../http.ts';
 import { registerImageHost } from '../config.ts';
 import { cached, defaultTtl } from '../cache.ts';
 import type { ChapterRef, PageRef, Provider, SearchFilters, SeriesCard, SeriesDetail } from './types.ts';
@@ -118,7 +118,10 @@ const listOf = (v: string | string[] | undefined): string[] =>
 
 async function getJson<T>(url: string, timeoutMs = 20_000): Promise<T> {
   const res = await httpFetch(url, { accept: 'application/json', timeoutMs, retries: 2 });
-  if (!res.ok) throw new Error(`upstream ${res.status} em ${url}`);
+  if (!res.ok) {
+    await discardBody(res);
+    throw new Error(`upstream ${res.status} em ${url}`);
+  }
   return (await res.json()) as T;
 }
 
@@ -202,7 +205,10 @@ async function pageCount(id: string): Promise<number> {
 
   for (const src of sources) {
     const res = await httpFetch(`${BASE}/download/${encodeURIComponent(id)}/${src.name}`, { timeoutMs: 30_000 });
-    if (!res.ok) continue;
+    if (!res.ok) {
+      await discardBody(res);
+      continue;
+    }
     const count = ((await res.text()).match(src.marker) ?? []).length;
     if (count > 0) return count;
   }
