@@ -214,7 +214,7 @@ describe('catalogo OPDS', () => {
     fakeKomga({ '/opds/v1.2/covers/html': () => new Response('<html>', { headers: { 'Content-Type': 'text/html' } }) });
     const p = createOpdsProvider(catalog);
     expect((await p.cover('/opds/v1.2/covers/s1')).headers.get('content-type')).toBe('image/jpeg');
-    await expect(p.cover('/opds/v1.2/covers/html')).rejects.toThrow('não e uma imagem');
+    await expect(p.cover('/opds/v1.2/covers/html')).rejects.toThrow('não é uma imagem');
   });
 });
 
