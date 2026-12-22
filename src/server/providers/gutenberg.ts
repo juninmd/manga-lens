@@ -4,7 +4,7 @@ import { cached, defaultTtl } from '../cache.ts';
 import { config, registerImageHost } from '../config.ts';
 import { epubToTextBook, readEpub, type TextBlock } from '../epub.ts';
 import { chapterBlocks, type TextBook } from '../text-book.ts';
-import { httpFetch } from '../http.ts';
+import { discardBody, httpFetch } from '../http.ts';
 import type { ChapterRef, Provider, SearchFilters, SeriesCard, SeriesDetail } from './types.ts';
 
 const BASE = 'https://archive.org';
@@ -99,7 +99,10 @@ const cardOf = (doc: SearchDoc): SeriesCard => {
 
 async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   const res = await httpFetch(url, { accept: 'application/json', timeoutMs: 20_000, retries: 2, signal });
-  if (!res.ok) throw new Error(`upstream ${res.status} em archive.org`);
+  if (!res.ok) {
+    await discardBody(res);
+    throw new Error(`upstream ${res.status} em archive.org`);
+  }
   return (await res.json()) as T;
 }
 
@@ -202,7 +205,10 @@ async function download(id: string): Promise<string> {
   if (Number(file.size) > MAX_EPUB_BYTES) throw new Error('EPUB grande demais para baixar');
 
   const res = await fetchFromArchive(`${BASE}/download/${encodeURIComponent(id)}/${encodeURIComponent(file.name)}`);
-  if (!res.ok) throw new Error(`o acervo respondeu ${res.status} ao baixar o livro`);
+  if (!res.ok) {
+    await discardBody(res);
+    throw new Error(`o acervo respondeu ${res.status} ao baixar o livro`);
+  }
   const data = new Uint8Array(await res.arrayBuffer());
   if (data.length > MAX_EPUB_BYTES) throw new Error('EPUB grande demais para baixar');
   // "PK": pagina de erro em HTML com status 200 nao pode virar um EPUB corrompido no cache

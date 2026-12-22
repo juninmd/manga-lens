@@ -1,4 +1,4 @@
-import { HttpError, httpFetch } from './http.ts';
+import { discardBody, HttpError, httpFetch } from './http.ts';
 
 export type Engine = 'auto' | 'llm' | 'google' | 'mymemory' | 'vision';
 
@@ -90,7 +90,10 @@ async function googleTranslate(text: string, source: string, target: string): Pr
     `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${source}&tl=${target}&dt=t&q=` +
     encodeURIComponent(text);
   const res = await httpFetch(url, { accept: 'application/json', timeoutMs: 15_000, retries: 3 });
-  if (!res.ok) throw new HttpError(`google HTTP ${res.status}`, res.status);
+  if (!res.ok) {
+    await discardBody(res);
+    throw new HttpError(`google HTTP ${res.status}`, res.status);
+  }
   // formato: [[["traduzido","original",...],...],...]
   const data = (await res.json()) as unknown[];
   const segments = (data[0] ?? []) as [string, ...unknown[]][];
@@ -118,7 +121,10 @@ async function myMemoryTranslate(text: string, source: string, target: string): 
   const pair = `${source === 'auto' ? 'en' : source}|${target}`;
   const url = `https://api.mymemory.translated.net/get?langpair=${encodeURIComponent(pair)}&q=${encodeURIComponent(text)}`;
   const res = await httpFetch(url, { accept: 'application/json', timeoutMs: 15_000, retries: 2 });
-  if (!res.ok) throw new HttpError(`mymemory HTTP ${res.status}`, res.status);
+  if (!res.ok) {
+    await discardBody(res);
+    throw new HttpError(`mymemory HTTP ${res.status}`, res.status);
+  }
   const data = (await res.json()) as {
     responseStatus?: number | string;
     responseData?: { translatedText?: string };

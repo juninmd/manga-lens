@@ -10,7 +10,7 @@ import { getCachedImage, putCachedImage } from './image-cache.ts';
 import { resetUsage, usageReport } from './ai-usage.ts';
 import { clearStorage, isStorageArea, storageUsage } from './storage.ts';
 import { signUrl, verifyUrl } from './sign.ts';
-import { HttpError, httpFetch } from './http.ts';
+import { discardBody, HttpError, httpFetch } from './http.ts';
 import { enabledProviders, getProvider, providers, searchAll } from './providers/index.ts';
 import type { OpdsProvider } from './providers/opds.ts';
 import type { SearchFilters, SeriesCard } from './providers/types.ts';
@@ -251,12 +251,14 @@ async function fetchImage(url: string, referer?: string): Promise<Response> {
     });
     const location = res.headers.get('location');
     if (res.status >= 300 && res.status < 400 && location) {
+      await discardBody(res);
       current = new URL(location, current).href;
       continue;
     }
     res = await normalizeProviderImage(res, parsed.hostname);
     const contentType = res.headers.get('content-type') ?? '';
     if (!contentType.toLowerCase().startsWith('image/')) {
+      await discardBody(res);
       throw new HttpError(`conteúdo suspeito ou não suportado (${contentType})`, 415);
     }
     return res;
@@ -272,7 +274,10 @@ async function loadImage(url: string, referer?: string): Promise<{ data: Uint8Ar
   const hit = await getCachedImage(url);
   if (hit) return hit;
   const res = await fetchImage(url, referer);
-  if (!res.ok) throw new HttpError(`upstream ${res.status}`, 502);
+  if (!res.ok) {
+    await discardBody(res);
+    throw new HttpError(`upstream ${res.status}`, 502);
+  }
   const data = new Uint8Array(await res.arrayBuffer());
   const type = res.headers.get('content-type') ?? 'image/jpeg';
   await putCachedImage(url, data, type);
@@ -485,7 +490,10 @@ app.get('/api/tessdata/:file', async (c) => {
   if (!pending) {
     pending = (async () => {
       const res = await httpFetch(`https://tessdata.projectnaptha.com/4.0.0/${file}`, { timeoutMs: 120_000 });
-      if (!res.ok) throw new Error(`upstream ${res.status}`);
+      if (!res.ok) {
+        await discardBody(res);
+        throw new Error(`upstream ${res.status}`);
+      }
       const buf = new Uint8Array(await res.arrayBuffer()) as Uint8Array<ArrayBuffer>;
       const declared = Number(res.headers.get('content-length') ?? 0);
       if (declared && declared !== buf.length) throw new Error(`modelo truncado (${buf.length} de ${declared} bytes)`);
