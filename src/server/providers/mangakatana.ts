@@ -58,7 +58,7 @@ export const mangakatana: Provider = {
     const url = pathUrl(`${BASE}/manga`, id);
     const html = await fetchText(url, { referer: `${BASE}/` });
     const pages = katanaImages(html).map((image) => ({ url: image, referer: url }));
-    if (!pages.length) throw new Error('MangaKatana: capitulo sem paginas');
+    if (!pages.length) throw new Error('MangaKatana: capítulo sem páginas');
     return pages;
   },
 };

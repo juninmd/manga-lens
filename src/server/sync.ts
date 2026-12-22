@@ -39,7 +39,7 @@ export function setSyncDir(raw: string): void {
     } catch {
       ok = false;
     }
-    if (!ok) throw new SyncError('pasta nao encontrada');
+    if (!ok) throw new SyncError('pasta não encontrada');
   }
   dir = next;
   mkdirSync(config.cacheDir, { recursive: true });
@@ -48,21 +48,21 @@ export function setSyncDir(raw: string): void {
 
 /** Conteudo atual do arquivo de sincronizacao, ou `null` se ainda nao existe. */
 export function readSync(): unknown {
-  if (!dir) throw new SyncError('sincronizacao desligada');
+  if (!dir) throw new SyncError('sincronização desligada');
   const path = join(dir, SYNC_FILE);
   if (!existsSync(path)) return null;
-  if (statSync(path).size > MAX_SYNC_BYTES) throw new SyncError('arquivo de sincronizacao grande demais');
+  if (statSync(path).size > MAX_SYNC_BYTES) throw new SyncError('arquivo de sincronização grande demais');
   try {
     return JSON.parse(readFileSync(path, 'utf-8'));
   } catch {
     // arquivo pela metade (o servico de nuvem ainda baixando): trata como ausente
     // em vez de sobrescrever com o estado local e perder o da outra maquina
-    throw new SyncError('arquivo de sincronizacao ilegivel agora; tente de novo em instantes');
+    throw new SyncError('arquivo de sincronização ilegível agora; tente de novo em instantes');
   }
 }
 
 export function writeSync(data: unknown): void {
-  if (!dir) throw new SyncError('sincronizacao desligada');
+  if (!dir) throw new SyncError('sincronização desligada');
   const body = JSON.stringify(data);
   if (body.length > MAX_SYNC_BYTES) throw new SyncError('dados grandes demais para sincronizar');
   const path = join(dir, SYNC_FILE);

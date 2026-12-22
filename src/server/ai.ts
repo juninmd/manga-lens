@@ -133,8 +133,8 @@ export async function resolveModel(providerName: AiProvider = config.ai.provider
   }
   const effective = models[0]!;
   console.error(
-    `[llm/${providerName}] AI_MODEL="${pConfig.model}" nao esta' em ${pConfig.baseUrl}/models; ` +
-      `usando "${effective}" (disponiveis: ${models.join(', ')})`,
+    `[llm/${providerName}] AI_MODEL="${pConfig.model}" não está em ${pConfig.baseUrl}/models; ` +
+      `usando "${effective}" (disponíveis: ${models.join(', ')})`,
   );
   effectiveModels.set(providerName, effective);
   return effective;
@@ -350,7 +350,7 @@ async function translateUncached(
       answered++;
       if (reply.partial) {
         console.error(
-          `[traducao/${providerName}] resposta cortada (${result.finishReason}): ${reply.translations.length} de ${batch.length} baloes aproveitados`,
+          `[traducao/${providerName}] resposta cortada (${result.finishReason}): ${reply.translations.length} de ${batch.length} balões aproveitados`,
         );
       }
       // repescagem com 1-2 baloes: nao ha' vizinho para onde realinhar, entao eco que aponta
@@ -419,7 +419,7 @@ async function translateUncached(
     }
   }
 
-  if (calls > 0 && answered === 0) throw new Error(`IA indisponivel (${providerName}): ${lastError}`);
+  if (calls > 0 && answered === 0) throw new Error(`IA indisponível (${providerName}): ${lastError}`);
   // balao sem resposta fica de fora (o cliente trata como vazio e o R refaz so' ele)
   const out = blocks.filter((b) => done.has(b.id)).map((b) => ({ id: b.id, pt: done.get(b.id)! }));
   return { out, complete: blocks.every((b) => done.has(b.id)) };
@@ -437,10 +437,10 @@ export async function visionBlocks(input: TranslateInput): Promise<{ id: number;
   const dst = TARGET_NAME[target.toLowerCase()] ?? 'portugues do Brasil';
   const providerName = normalizeProvider(input.provider, config.ai.provider);
   const visionModel = getProviderConfig(providerName).visionModel;
-  if (!visionModel) throw new Error(`modelo de visao nao configurado para ${providerName} — defina em IA > Modelo de visao`);
+  if (!visionModel) throw new Error(`modelo de visão não configurado para ${providerName} — defina em IA > Modelo de visão`);
   const image = input.pageImage;
   if (!image || image.length > MAX_PAGE_IMAGE || !PAGE_IMAGE_RE.test(image)) {
-    throw new Error('o motor de visao precisa da imagem da pagina; recarregue a pagina e tente de novo');
+    throw new Error('o motor de visão precisa da imagem da página; recarregue a página e tente de novo');
   }
   const model = getLanguageModel(providerName, visionModel);
   const series = input.series?.trim();
@@ -473,7 +473,7 @@ export async function visionBlocks(input: TranslateInput): Promise<{ id: number;
   void recordUsage(series, result.usage, result.providerMetadata);
   const reply = parseReply(result.text);
   if (reply.partial) {
-    console.error(`[visao/${providerName}] resposta cortada (${result.finishReason}): ${reply.translations.length} de ${blocks.length} baloes aproveitados`);
+    console.error(`[visao/${providerName}] resposta cortada (${result.finishReason}): ${reply.translations.length} de ${blocks.length} balões aproveitados`);
   }
   // sem texto de OCR nao ha' como reancorar: o id marcado na imagem e' a unica chave
   const known = new Set(blocks.map((b) => b.id));
@@ -507,7 +507,7 @@ export interface VisionInput {
 export async function visionTranslate(input: VisionInput): Promise<{ original: string; pt: string }[]> {
   const providerName = normalizeProvider(input.provider, config.ai.provider);
   const pConfig = getProviderConfig(providerName);
-  if (!pConfig.visionModel) throw new Error(`modelo de visao nao configurado para ${providerName} — defina em IA > Modelo de visao`);
+  if (!pConfig.visionModel) throw new Error(`modelo de visão não configurado para ${providerName} — defina em IA > Modelo de visão`);
   const model = getLanguageModel(providerName, pConfig.visionModel);
 
   const mime = input.imageDataUrl.match(/^data:([^;]+);/)?.[1] ?? 'image/jpeg';
@@ -572,7 +572,7 @@ export async function explainStream(input: ExplainInput): Promise<ReadableStream
     })),
     {
       role: 'user',
-      content: `${context}\n\nPergunta: ${input.question ?? 'Explique o que esta acontecendo nesta pagina.'}`,
+      content: `${context}\n\nPergunta: ${input.question ?? 'Explique o que está acontecendo nesta página.'}`,
     },
   ];
 

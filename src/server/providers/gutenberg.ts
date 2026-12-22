@@ -92,7 +92,7 @@ const cardOf = (doc: SearchDoc): SeriesCard => {
     contentRating: listOf(doc.subject).some((s) => ADULT_RE.test(s)) ? 'erotica' : 'safe',
     // classe da Library of Congress ("PR", "PQ") nao diz nada para quem le
     tags: listOf(doc.subject).filter((s) => s.length > 2).slice(0, 8),
-    description: authors.length ? `De ${authors.join(', ')}. Dominio publico — Project Gutenberg.` : 'Dominio publico — Project Gutenberg.',
+    description: authors.length ? `De ${authors.join(', ')}. Domínio publico — Project Gutenberg.` : 'Domínio publico — Project Gutenberg.',
     url: `${BASE}/details/${doc.identifier}`,
   };
 };
@@ -158,7 +158,7 @@ const inflight = new Map<string, Promise<string>>();
  * muda, entao o arquivo nunca expira; apagar `.cache/books` so' custa baixar de novo.
  */
 export function epubPath(id: string): Promise<string> {
-  if (!ID_RE.test(id)) return Promise.reject(new Error('identificador de livro invalido'));
+  if (!ID_RE.test(id)) return Promise.reject(new Error('identificador de livro inválido'));
   const running = inflight.get(id);
   if (running) return running;
   const job = download(id).finally(() => inflight.delete(id));
@@ -197,11 +197,11 @@ async function download(id: string): Promise<string> {
 
   const meta = await metadataOf(id);
   // sem esta conferencia o id serviria para puxar qualquer EPUB enviado ao Archive por um usuario
-  if (!listOf(meta.metadata?.collection).includes('gutenberg')) throw new Error('este item nao pertence ao acervo do Project Gutenberg');
+  if (!listOf(meta.metadata?.collection).includes('gutenberg')) throw new Error('este item não pertence ao acervo do Project Gutenberg');
   const epubs = (meta.files ?? []).filter((f) => /\.epub$/i.test(f.name));
   // a versao "-images" traz as ilustracoes, que o leitor de texto nao mostra: a enxuta baixa mais rapido
   const file = epubs.find((f) => !/-images/i.test(f.name)) ?? epubs[0];
-  if (!file) throw new Error('este titulo nao tem EPUB no acervo');
+  if (!file) throw new Error('este título não tem EPUB no acervo');
   if (Number(file.size) > MAX_EPUB_BYTES) throw new Error('EPUB grande demais para baixar');
 
   const res = await fetchFromArchive(`${BASE}/download/${encodeURIComponent(id)}/${encodeURIComponent(file.name)}`);
@@ -212,7 +212,7 @@ async function download(id: string): Promise<string> {
   const data = new Uint8Array(await res.arrayBuffer());
   if (data.length > MAX_EPUB_BYTES) throw new Error('EPUB grande demais para baixar');
   // "PK": pagina de erro em HTML com status 200 nao pode virar um EPUB corrompido no cache
-  if (data[0] !== 0x50 || data[1] !== 0x4b) throw new Error('o acervo nao devolveu um EPUB valido');
+  if (data[0] !== 0x50 || data[1] !== 0x4b) throw new Error('o acervo não devolveu um EPUB válido');
 
   await mkdir(dir, { recursive: true });
   const tmp = `${path}.${process.pid}.tmp`;
@@ -245,9 +245,9 @@ async function openBook(id: string): Promise<TextBook> {
 }
 
 async function series(id: string): Promise<SeriesDetail> {
-  if (!ID_RE.test(id)) throw new Error('identificador de livro invalido');
+  if (!ID_RE.test(id)) throw new Error('identificador de livro inválido');
   const meta = await metadataOf(id);
-  if (!meta.metadata) throw new Error(`o livro ${id} nao existe no acervo`);
+  if (!meta.metadata) throw new Error(`o livro ${id} não existe no acervo`);
   const card = cardOf({ identifier: id, ...meta.metadata } as SearchDoc);
   const book = await openBook(id);
   const origin = card.origin === 'unknown' ? (book.lang?.split('-')[0] ?? 'unknown') : (card.origin ?? 'unknown');
@@ -277,9 +277,9 @@ async function series(id: string): Promise<SeriesDetail> {
 async function book(chapter: string): Promise<TextBlock[]> {
   const [rawId = '', rawIndex = ''] = chapter.split('.');
   const index = Number(unb64(rawIndex));
-  if (!rawIndex || !Number.isInteger(index) || index < 0) throw new Error('capitulo invalido');
+  if (!rawIndex || !Number.isInteger(index) || index < 0) throw new Error('capítulo inválido');
   const blocks = chapterBlocks((await openBook(unb64(rawId))).chapters[index]);
-  if (!blocks.length) throw new Error('capitulo inexistente neste livro');
+  if (!blocks.length) throw new Error('capítulo inexistente neste livro');
   return blocks;
 }
 
@@ -288,7 +288,7 @@ registerImageHost('.archive.org');
 
 export const gutenberg: Provider = {
   id: 'gutenberg',
-  name: 'Project Gutenberg (livros em dominio publico)',
+  name: 'Project Gutenberg (livros em domínio publico)',
   kind: 'online',
   contentType: 'livro',
   supports: ['q', 'langs', 'origin', 'contentRating', 'page', 'limit', 'sort', 'order'],

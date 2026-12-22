@@ -31,7 +31,7 @@ export function appendAll(node: ParentNode, ...children: Child[]): void {
 
 export const qs = <T extends Element>(sel: string, root: ParentNode = document): T => {
   const found = root.querySelector<T>(sel);
-  if (!found) throw new Error(`elemento nao encontrado: ${sel}`);
+  if (!found) throw new Error(`elemento não encontrado: ${sel}`);
   return found;
 };
 
@@ -91,8 +91,18 @@ export const debounce = <A extends unknown[]>(fn: (...a: A) => void, ms: number)
   };
 };
 
+/** Entrega um arquivo gerado no app como download do navegador. */
+export function saveBlob(file: Blob, name: string): void {
+  const url = URL.createObjectURL(file);
+  const a = el('a', { href: url, download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+
 export const STATUS_LABEL: Record<string, string> = {
-  ongoing: 'em publicacao',
+  ongoing: 'em publicação',
   completed: 'completo',
   hiatus: 'hiato',
   cancelled: 'cancelado',
@@ -100,39 +110,39 @@ export const STATUS_LABEL: Record<string, string> = {
 };
 
 export const LANG_LABEL: Record<string, string> = {
-  'pt-br': 'Portugues (BR)',
-  en: 'Ingles',
-  ja: 'Japones',
+  'pt-br': 'Português (BR)',
+  en: 'Inglês',
+  ja: 'Japonês',
   ko: 'Coreano',
-  zh: 'Chines',
+  zh: 'Chinês',
   es: 'Espanhol',
   'es-la': 'Espanhol (LA)',
-  fr: 'Frances',
+  fr: 'Francês',
   it: 'Italiano',
-  de: 'Alemao',
+  de: 'Alemão',
   ru: 'Russo',
-  id: 'Indonesio',
+  id: 'Indonésio',
   local: 'arquivo local',
   // codigos que o MangaDex devolve crus (translatedLanguage)
-  pt: 'Portugues (PT)',
-  'zh-hk': 'Chines (HK)',
+  pt: 'Português (PT)',
+  'zh-hk': 'Chinês (HK)',
   vi: 'Vietnamita',
   tr: 'Turco',
-  pl: 'Polones',
+  pl: 'Polonês',
   uk: 'Ucraniano',
-  ar: 'Arabe',
-  th: 'Tailandes',
-  hu: 'Hungaro',
-  nl: 'Holandes',
+  ar: 'Árabe',
+  th: 'Tailandês',
+  hu: 'Húngaro',
+  nl: 'Holandês',
   ro: 'Romeno',
   cs: 'Tcheco',
-  bg: 'Bulgaro',
+  bg: 'Búlgaro',
   fa: 'Persa',
   he: 'Hebraico',
   ms: 'Malaio',
   tl: 'Filipino',
-  'ja-ro': 'Japones (romaji)',
-  'zh-ro': 'Chines (romanizado)',
+  'ja-ro': 'Japonês (romaji)',
+  'zh-ro': 'Chinês (romanizado)',
   'ko-ro': 'Coreano (romanizado)',
 };
 
@@ -140,15 +150,20 @@ export const langLabel = (code: string): string => LANG_LABEL[code] ?? code;
 
 /** tipo da obra como vem do provider ('comic') -> rotulo do filtro ('HQ / OEL') */
 export const TYPE_LABEL: Record<string, string> = {
-  manga: 'Manga',
+  manga: 'Mangá',
   manhwa: 'Manhwa',
   manhua: 'Manhua',
   comic: 'HQ / OEL',
   oel: 'HQ / OEL',
+  book: 'Livro',
   local: 'arquivo local',
 };
 
-/** `plural(1, 'pagina')` -> '1 pagina'; `plural(2, 'balao', 'baloes')` -> '2 baloes' */
+/** PDF escaneado vem como `comic` (le da esquerda para a direita), mas para quem le e' um livro. */
+export const typeLabel = (d: { type?: string; contentType?: string }): string =>
+  d.contentType === 'livro' ? TYPE_LABEL['book']! : (TYPE_LABEL[d.type ?? ''] ?? d.type ?? '');
+
+/** `plural(1, 'página')` -> '1 pagina'; `plural(2, 'balão', 'balões')` -> '2 baloes' */
 export const plural = (n: number, sing: string, plur = `${sing}s`): string =>
   `${n.toLocaleString('pt-BR')} ${n === 1 ? sing : plur}`;
 

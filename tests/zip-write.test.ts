@@ -27,8 +27,8 @@ describe('CBZ gerado pelo app', () => {
 
   test('nome de arquivo seguro', () => {
     expect(safeFileName('One Piece: Cap. 1/2?')).toBe('One Piece Cap. 1 2');
-    expect(safeFileName('  ...  ')).toBe('sem titulo');
-    expect(safeFileName('CON')).toBe('sem titulo');
+    expect(safeFileName('  ...  ')).toBe('sem título');
+    expect(safeFileName('CON')).toBe('sem título');
     expect(safeFileName('x'.repeat(200)).length).toBe(80);
   });
 

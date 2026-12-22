@@ -41,7 +41,6 @@ function populate(): void {
     chapterLabel: '1',
     page: 3,
     title: 'Serie Um',
-    at: Date.now(),
   });
   markUpTo('mangadex', 's1', ['c1', 'c2']);
   toggleBookmark({ provider: 'mangadex', seriesId: 's1', chapterId: 'c1', chapterLabel: '1', page: 3, title: 'Serie Um' });

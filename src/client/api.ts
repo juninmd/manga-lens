@@ -76,6 +76,8 @@ export interface SearchResponse {
   perProvider: Record<string, number>;
   /** fontes puladas por terem caido ha' pouco */
   skipped?: string[];
+  /** ha' (ou pode haver) pagina seguinte */
+  hasMore?: boolean;
 }
 
 /** URLs de imagem voltam relativas ('/api/img?...'); no desktop precisam apontar para o sidecar. */
@@ -117,7 +119,7 @@ function errorMessage(status: number, body: string): string {
     }
   }
   if (text && !text.startsWith('<')) return text.slice(0, 200);
-  if (status === 404) return 'nao encontrado';
+  if (status === 404) return 'não encontrado';
   if (status >= 500) return 'servidor falhou';
   return `erro ${status}`;
 }
@@ -127,7 +129,7 @@ const isNetworkError = (err: unknown): boolean =>
 
 /** Texto curto e legivel para qualquer erro vindo da API (ou da rede). */
 export function humanizeError(err: unknown): string {
-  if (isNetworkError(err)) return 'servidor indisponivel';
+  if (isNetworkError(err)) return 'servidor indisponível';
   if (err instanceof Error) return err.message;
   return String(err);
 }
@@ -140,7 +142,7 @@ async function json<T>(url: string, init?: RequestInit): Promise<T> {
   try {
     res = await fetch(api(url), init);
   } catch (err) {
-    if (isNetworkError(err)) throw new ApiError('servidor indisponivel', 0);
+    if (isNetworkError(err)) throw new ApiError('servidor indisponível', 0);
     throw err;
   }
   if (!res.ok) {
@@ -396,7 +398,7 @@ export async function ttsSpeak(body: { engine: TtsEngineId; text: string; voice?
   try {
     res = await fetch(api('/api/tts/speak'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal });
   } catch (err) {
-    if (isNetworkError(err)) throw new ApiError('servidor indisponivel', 0);
+    if (isNetworkError(err)) throw new ApiError('servidor indisponível', 0);
     throw err;
   }
   if (!res.ok) throw new ApiError(errorMessage(res.status, await res.text().catch(() => '')), res.status);
@@ -412,13 +414,13 @@ export async function uploadTranslatedChapter(form: FormData): Promise<{ saved: 
   try {
     res = await fetch(api('/api/download/translated'), { method: 'POST', body: form });
   } catch (err) {
-    if (isNetworkError(err)) throw new ApiError('servidor indisponivel', 0);
+    if (isNetworkError(err)) throw new ApiError('servidor indisponível', 0);
     throw err;
   }
   if (!res.ok) throw new ApiError(errorMessage(res.status, await res.text().catch(() => '')), res.status);
   if ((res.headers.get('content-type') ?? '').includes('json')) return (await res.json()) as { saved: string; pages: number };
   const disposition = res.headers.get('content-disposition') ?? '';
-  const name = decodeURIComponent(/filename\*=UTF-8''([^;]+)/.exec(disposition)?.[1] ?? 'capitulo (traduzido).cbz');
+  const name = decodeURIComponent(/filename\*=UTF-8''([^;]+)/.exec(disposition)?.[1] ?? 'capítulo (traduzido).cbz');
   return { file: await res.blob(), name };
 }
 
@@ -431,7 +433,7 @@ export async function downloadChapter(body: { provider: string; chapter: string;
   try {
     res = await fetch(api('/api/download'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   } catch (err) {
-    if (isNetworkError(err)) throw new ApiError('servidor indisponivel', 0);
+    if (isNetworkError(err)) throw new ApiError('servidor indisponível', 0);
     throw err;
   }
   if (!res.ok) throw new ApiError(errorMessage(res.status, await res.text().catch(() => '')), res.status);

@@ -135,7 +135,7 @@ describe('fetchJson / fetchText', () => {
     const err = (await fetchJson('https://api.x.test/a').catch((e) => e)) as HttpError;
     expect(err).toBeInstanceOf(HttpError);
     expect(err.status).toBe(502);
-    expect(err.message).toContain('pagina HTML no lugar de JSON');
+    expect(err.message).toContain('página HTML no lugar de JSON');
     expect(err.message).toContain('api.x.test');
   });
 

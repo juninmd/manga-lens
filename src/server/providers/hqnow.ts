@@ -14,11 +14,11 @@ async function query<T>(gql: string, variables: Record<string, string | number |
     method: 'POST', body: JSON.stringify({ query: gql, variables }),
     headers: { 'Content-Type': 'application/json' }, referer: `${BASE}/`, signal,
   });
-  if (result.errors?.length || !result.data) throw new Error('HQ Now: resposta GraphQL invalida');
+  if (result.errors?.length || !result.data) throw new Error('HQ Now: resposta GraphQL inválida');
   return result.data;
 }
 function numericId(id: string): number {
-  if (!/^\d+$/.test(id) || !Number.isSafeInteger(Number(id))) throw new Error('id de HQ invalido');
+  if (!/^\d+$/.test(id) || !Number.isSafeInteger(Number(id))) throw new Error('id de HQ inválido');
   return Number(id);
 }
 function imageUrl(value: string | null | undefined): string | undefined {
@@ -50,7 +50,7 @@ export const hqnow: Provider = {
     return cached(`hqnow:series:v2:${id}`, defaultTtl(), async () => {
       const data = await query<{ getHqsById: Comic[] }>('query($id: Int!) { getHqsById(id: $id) { id name hqCover synopsis status publisherName capitulos { id name number } } }', { id: n });
       const comic = data.getHqsById[0];
-      if (!comic) throw new Error('HQ Now: obra nao encontrada');
+      if (!comic) throw new Error('HQ Now: obra não encontrada');
       return { ...card(comic), authors: comic.publisherName ? [comic.publisherName] : [], availableLangs: ['pt-br'],
         chapters: (comic.capitulos ?? []).sort((a, b) => a.number - b.number).map((c) => ({ id: String(c.id), provider: 'hqnow', seriesId: id,
           number: String(c.number), title: c.name || `#${c.number}`, lang: 'pt-br' })) };
@@ -59,7 +59,7 @@ export const hqnow: Provider = {
   async pages(id) {
     const data = await query<{ getChapterById: { pictures: { pictureUrl: string }[] } }>('query($id: Int!) { getChapterById(chapterId: $id) { pictures { pictureUrl } } }', { id: numericId(id) });
     const pages = data.getChapterById.pictures.map((p) => ({ url: imageUrl(p.pictureUrl)!, referer: `${BASE}/` }));
-    if (!pages.length) throw new Error('HQ Now: capitulo sem paginas');
+    if (!pages.length) throw new Error('HQ Now: capítulo sem páginas');
     return pages;
   },
 };

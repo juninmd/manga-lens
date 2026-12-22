@@ -27,7 +27,7 @@ afterAll(async () => {
 });
 
 const { default: server } = await import('../src/server/index.ts');
-const { store, isChapterRead } = await import('../src/client/state.ts');
+const { store, exportStore, importStore, isChapterRead, markChapterRead, saveProgress, toggleFavorite } = await import('../src/client/state.ts');
 const { applyMirror, mirrorBody } = await import('../src/client/state-mirror.ts');
 
 const req = (path: string, init?: RequestInit) => server.fetch(new Request(`http://127.0.0.1${path}`, init));
@@ -93,5 +93,35 @@ describe('espelho do estado em disco (cliente)', () => {
     expect(body.data.version).toBe(1);
     expect(body.data.favorites).toHaveProperty('p:s1');
     expect((body.data.settings as { targetLang: string }).targetLang).toBe('es');
+  });
+
+  test('desmarcar "lido" nao e desfeito pelo espelho antigo; marcar de novo volta a valer', () => {
+    markChapterRead('p', 's1', 'c1');
+    const old = JSON.parse(mirrorBody()).data;
+    markChapterRead('p', 's1', 'c1', false);
+    applyMirror(old);
+    expect(isChapterRead('p', 's1', 'c1')).toBe(false);
+    const unread = JSON.parse(mirrorBody()).data;
+    markChapterRead('p', 's1', 'c1');
+    applyMirror(unread);
+    expect(isChapterRead('p', 's1', 'c1')).toBe(true);
+  });
+
+  test('backup importado vence o espelho que ainda guarda o estado antigo', () => {
+    const read = (page: number, chapterId: string) => saveProgress({ provider: 'p', seriesId: 's1', chapterId, chapterLabel: chapterId, title: 'Obra', page });
+    read(2, 'c1');
+    const backup = exportStore();
+    read(7, 'c9');
+    toggleFavorite({ provider: 'p', id: 's1', title: 'Obra' });
+    toggleFavorite({ provider: 'p', id: 'depois', title: 'Depois do backup' });
+    markChapterRead('p', 's1', 'c9');
+    const old = JSON.parse(mirrorBody()).data;
+
+    expect(importStore(backup)).toEqual({ ok: true });
+    applyMirror(old);
+    expect(store.progress['p:s1']).toMatchObject({ chapterId: 'c1', page: 2 });
+    expect(Object.keys(store.favorites)).toEqual(['p:s1']);
+    expect(isChapterRead('p', 's1', 'c9')).toBe(false);
+    expect(isChapterRead('p', 's1', 'c2')).toBe(true);
   });
 });

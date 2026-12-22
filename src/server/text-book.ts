@@ -79,7 +79,7 @@ export function buildChapters(items: TextItem[]): TextChapter[] {
     const pair = chain.slice(-2);
     const joined = pair.join(' — ');
     if (chain.length) titled++;
-    chapters.push({ title: (joined.length <= 90 ? joined : (pair.at(-1) ?? '')).slice(0, MAX_TITLE) || 'Inicio', paragraphs });
+    chapters.push({ title: (joined.length <= 90 ? joined : (pair.at(-1) ?? '')).slice(0, MAX_TITLE) || 'Início', paragraphs });
     chain = [];
     paragraphs = [];
   };
@@ -125,12 +125,14 @@ export function parseMarkdown(raw: string): TextBook {
   const paragraphs = paragraphsOf(spaced);
   // com `##` no arquivo, o primeiro `#` e' o titulo do LIVRO, nao um capitulo: colado no
   // primeiro `##`, ele virava parte do nome do capitulo ("Caderno — Primeira nota")
-  const hasSections = paragraphs.some((p) => /^##\s/.test(p));
+  // varios `#` sao os capitulos: o primeiro deles nao da' nome ao livro
+  const isTitled = paragraphs.filter((p) => /^#\s/.test(p)).length === 1;
+  const hasSections = isTitled && paragraphs.some((p) => /^##\s/.test(p));
   const chapters = splitByHeadings(paragraphs, (p) => {
     const m = /^(#{1,2})\s+(.+?)\s*#*$/.exec(p);
     if (!m) return null;
     const text = stripInline(m[2] ?? '');
-    if (m[1] === '#' && !title) {
+    if (m[1] === '#' && isTitled) {
       title = text;
       if (hasSections) return null;
     }
@@ -173,13 +175,13 @@ export function parseFb2(raw: string): TextBook {
     if (/^<section/i.test(token)) {
       current = null;
     } else if (/^<title/i.test(token)) {
-      current = { title: plain(m[1] ?? '').slice(0, MAX_TITLE) || `Capitulo ${chapters.length + 1}`, paragraphs: [] };
+      current = { title: plain(m[1] ?? '').slice(0, MAX_TITLE) || `Capítulo ${chapters.length + 1}`, paragraphs: [] };
       chapters.push(current);
     } else if (m[3] !== undefined) {
       const text = plain(m[3]);
       if (!text) continue;
       if (!current) {
-        current = { title: `Capitulo ${chapters.length + 1}`, paragraphs: [] };
+        current = { title: `Capítulo ${chapters.length + 1}`, paragraphs: [] };
         chapters.push(current);
       }
       current.paragraphs.push(text);
@@ -215,7 +217,7 @@ export const MAX_TEXT_BYTES = 40_000_000;
 
 export async function readTextBook(path: string): Promise<TextBook> {
   const format = textFormatOf(path);
-  if (!format) throw new Error('formato de texto nao suportado');
+  if (!format) throw new Error('formato de texto não suportado');
   const file = Bun.file(path);
   if (file.size > MAX_TEXT_BYTES) throw new Error('arquivo de texto grande demais para abrir como livro');
   const stamp = `${file.size}:${file.lastModified}`;
@@ -289,11 +291,11 @@ export function pdfSections(outline: { title: string; page: number }[], total: n
     for (let at = first; at < end; at += size) out.push({ title: title(at, Math.min(end, at + size)), first: at, end: Math.min(end, at + size) });
     return out;
   };
-  const pages = (first: number, end: number): string => (end - first > 1 ? `Paginas ${first + 1}–${end}` : `Pagina ${first + 1}`);
+  const pages = (first: number, end: number): string => (end - first > 1 ? `Páginas ${first + 1}–${end}` : `Página ${first + 1}`);
   if (marks.length < 2) return blocks(pages, 0, total, chunk);
 
   const out: PdfSection[] = [];
-  if (marks[0]!.page > 0) out.push({ title: 'Inicio', first: 0, end: marks[0]!.page });
+  if (marks[0]!.page > 0) out.push({ title: 'Início', first: 0, end: marks[0]!.page });
   marks.forEach((mark, i) => {
     const end = marks[i + 1]?.page ?? total;
     const title = mark.title.slice(0, MAX_TITLE);

@@ -15,9 +15,10 @@ import {
   uploadTranslatedChapter,
 } from './api.ts';
 import { composeTranslatedPage } from './translated-export.ts';
-import { el, langLabel, toast } from './ui.ts';
+import { el, langLabel, saveBlob, toast } from './ui.ts';
+import { canDownload, chapterLabel } from './download-queue.ts';
 import { closeShortcutHelp, MANGA_SHORTCUTS, shortcutHelpOpen, toggleShortcutHelp } from './shortcuts.ts';
-import { edits, } from './edits.ts';
+import { edits } from './edits.ts';
 import {
   hasBookmark,
   isFavorite,
@@ -59,7 +60,7 @@ export class Reader {
     'div',
     { class: 'ml-stage-loading' },
     el('div', { class: 'ml-spinner' }),
-    el('span', {}, 'carregando capitulo...'),
+    el('span', {}, 'carregando capítulo...'),
   );
   /** @internal usado pelos modulos reader-* */
   viewer: Viewer;
@@ -87,7 +88,7 @@ export class Reader {
     {
       class: 'ml-progress',
       role: 'progressbar',
-      'aria-label': 'Progresso da traducao do capitulo',
+      'aria-label': 'Progresso da tradução do capítulo',
       'aria-valuemin': '0',
       'aria-valuemax': '100',
       'aria-valuenow': '0',
@@ -181,9 +182,9 @@ export class Reader {
   history: { role: 'user' | 'assistant'; content: string }[] = [];
 
   /** @internal usado pelos modulos reader-* */
-  engines: TranslateEngineInfo[] = [{ id: 'auto', name: 'Automatico (sem IA primeiro)', needsAi: false, note: '' }];
+  engines: TranslateEngineInfo[] = [{ id: 'auto', name: 'Automático (sem IA primeiro)', needsAi: false, note: '' }];
   /** @internal usado pelos modulos reader-* */
-  targets: TargetLangInfo[] = [{ id: 'pt-BR', name: 'Portugues (Brasil)' }];
+  targets: TargetLangInfo[] = [{ id: 'pt-BR', name: 'Português (Brasil)' }];
   /** @internal usado pelos modulos reader-* */
   aiProviders: { id: string; name: string; baseUrl: string; model: string; visionModel?: string; hasKey: boolean }[] = [];
 
@@ -392,7 +393,7 @@ export class Reader {
             this.viewer.applyFit(s.fit);
             this.refreshBars();
           },
-          m === 'strip' ? 'Tira: roda rola, Ctrl+roda da zoom' : `${label}: roda da zoom, Shift+roda ou toque na lateral vira a pagina`,
+          m === 'strip' ? 'Tira: roda rola, Ctrl+roda da zoom' : `${label}: roda da zoom, Shift+roda ou toque na lateral vira a página`,
         ),
       ),
     );
@@ -422,17 +423,18 @@ export class Reader {
             'Capa sozinha',
             this.viewer.coverOffset === 1,
             () => this.toggleCoverOffset(),
-            'Deslocar a dupla em uma pagina, deixando a capa sozinha (Shift+D)',
-            { 'aria-label': 'Deslocar dupla em uma pagina' },
+            'Deslocar a dupla em uma página, deixando a capa sozinha (Shift+D)',
+            { 'aria-label': 'Deslocar dupla em uma página' },
           )
         : null;
     const rtlBtn = this.toggle('RTL', this.rtl, () => {
       this.rtl = !this.rtl;
-      s.rtl = this.rtl;
+      // numa HQ o botao corrige so' a leitura atual: a preferencia e' dos mangas
+      if (!this.isWestern(this.detail)) s.rtl = this.rtl;
       persist();
       this.viewer.setRtl(this.rtl);
       this.refreshBars();
-    }, 'Sentido de leitura japones (direita para esquerda)');
+    }, 'Sentido de leitura japonês (direita para esquerda)');
     return [modes, coverBtn, fits, rtlBtn];
   }
 
@@ -441,7 +443,7 @@ export class Reader {
       class: 'ml-btn ml-btn-sm ml-btn-action-primary',
       disabled: this.busy,
       onclick: () => void this.runTranslate(),
-      title: this.busy ? 'traducao em andamento — use cancelar' : 'Traduzir o capitulo inteiro, a partir desta pagina (tecla R)',
+      title: this.busy ? 'tradução em andamento — use cancelar' : 'Traduzir o capítulo inteiro, a partir desta página (tecla R)',
       ...iconLabel('Traduzir').aria,
     }, ...iconLabel('Traduzir').children);
   }
@@ -464,8 +466,8 @@ export class Reader {
             disabled: s.translateMode === 'vision',
             title:
               s.translateMode === 'vision'
-                ? 'No modo IA com visao o Tesseract nao roda: quem le os baloes e o modelo, ao traduzir'
-                : 'Reconhecer texto (OCR) so nas paginas visiveis, sem traduzir (tecla O)',
+                ? 'No modo IA com visão o Tesseract não roda: quem lê os balões é o modelo, ao traduzir'
+                : 'Reconhecer texto (OCR) só nas páginas visíveis, sem traduzir (tecla O)',
             ...iconLabel('OCR').aria,
           }, ...iconLabel('OCR').children),
       this.toggle(
@@ -477,13 +479,13 @@ export class Reader {
           this.refreshBars();
           this.paintOverlays();
         },
-        'Alternar entre a pagina original e os baloes traduzidos (tecla T)',
+        'Alternar entre a página original e os balões traduzidos (tecla T)',
       ),
       this.toggle(
         s.lens ? 'Lente (ligada)' : 'Lente',
         s.lens,
         () => this.toggleLens(),
-        'Pagina original; segure o ponteiro parado para ver a traducao numa lupa (tecla L)',
+        'Página original; segure o ponteiro parado para ver a tradução numa lupa (tecla L)',
       ),
     ];
   }
@@ -494,10 +496,10 @@ export class Reader {
     this.stage.classList.toggle('is-lens', store.settings.lens);
     this.refreshBars();
     this.paintOverlays();
-    this.setStatus(store.settings.lens ? 'lente ligada: segure o ponteiro sobre a pagina para espiar' : 'lente desligada');
+    this.setStatus(store.settings.lens ? 'lente ligada: segure o ponteiro sobre a página para espiar' : 'lente desligada');
   }
 
-  private optionsButton(label = 'Opcoes'): HTMLElement {
+  private optionsButton(label = 'Opções'): HTMLElement {
     return el('button', {
       id: 'ml-btn-options',
       class: `ml-btn ml-btn-sm ${this.popoverOpen ? 'is-on' : ''}`,
@@ -505,7 +507,7 @@ export class Reader {
         e.stopPropagation();
         this.togglePopover();
       },
-      title: 'Configuracoes de traducao (modo, provedor, idiomas e letra)',
+      title: 'Configurações de tradução (modo, provedor, idiomas e letra)',
       ...iconLabel(label).aria,
     }, ...iconLabel(label).children);
   }
@@ -516,9 +518,9 @@ export class Reader {
       el('button', {
         class: 'ml-btn ml-btn-sm',
         onclick: () => void this.visionRead(),
-        title: 'IA descreve a pagina inteira (modelo de visao)',
-        ...iconLabel('Visao').aria,
-      }, ...iconLabel('Visao').children),
+        title: 'IA descreve a página inteira (modelo de visão)',
+        ...iconLabel('Visão').aria,
+      }, ...iconLabel('Visão').children),
       el('button', {
         class: 'ml-btn ml-btn-sm',
         onclick: () => (this.chat.classList.contains('is-open') ? closeChat(this) : openChat(this)),
@@ -528,21 +530,23 @@ export class Reader {
       (this.speakBtn = el('button', {
         class: 'ml-btn ml-btn-sm',
         onclick: () => this.toggleSpeech(),
-        title: 'Le em voz alta os baloes traduzidos desta pagina e segue pelas proximas (motor e voz em Configuracoes > Livros)',
+        title: 'Le em voz alta os balões traduzidos desta página e segue pelas próximas (motor e voz em Configurações > Livros)',
         'aria-pressed': String(Boolean(this.speaker)),
         ...iconLabel('Ouvir').aria,
       }, ...iconLabel('Ouvir').children)),
       (this.bookmarkBtn = this.bookmarkButton()),
-      el('button', {
-        class: 'ml-btn ml-btn-sm',
-        onclick: (e: MouseEvent) => void this.downloadCurrent(e.currentTarget as HTMLButtonElement),
-        title: 'Baixa o capitulo como CBZ para ler offline (vai para a pasta da obra na biblioteca local, se configurada)',
-        ...iconLabel('Baixar').aria,
-      }, ...iconLabel('Baixar').children),
+      this.detail && !canDownload(this.detail.provider)
+        ? null
+        : el('button', {
+            class: 'ml-btn ml-btn-sm',
+            onclick: (e: MouseEvent) => void this.downloadCurrent(e.currentTarget as HTMLButtonElement),
+            title: 'Baixa o capítulo como CBZ para ler offline (vai para a pasta da obra na biblioteca local, se configurada)',
+            ...iconLabel('Baixar').aria,
+          }, ...iconLabel('Baixar').children),
       el('button', {
         class: 'ml-btn ml-btn-sm',
         onclick: (e: MouseEvent) => void this.downloadTranslated(e.currentTarget as HTMLButtonElement),
-        title: 'Baixa o capitulo com os baloes traduzidos como CBZ (traduza antes com R; paginas sem traducao saem como o original)',
+        title: 'Baixa o capítulo com os balões traduzidos como CBZ (traduza antes com R; páginas sem tradução saem como o original)',
         ...iconLabel('Baixar traduzido').aria,
       }, ...iconLabel('Baixar traduzido').children),
       // iPhone nao tem requestFullscreen: botao inerte confunde mais que a ausencia
@@ -583,35 +587,23 @@ export class Reader {
 
   /** volta modo, ajuste, motor, idiomas e fonte ao padrao — sem isto so' limpando o localStorage */
   private restoreDefaults(): void {
-    if (!confirm('Restaurar as configuracoes de leitura e traducao para o padrao?')) return;
+    if (!confirm('Restaurar as configurações de leitura e tradução para o padrão?')) return;
     // o provedor de IA vem do servidor (fonte da verdade): o padrao 'ollama' do
     // store nao pode voltar por cima dele
     const aiProvider = store.settings.aiProvider;
     const ocrLangBefore = store.settings.ocrLang;
-    const ocrEngineBefore = store.settings.ocrEngine;
     resetSettings();
     store.settings.aiProvider = aiProvider;
     persist();
-    if (store.settings.ocrLang !== ocrLangBefore || store.settings.ocrEngine !== ocrEngineBefore) {
+    if (store.settings.ocrLang !== ocrLangBefore || store.settings.ocrEngine !== this.lastOcrEngine) {
       // o texto reconhecido muda com o modelo: o cache inteiro envelhece
-      this.ocrAbort?.abort();
-      this.ocrCache.clear();
-      this.translatedAs.clear();
-    }
-    this.viewer.setMode(store.settings.mode);
-    this.viewer.applyFit(store.settings.fit);
-    this.rtl = this.rtlFor(this.detail);
-    this.viewer.setRtl(this.rtl);
-    if (store.settings.ocrEngine !== this.lastOcrEngine) {
       this.lastOcrEngine = store.settings.ocrEngine;
       this.ocrAbort?.abort();
       this.ocrCache.clear();
       this.translatedAs.clear();
     }
-    this.invalidateTranslations();
-    this.refreshBars();
-    if (this.popoverOpen) this.buildPopover();
-    toast('configuracoes restauradas');
+    this.reapplySettings();
+    toast('configurações restauradas');
   }
 
   /**
@@ -625,6 +617,11 @@ export class Reader {
       this.viewer.fit = store.settings.fit;
       return;
     }
+    this.reapplySettings();
+    this.paintOverlays();
+  };
+
+  private reapplySettings(): void {
     this.viewer.setMode(store.settings.mode);
     this.viewer.applyFit(store.settings.fit);
     this.rtl = this.rtlFor(this.detail);
@@ -632,8 +629,7 @@ export class Reader {
     this.invalidateTranslations();
     this.refreshBars();
     if (this.popoverOpen) this.buildPopover();
-    this.paintOverlays();
-  };
+  }
 
   private originBadge(): HTMLElement {
     const detectedLang = this.chapter?.lang ?? this.detail?.origin;
@@ -644,7 +640,7 @@ export class Reader {
   private buildTopBar(): HTMLElement {
     const back = el(
       'button',
-      { class: 'ml-btn ml-btn-ghost', onclick: () => this.close(), title: 'Voltar ao catalogo', 'aria-label': 'Voltar' },
+      { class: 'ml-btn ml-btn-ghost', onclick: () => this.close(), title: 'Voltar ao catálogo', 'aria-label': 'Voltar' },
       '‹ Voltar',
     );
     const title = el('div', { class: 'ml-reader-title', id: 'reader-title' });
@@ -677,8 +673,8 @@ export class Reader {
       row(...this.ocrControls(), this.originBadge()),
       row(...this.toolControls()),
       row(
-        el('button', { class: 'ml-btn ml-btn-sm', onclick: () => this.prevChapter(), 'aria-label': 'Capitulo anterior' }, '« capitulo anterior'),
-        el('button', { class: 'ml-btn ml-btn-sm', onclick: () => this.nextChapter(), 'aria-label': 'Proximo capitulo' }, 'proximo capitulo »'),
+        el('button', { class: 'ml-btn ml-btn-sm', onclick: () => this.prevChapter(), 'aria-label': 'Capítulo anterior' }, '« capítulo anterior'),
+        el('button', { class: 'ml-btn ml-btn-sm', onclick: () => this.nextChapter(), 'aria-label': 'Próximo capítulo' }, 'próximo capítulo »'),
       ),
     );
   }
@@ -691,7 +687,7 @@ export class Reader {
         'div',
         { class: 'ml-popover-foot' },
         el('button', { class: 'ml-btn ml-btn-sm ml-btn-ghost', onclick: () => this.toggleHelp(true), title: 'Lista de atalhos (tecla ?)' }, 'Atalhos'),
-        el('button', { class: 'ml-btn ml-btn-sm ml-btn-ghost', onclick: () => this.restoreDefaults() }, 'restaurar padroes'),
+        el('button', { class: 'ml-btn ml-btn-sm ml-btn-ghost', onclick: () => this.restoreDefaults() }, 'restaurar padrões'),
       ),
     });
   }
@@ -703,7 +699,7 @@ export class Reader {
       'button',
       {
         class: `ml-btn ml-btn-sm ${marked ? 'is-on' : ''}`,
-        title: 'marcar esta pagina',
+        title: 'marcar esta página',
         'aria-pressed': String(marked),
         onclick: () => {
           if (!this.detail || !this.chapter) return;
@@ -715,8 +711,9 @@ export class Reader {
             page: this.viewer.currentPage,
             title: this.detail.title,
             cover: this.detail.cover,
+            contentType: this.detail.contentType,
           });
-          toast(on ? 'pagina marcada' : 'marcador removido');
+          toast(on ? 'página marcada' : 'marcador removido');
           this.refreshBookmark();
         },
       },
@@ -740,11 +737,17 @@ export class Reader {
    * dupla e as setas do teclado — por isso a obra decide, e o botao ainda corrige.
    */
   private rtlFor(detail: SeriesDetail | undefined): boolean {
-    const western = ['en', 'pt-br', 'pt', 'es', 'fr', 'it', 'de'];
-    // `contentType` vem dos sites de HQ, que nem sempre preenchem `type`
-    if (detail?.type === 'comic' || detail?.contentType === 'hq') return false;
-    if (western.includes((detail?.origin ?? '').toLowerCase())) return false;
-    return store.settings.rtl;
+    return !this.isWestern(detail) && store.settings.rtl;
+  }
+
+  /** `contentType` vem dos sites de HQ, que nem sempre preenchem `type`. */
+  private isComic(detail: SeriesDetail | undefined): boolean {
+    return detail?.type === 'comic' || detail?.contentType === 'hq';
+  }
+
+  /** Obra que le da esquerda para a direita qualquer que seja a preferencia. */
+  private isWestern(detail: SeriesDetail | undefined): boolean {
+    return this.isComic(detail) || ['en', 'pt-br', 'pt', 'es', 'fr', 'it', 'de'].includes((detail?.origin ?? '').toLowerCase());
   }
 
   /**
@@ -754,11 +757,11 @@ export class Reader {
    */
   private applyCoverOffset(detail: SeriesDetail | undefined): void {
     if (store.settings.mode !== 'double') return;
-    this.viewer.setCoverOffset(detail?.type === 'comic' || detail?.contentType === 'hq' ? 1 : 0);
+    this.viewer.setCoverOffset(this.isComic(detail) ? 1 : 0);
   }
 
   private chapterLabel(): string {
-    return this.chapter?.number ? `Cap. ${this.chapter.number}` : (this.chapter?.title ?? '');
+    return this.chapter ? chapterLabel(this.chapter) : '';
   }
 
   /**
@@ -787,7 +790,7 @@ export class Reader {
     this.progressEl.hidden = total <= 0;
     this.progressFill.style.width = `${pct}%`;
     this.progressBar.setAttribute('aria-valuenow', String(pct));
-    const text = total > 0 ? `${label}${done}/${total} paginas` : '';
+    const text = total > 0 ? `${label}${done}/${total} páginas` : '';
     this.progressText.textContent = text;
     this.progressBar.setAttribute('aria-valuetext', text);
   }
@@ -819,8 +822,8 @@ export class Reader {
   }
 
   private buildBottomBar(): HTMLElement {
-    const prevBtn = el('button', { class: 'ml-btn ml-btn-ghost', onclick: () => this.turn(-1), title: 'Pagina anterior', 'aria-label': 'Pagina anterior' }, '‹');
-    const nextBtn = el('button', { class: 'ml-btn ml-btn-ghost', onclick: () => this.turn(1), title: 'Proxima pagina', 'aria-label': 'Proxima pagina' }, '›');
+    const prevBtn = el('button', { class: 'ml-btn ml-btn-ghost', onclick: () => this.turn(-1), title: 'Página anterior', 'aria-label': 'Página anterior' }, '‹');
+    const nextBtn = el('button', { class: 'ml-btn ml-btn-ghost', onclick: () => this.turn(1), title: 'Próxima página', 'aria-label': 'Próxima página' }, '›');
     // celular: uma linha so' — setas nas bordas, filme no meio; capitulo troca pelo popover ou no fim da folha
     if (this.compact) {
       return el('footer', { class: 'ml-reader-bottom is-compact' }, prevBtn, this.film, nextBtn);
@@ -831,7 +834,7 @@ export class Reader {
       el(
         'div',
         { class: 'ml-bottom-nav' },
-        el('button', { class: 'ml-btn ml-btn-ghost', onclick: () => this.prevChapter(), title: 'Capitulo anterior', 'aria-label': 'Capitulo anterior' }, '« cap'),
+        el('button', { class: 'ml-btn ml-btn-ghost', onclick: () => this.prevChapter(), title: 'Capítulo anterior', 'aria-label': 'Capítulo anterior' }, '« cap'),
         prevBtn,
       ),
       this.film,
@@ -839,7 +842,7 @@ export class Reader {
         'div',
         { class: 'ml-bottom-nav' },
         nextBtn,
-        el('button', { class: 'ml-btn ml-btn-ghost', onclick: () => this.nextChapter(), title: 'Proximo capitulo', 'aria-label': 'Proximo capitulo' }, 'cap »'),
+        el('button', { class: 'ml-btn ml-btn-ghost', onclick: () => this.nextChapter(), title: 'Próximo capítulo', 'aria-label': 'Próximo capítulo' }, 'cap »'),
       ),
       el(
         'div',
@@ -896,8 +899,7 @@ export class Reader {
 
   private titleText(): string {
     if (!this.detail || !this.chapter) return '';
-    const num = this.chapter.number ? `Cap. ${this.chapter.number}` : (this.chapter.title ?? '');
-    return `${this.detail.title} — ${num}${this.chapter.lang ? ` (${langLabel(this.chapter.lang)})` : ''}`;
+    return `${this.detail.title} — ${this.chapterLabel()}${this.chapter.lang ? ` (${langLabel(this.chapter.lang)})` : ''}`;
   }
 
   get isOpen(): boolean {
@@ -958,7 +960,7 @@ export class Reader {
     try {
       const { pages } = await getPages(chapter.provider, chapter.id);
       if (gen !== this.openGen) return;
-      if (!pages.length) throw new Error('capitulo sem paginas');
+      if (!pages.length) throw new Error('capítulo sem páginas');
       this.pages = pages;
       // -1 = "ultima pagina" (voltar um capitulo). Capitulo ja' terminado e' tratado
       // por quem chama (main.ts): aqui um marcador na ultima pagina tem de abrir nela.
@@ -977,7 +979,7 @@ export class Reader {
       this.viewer.setPages([], 0);
       this.film.innerHTML = '';
       this.pageLabel.textContent = 'falhou';
-      toast(`capitulo nao abriu: ${humanizeError(err)}`, 'error');
+      toast(`capítulo não abriu: ${humanizeError(err)}`, 'error');
     } finally {
       // a chamada antiga nao pode apagar o spinner da nova
       if (gen === this.openGen) {
@@ -1033,7 +1035,7 @@ export class Reader {
           'button',
           { class: 'ml-thumb', dataset: { page: String(i) }, onclick: () => this.viewer.goToPage(i) },
           // mesmo CORS do sheet: resposta cacheada sem cabecalhos deixava o canvas do OCR tainted
-          el('img', { src: p.url, loading: 'lazy', decoding: 'async', crossorigin: 'anonymous', alt: `pagina ${i + 1}` }),
+          el('img', { src: p.url, loading: 'lazy', decoding: 'async', crossorigin: 'anonymous', alt: `página ${i + 1}` }),
           el('span', {}, String(i + 1)),
         ),
       );
@@ -1064,7 +1066,7 @@ export class Reader {
         page,
         title: this.detail.title,
         cover: this.detail.cover,
-        at: Date.now(),
+        contentType: this.detail.contentType,
       });
       // chegou na ultima pagina: o capitulo conta como lido. No modo dupla `page`
       // e' a primeira da folha; a ultima folha [8,9] de 10 paginas nunca marcava.
@@ -1176,7 +1178,7 @@ export class Reader {
     this.activeKind = undefined;
     this.paintOverlays();
     this.syncStatus();
-    if (this.translatedAs.size) this.ocrStatus.textContent = 'traducao desatualizada — pressione R';
+    if (this.translatedAs.size) this.ocrStatus.textContent = 'tradução desatualizada — pressione R';
   }
 
   /** Controlador novo por execucao; o anterior (se houver) e' abortado. */
@@ -1223,13 +1225,13 @@ export class Reader {
     const langDisplay = effectiveOcrLang(lang);
     const prefix = tag ? `${tag} ` : '';
     this.ocrStatus.textContent = read
-      ? `${prefix}OCR pag. ${sheet.page + 1} (${langDisplay})...`
-      : `${prefix}mapeando baloes da pag. ${sheet.page + 1}...`;
+      ? `${prefix}OCR pág. ${sheet.page + 1} (${langDisplay})...`
+      : `${prefix}mapeando balões da pág. ${sheet.page + 1}...`;
     const blocks = await recognizePage(
       sheet.img,
       lang,
       (p) => {
-        this.ocrStatus.textContent = `${prefix}pag. ${sheet.page + 1}: ${p.stage} ${Math.round(p.ratio * 100)}%`;
+        this.ocrStatus.textContent = `${prefix}pág. ${sheet.page + 1}: ${p.stage} ${Math.round(p.ratio * 100)}%`;
       },
       signal,
       { neural: store.settings.neuralDetect, read, manga: store.settings.ocrEngine === 'manga' },
@@ -1258,7 +1260,7 @@ export class Reader {
       for (const sheet of targets) {
         try {
           if (!(await imageReady(sheet.img))) {
-            failed.push(`pag. ${sheet.page + 1} nao carregou`);
+            failed.push(`pág. ${sheet.page + 1} não carregou`);
             continue;
           }
           const blocks = await this.recognizeSheet(sheet, signal);
@@ -1267,13 +1269,13 @@ export class Reader {
         } catch (err) {
           if (isAbortError(err)) return this.setStatus('OCR cancelado');
           const msg = humanizeError(err);
-          failed.push(`OCR falhou na pag. ${sheet.page + 1}: ${msg}`);
+          failed.push(`OCR falhou na pág. ${sheet.page + 1}: ${msg}`);
           toast(`OCR falhou: ${msg}`, 'error');
         }
       }
       // o toast some em segundos; o que fica na barra nao pode dizer "sem texto" quando na verdade falhou
       if (failed.length) this.setStatus(failed.join(' · '), true);
-      else this.setStatus(totalBalloons ? `OCR: ${plural(totalBalloons, 'balao detectado', 'baloes detectados')}` : 'sem texto nesta pagina');
+      else this.setStatus(totalBalloons ? `OCR: ${plural(totalBalloons, 'balão detectado', 'balões detectados')}` : 'sem texto nesta página');
     } finally {
       this.endRun();
     }
@@ -1302,8 +1304,8 @@ export class Reader {
         const h = await this.checkAi();
         if (signal.aborted) return this.setStatus('OCR cancelado');
         if (!h.ok) {
-          if (!confirm(`IA offline (${h.error}). Usar o Tradutor Web (Google/MyMemory) so desta vez?`)) {
-            return this.setStatus('IA offline — traducao cancelada', true);
+          if (!confirm(`IA offline (${h.error}). Usar o Tradutor Web (Google/MyMemory) só desta vez?`)) {
+            return this.setStatus('IA offline — tradução cancelada', true);
           }
           // so' nesta execucao; a preferencia do usuario continua sendo IA
           mode = 'ocr';
@@ -1315,7 +1317,7 @@ export class Reader {
       const MODE_LABEL: Record<TranslateMode, string> = {
         ocr: `motor (${provider})`,
         ai: `IA (${provider})`,
-        vision: `visao (${provider})`,
+        vision: `visão (${provider})`,
       };
       const ctx: RunCtx = {
         mode,
@@ -1350,30 +1352,30 @@ export class Reader {
           this.throwIfAborted(signal);
           this.runChapters = [chapter.id, next.id];
           this.runPending = pages.length;
-          const label = next.number ? `cap. ${next.number}` : 'proximo capitulo';
+          const label = next.number ? `cap. ${next.number}` : 'próximo capítulo';
           const order2 = pages.map((_, i) => i);
           const ok = await this.translatePages(next, pages, order2, new Map(), ctx, stats, (n) => `adiantando ${label}: [${n}/${pages.length}]`, true, `${label}: `);
           // cancelar aqui nao desfaz o capitulo atual, que ja' esta' pronto
-          if (!ok) return this.setStatus('capitulo traduzido; adiantamento do proximo cancelado');
+          if (!ok) return this.setStatus('capítulo traduzido; adiantamento do próximo cancelado');
           ahead = pages.length;
         } catch (err) {
-          if (isAbortError(err)) return this.setStatus('capitulo traduzido; adiantamento do proximo cancelado');
+          if (isAbortError(err)) return this.setStatus('capítulo traduzido; adiantamento do próximo cancelado');
           // adiantar e' bonus: falha aqui nao suja o resultado do capitulo atual
         }
       }
 
-      const aheadNote = ahead ? ` · proximo capitulo adiantado (${plural(ahead, 'pagina')})` : '';
+      const aheadNote = ahead ? ` · próximo capítulo adiantado (${plural(ahead, 'página')})` : '';
       if (stats.failed.length) {
         const shown = stats.failed.slice(0, 3).join(' · ');
-        this.setStatus(`traducao falhou em ${plural(stats.failed.length, 'pagina')}: ${shown}${stats.failed.length > 3 ? ' ...' : ''}`, true);
+        this.setStatus(`tradução falhou em ${plural(stats.failed.length, 'página')}: ${shown}${stats.failed.length > 3 ? ' ...' : ''}`, true);
       } else if (stats.failedBalloons) {
         this.setStatus(
-          `capitulo: ${stats.translated} de ${plural(stats.translated + stats.failedBalloons, 'balao', 'baloes')} traduzidos; ${plural(stats.failedBalloons, 'falhou', 'falharam')} — pressione R para tentar de novo`,
+          `capítulo: ${stats.translated} de ${plural(stats.translated + stats.failedBalloons, 'balão', 'balões')} traduzidos; ${plural(stats.failedBalloons, 'falhou', 'falharam')} — pressione R para tentar de novo`,
           true,
         );
       } else {
         this.setStatus(
-          (stats.translated ? `capitulo traduzido: ${plural(stats.translated, 'balao', 'baloes')} em ${plural(total, 'pagina')}` : 'sem baloes para traduzir') + aheadNote,
+          (stats.translated ? `capítulo traduzido: ${plural(stats.translated, 'balão', 'balões')} em ${plural(total, 'página')}` : 'sem balões para traduzir') + aheadNote,
         );
       }
     } finally {
@@ -1405,7 +1407,7 @@ export class Reader {
     let done = 0;
     let cancelled = false;
     const inFlight = new Set<Promise<void>>();
-    const pageTag = (page: number): string => (chapter.id === this.chapter?.id ? `pag. ${page + 1}` : `cap. ${chapter.number ?? '?'} pag. ${page + 1}`);
+    const pageTag = (page: number): string => (chapter.id === this.chapter?.id ? `pág. ${page + 1}` : `cap. ${chapter.number ?? '?'} pág. ${page + 1}`);
     const bump = (): void => {
       done++;
       this.runPending = pages.length - done;
@@ -1415,7 +1417,7 @@ export class Reader {
       const msg = humanizeError(err);
       stats.failed.push(`${pageTag(page)}: ${msg}`);
       // um erro por pagina inundaria a tela em capitulo longo: toast so' no primeiro
-      if (stats.failed.length === 1) toast(`Traducao falhou: ${msg}`, 'error');
+      if (stats.failed.length === 1) toast(`Tradução falhou: ${msg}`, 'error');
     };
 
     this.setProgress(0, pages.length, barLabel);
@@ -1456,7 +1458,7 @@ export class Reader {
     // cancelado ou nao, o que ja' foi enviado precisa pousar antes do relatorio
     await Promise.all(inFlight);
     if (cancelled) {
-      if (!ahead) this.setStatus(`traducao cancelada (${done} de ${plural(pages.length, 'pagina')})`);
+      if (!ahead) this.setStatus(`tradução cancelada (${done} de ${plural(pages.length, 'página')})`);
       return false;
     }
     return true;
@@ -1491,11 +1493,11 @@ export class Reader {
     let img = visibleImg.get(page);
     if (img) {
       if (!(await imageReady(img))) {
-        stats.failed.push(`${chapter.id === this.chapter?.id ? `pag. ${page + 1}` : `cap. ${chapter.number ?? '?'} pag. ${page + 1}`} nao carregou`);
+        stats.failed.push(`${chapter.id === this.chapter?.id ? `pág. ${page + 1}` : `cap. ${chapter.number ?? '?'} pág. ${page + 1}`} não carregou`);
         return null;
       }
     } else if (!cached || needsImage) {
-      this.setStatus(`${tag} carregando pag. ${page + 1}...`);
+      this.setStatus(`${tag} carregando pág. ${page + 1}...`);
       img = await loadPageImage(pages[page]!.url, ctx.signal);
     }
     this.throwIfAborted(ctx.signal);
@@ -1525,7 +1527,7 @@ export class Reader {
     tag: string,
   ): Promise<void> {
     const { blocks, pending, img } = ready;
-    this.setStatus(`${tag} pag. ${page + 1}: traduzindo ${plural(pending.length, 'balao', 'baloes')} via ${ctx.modeLabel}...`);
+    this.setStatus(`${tag} pág. ${page + 1}: traduzindo ${plural(pending.length, 'balão', 'balões')} via ${ctx.modeLabel}...`);
     const seesPage = img && (ctx.mode === 'vision' || (ctx.mode === 'ai' && store.settings.aiSeesPage)) ? img : undefined;
     const translated = await translateBlocks(pending, {
       sourceLang: chapter.lang ?? this.detail?.origin,
@@ -1582,11 +1584,11 @@ export class Reader {
     const sheet = this.viewer.visibleSheets()[0];
     if (!sheet) return;
     openChat(this);
-    const bubble = pushMessage(this, 'assistant', 'lendo a pagina com o modelo de visao...');
+    const bubble = pushMessage(this, 'assistant', 'lendo a página com o modelo de visão...');
     try {
       // sem a imagem decodificada o canvas sai 0x0 e o modelo recebe "data:," vazio
       if (!(await imageReady(sheet.img))) {
-        bubble.textContent = 'a pagina ainda nao carregou; tente de novo';
+        bubble.textContent = 'a página ainda não carregou; tente de novo';
         return;
       }
       const canvas = document.createElement('canvas');
@@ -1602,7 +1604,7 @@ export class Reader {
       });
       bubble.textContent = balloons.length
         ? balloons.map((b, i) => `${i + 1}. ${b.pt}\n   (${b.original})`).join('\n')
-        : 'o modelo nao encontrou texto na pagina';
+        : 'o modelo não encontrou texto na página';
     } catch (err) {
       bubble.textContent = `falhou: ${humanizeError(err)}`;
     }
@@ -1624,7 +1626,7 @@ export class Reader {
     const next = list[i + delta];
     if (!next || !this.detail) {
       if (delta > 0) this.showEndCard();
-      else toast('inicio da obra');
+      else toast('início da obra');
       return;
     }
     // trocar pelo popover (mobile) deixava o painel cobrindo a pagina nova
@@ -1649,7 +1651,7 @@ export class Reader {
       const k = c.lang ?? '';
       others.set(k, (others.get(k) ?? 0) + 1);
     }
-    const more = [...others].filter(([, n]) => n > mine).map(([l, n]) => `${plural(n - mine, 'capitulo')} a mais em ${langLabel(l || 'unknown')}`);
+    const more = [...others].filter(([, n]) => n > mine).map(([l, n]) => `${plural(n - mine, 'capítulo')} a mais em ${langLabel(l || 'unknown')}`);
     const favBtn = (): HTMLElement => {
       const on = isFavorite(d.provider, d.id);
       return el(
@@ -1658,7 +1660,7 @@ export class Reader {
           class: `ml-btn ml-btn-sm ${on ? 'is-on' : ''}`,
           'aria-pressed': String(on),
           onclick: (e: Event) => {
-            toggleFavorite({ provider: d.provider, id: d.id, title: d.title, cover: d.cover });
+            toggleFavorite(d);
             (e.currentTarget as HTMLElement).replaceWith(favBtn());
           },
         },
@@ -1669,7 +1671,7 @@ export class Reader {
       'div',
       { class: 'ml-end-card', role: 'status' },
       el('button', { class: 'ml-btn ml-btn-ghost ml-btn-sm ml-end-close', 'aria-label': 'fechar', onclick: () => this.hideEndCard() }, '✕'),
-      el('strong', {}, `Voce chegou ao ultimo capitulo disponivel${lang ? ` (${langLabel(lang)})` : ''}`),
+      el('strong', {}, `Você chegou ao último capítulo disponível${lang ? ` (${langLabel(lang)})` : ''}`),
       more.length ? el('p', {}, more.join(' · ')) : null,
       el(
         'div',
@@ -1708,8 +1710,8 @@ export class Reader {
     const items = speakablePage(blocks, this.rtl, s.showOriginal);
     if (!items.length) {
       this.stopSpeech();
-      if (!chained) toast('traduza a pagina antes (tecla R) para ouvir os baloes');
-      else this.setStatus('leitura em voz alta parou: a proxima pagina ainda nao foi traduzida');
+      if (!chained) toast('traduza a página antes (tecla R) para ouvir os balões');
+      else this.setStatus('leitura em voz alta parou: a próxima página ainda não foi traduzida');
       return;
     }
     this.speaker?.stop();
@@ -1722,14 +1724,14 @@ export class Reader {
       onPara: (id) => {
         if (this.speaker !== speaker) return;
         const at = items.findIndex((it) => it.index === id) + 1;
-        this.setStatus(`🔊 lendo balao ${at} de ${total}`);
+        this.setStatus(`🔊 lendo balão ${at} de ${total}`);
       },
       onEnd: () => {
         if (this.speaker !== speaker) return;
         const next = page + 1;
         if (next >= this.pages.length) {
           this.stopSpeech();
-          this.setStatus('leitura em voz alta terminou o capitulo');
+          this.setStatus('leitura em voz alta terminou o capítulo');
           return;
         }
         this.speakingPage = next;
@@ -1754,26 +1756,20 @@ export class Reader {
     const detail = this.detail;
     const chapter = this.chapter;
     if (!detail || !chapter) return;
-    if (chapter.provider === 'local') return toast('este capitulo ja esta no seu disco');
     btn.disabled = true;
-    this.setStatus('baixando capitulo...');
+    this.setStatus('baixando capítulo...');
     try {
       const res = await downloadChapter({ provider: chapter.provider, chapter: chapter.id, series: detail.title, label: this.chapterLabel() });
       if ('saved' in res) {
-        toast(`capitulo salvo na biblioteca local (${res.pages} paginas)`);
+        toast(`capítulo salvo na biblioteca local (${res.pages} páginas)`);
         this.setStatus(`salvo em ${res.saved}`);
       } else {
-        const url = URL.createObjectURL(res.file);
-        const a = el('a', { href: url, download: res.name }) as HTMLAnchorElement;
-        document.body.append(a);
-        a.click();
-        a.remove();
-        window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
-        this.setStatus('capitulo baixado');
+        saveBlob(res.file, res.name);
+        this.setStatus('capítulo baixado');
       }
     } catch (err) {
       this.setStatus(`download falhou: ${humanizeError(err)}`, true);
-      toast(`nao consegui baixar o capitulo: ${humanizeError(err)}`, 'error');
+      toast(`não consegui baixar o capítulo: ${humanizeError(err)}`, 'error');
     } finally {
       btn.disabled = false;
     }
@@ -1790,8 +1786,8 @@ export class Reader {
     const { stamps, kinds } = this.paintKeys();
     const blocks = this.pages.map((_, i) => this.paintableBlocks(i, stamps, kinds) ?? []);
     const translated = blocks.filter((b) => b.some((x) => x.pt?.trim())).length;
-    if (!translated) return toast('traduza o capitulo antes (tecla R) para baixar a versao traduzida');
-    if (translated < this.pages.length && !confirm(`So ${translated} de ${this.pages.length} paginas estao traduzidas. Baixar assim mesmo?`)) return;
+    if (!translated) return toast('traduza o capítulo antes (tecla R) para baixar a versão traduzida');
+    if (translated < this.pages.length && !confirm(`Só ${translated} de ${this.pages.length} páginas estão traduzidas. Baixar assim mesmo?`)) return;
     btn.disabled = true;
     const ctrl = new AbortController();
     const chapterId = chapter.id;
@@ -1800,32 +1796,27 @@ export class Reader {
       form.append('series', detail.title);
       form.append('label', this.chapterLabel());
       for (const [i, page] of this.pages.entries()) {
-        if (this.chapter?.id !== chapterId) throw new DOMException('capitulo trocado', 'AbortError');
-        this.setStatus(`montando pagina ${i + 1}/${this.pages.length}...`);
+        if (this.chapter?.id !== chapterId) throw new DOMException('capítulo trocado', 'AbortError');
+        this.setStatus(`montando página ${i + 1}/${this.pages.length}...`);
         const img = await loadPageImage(page.url, ctrl.signal);
         form.append('page', await composeTranslatedPage(img, blocks[i]!, store.settings.font), `${i + 1}.jpg`);
       }
       this.setStatus('gerando CBZ...');
       const res = await uploadTranslatedChapter(form);
       if ('saved' in res) {
-        toast(`capitulo traduzido salvo na biblioteca local (${res.pages} paginas)`);
+        toast(`capítulo traduzido salvo na biblioteca local (${res.pages} páginas)`);
         this.setStatus(`salvo em ${res.saved}`);
       } else {
-        const url = URL.createObjectURL(res.file);
-        const a = el('a', { href: url, download: res.name }) as HTMLAnchorElement;
-        document.body.append(a);
-        a.click();
-        a.remove();
-        window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
-        this.setStatus('capitulo traduzido baixado');
+        saveBlob(res.file, res.name);
+        this.setStatus('capítulo traduzido baixado');
       }
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') {
-        this.setStatus('download cancelado: o capitulo mudou');
+        this.setStatus('download cancelado: o capítulo mudou');
         return;
       }
       this.setStatus(`download falhou: ${humanizeError(err)}`, true);
-      toast(`nao consegui baixar o capitulo traduzido: ${humanizeError(err)}`, 'error');
+      toast(`não consegui baixar o capítulo traduzido: ${humanizeError(err)}`, 'error');
     } finally {
       btn.disabled = false;
     }
@@ -1875,6 +1866,8 @@ export class Reader {
     if (/^(TEXTAREA|INPUT|SELECT)$/.test(target?.tagName ?? '') || target?.isContentEditable) return;
     // Ctrl+R recarregava E traduzia, Ctrl+T abria aba E alternava o original
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    // espaco num botao com foco aciona o botao; virar a pagina deixava o teclado sem como clicar
+    if (e.key === ' ' && target?.closest('button, a[href], summary')) return;
     const rtl = this.rtl;
     switch (e.key) {
       case '?':
@@ -1909,12 +1902,12 @@ export class Reader {
         break;
       case 'o':
       case 'O':
-        if (this.busy) toast('aguarde, traducao em andamento (botao cancelar para abortar)');
+        if (this.busy) toast('aguarde, tradução em andamento (botão cancelar para abortar)');
         else void this.runOcrOnly();
         break;
       case 'r':
       case 'R':
-        if (this.busy) toast('aguarde, traducao em andamento (botao cancelar para abortar)');
+        if (this.busy) toast('aguarde, tradução em andamento (botão cancelar para abortar)');
         else void this.runTranslate();
         break;
       case 't':

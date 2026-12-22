@@ -100,7 +100,7 @@ export class Speaker {
     this.engine = opts.engine;
     this.audio.addEventListener('ended', () => this.next());
     this.audio.addEventListener('error', () => {
-      if (!this.stopped && this.audio.src) this.fail('o navegador nao conseguiu tocar o audio');
+      if (!this.stopped && this.audio.src) this.fail('o navegador não conseguiu tocar o áudio');
     });
   }
 
@@ -199,7 +199,7 @@ export class Speaker {
 
   private speakBrowser(c: Chunk): void {
     if (!browserSpeechAvailable()) {
-      this.fail('este navegador nao tem voz do sistema');
+      this.fail('este navegador não tem voz do sistema');
       return;
     }
     const u = new SpeechSynthesisUtterance(c.text);

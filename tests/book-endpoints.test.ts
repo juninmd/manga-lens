@@ -80,7 +80,7 @@ describe('glossario pela API', () => {
     expect((await post('/api/ai/memory/term', { orig: 'a', pt: 'b' })).status).toBe(400);
     const res = await post('/api/ai/memory/term', { series, orig: 'a' });
     expect(res.status).toBe(400);
-    expect(((await res.json()) as { error: string }).error).toContain('obrigatorios');
+    expect(((await res.json()) as { error: string }).error).toContain('obrigatórios');
     expect((await post('/api/ai/memory/term/delete', { series })).status).toBe(400);
   });
 });

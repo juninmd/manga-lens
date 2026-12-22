@@ -110,7 +110,7 @@ describe('prompts', () => {
   });
 });
 
-describe('motor de visao', () => {
+describe('motor de visão', () => {
   test('o prompt manda ler a imagem, nao traduzir texto recebido', () => {
     const sys = visionSystemPrompt('portugues do Brasil', 'pt-BR');
     expect(sys).toContain('circulo vermelho');
@@ -133,7 +133,7 @@ describe('motor de visao', () => {
   });
 });
 
-describe('estilo da traducao', () => {
+describe('estilo da tradução', () => {
   test('so valores da lista passam: o estilo entra no prompt de sistema', () => {
     expect(parseStyle(undefined)).toEqual(DEFAULT_STYLE);
     expect(parseStyle({ honorifics: 'adapt', tone: 'literal', sfx: 'keep' })).toEqual({ honorifics: 'adapt', tone: 'literal', sfx: 'keep' });
@@ -175,7 +175,7 @@ describe('estilo da traducao', () => {
   });
 });
 
-describe('texto fora de balao', () => {
+describe('texto fora de balão', () => {
   test('bloco solto vai marcado para o modelo nao tratar como fala', () => {
     const prompt = userPrompt(ctx(), [
       { id: 0, text: 'MIDNIGHT.', kind: 'free' },
@@ -193,7 +193,7 @@ describe('prosa (livro)', () => {
     expect(p).toContain('tradutor literario');
     expect(p).toContain('Traduza o paragrafo INTEIRO');
     expect(p).not.toContain('letreirado');
-    expect(p).not.toContain('balao');
+    expect(p).not.toContain('balão');
     // portugues abre fala com travessao; outro idioma usa a pontuacao dele
     expect(p).toContain('travessao');
     expect(proseSystemPrompt('ingles', 'en')).not.toContain('travessao');

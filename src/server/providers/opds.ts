@@ -116,7 +116,7 @@ export function parseFeed(xml: string): OpdsFeed {
     const tags = (body.match(/<category\b[^>]*>/gi) ?? []).map((t) => attr(t, 'label') ?? attr(t, 'term') ?? '').filter(Boolean);
     const lang = text(child(body, 'language') ?? '');
     return {
-      title: text(child(body, 'title') ?? '') || 'Sem titulo',
+      title: text(child(body, 'title') ?? '') || 'Sem título',
       id: text(child(body, 'id') ?? ''),
       authors,
       ...(summary ? { summary: summary.slice(0, 900) } : {}),
@@ -164,7 +164,7 @@ function jsonPublication(pub: Json): OpdsEntry {
   const summary = langStr(m.description).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   const images = jsonLinks(pub.images).map((l, i) => ({ ...l, rel: i === 0 ? 'http://opds-spec.org/image/thumbnail' : 'http://opds-spec.org/image' }));
   return {
-    title: langStr(m.title) || 'Sem titulo',
+    title: langStr(m.title) || 'Sem título',
     id: str(m.identifier),
     authors,
     ...(summary ? { summary: summary.slice(0, 900) } : {}),
@@ -176,7 +176,7 @@ function jsonPublication(pub: Json): OpdsEntry {
 
 /** Entrada de navegacao do OPDS 2.0 vira o mesmo formato da entrada Atom que leva a outro feed. */
 const jsonNavigation = (nav: Json): OpdsEntry => ({
-  title: langStr(nav.title) || 'Sem titulo',
+  title: langStr(nav.title) || 'Sem título',
   id: str(nav.href),
   authors: [],
   tags: [],
@@ -188,7 +188,7 @@ const jsonNavigation = (nav: Json): OpdsEntry => ({
  * Atom: o resto do provider nao precisa saber qual versao o servidor fala.
  */
 export function parseFeedJson(raw: unknown): OpdsFeed {
-  if (!isObj(raw)) throw new Error('o catalogo nao devolveu um feed OPDS');
+  if (!isObj(raw)) throw new Error('o catálogo não devolveu um feed OPDS');
   const meta = isObj(raw.metadata) ? raw.metadata : {};
   const groups = arr(raw.groups).filter(isObj);
   const navs = [...arr(raw.navigation), ...groups.flatMap((g) => arr(g.navigation))].filter(isObj);
@@ -269,7 +269,7 @@ export function createOpdsProvider(catalog: OpdsCatalog): OpdsProvider {
   /** href do feed (relativo ou nao) -> URL absoluta na origem do catalogo, ou erro. */
   const resolve = (href: string, base = catalog.url): string => {
     const url = new URL(href, base);
-    if (url.origin !== origin) throw new Error('o catalogo apontou para fora do proprio servidor');
+    if (url.origin !== origin) throw new Error('o catálogo apontou para fora do próprio servidor');
     return url.href;
   };
 
@@ -286,12 +286,12 @@ export function createOpdsProvider(catalog: OpdsCatalog): OpdsProvider {
       }
       if (!res.ok) {
         await discardBody(res);
-        if (res.status === 401 || res.status === 403) throw new Error(`o catalogo ${catalog.name} recusou o acesso (${res.status}) — confira usuario e senha em OPDS_CATALOGS`);
-        throw new Error(`o catalogo ${catalog.name} respondeu ${res.status}`);
+        if (res.status === 401 || res.status === 403) throw new Error(`o catálogo ${catalog.name} recusou o acesso (${res.status}) — confira usuário e senha em OPDS_CATALOGS`);
+        throw new Error(`o catálogo ${catalog.name} respondeu ${res.status}`);
       }
       return res;
     }
-    throw new Error('redirects demais no catalogo');
+    throw new Error('redirects demais no catálogo');
   }
 
   async function feed(href: string, signal?: AbortSignal): Promise<{ url: string; feed: OpdsFeed }> {
@@ -303,10 +303,10 @@ export function createOpdsProvider(catalog: OpdsCatalog): OpdsProvider {
       try {
         parsed = parseFeedJson(JSON.parse(body));
       } catch {
-        throw new Error('o catalogo nao devolveu um feed OPDS');
+        throw new Error('o catálogo não devolveu um feed OPDS');
       }
     } else {
-      if (!/<feed\b/i.test(body)) throw new Error('o catalogo nao devolveu um feed OPDS');
+      if (!/<feed\b/i.test(body)) throw new Error('o catálogo não devolveu um feed OPDS');
       parsed = parseFeed(body);
     }
     // todo href do feed passa a ser absoluto aqui: o resto do codigo nao lida com relativo
@@ -381,7 +381,7 @@ export function createOpdsProvider(catalog: OpdsCatalog): OpdsProvider {
     const q = (f.q ?? '').trim();
     if (q) {
       const tpl = await findSearch(f.signal);
-      if (!tpl) throw new Error(`o catalogo ${catalog.name} nao oferece busca`);
+      if (!tpl) throw new Error(`o catálogo ${catalog.name} não oferece busca`);
       start = tpl.replace(/\{searchTerms\??\}/g, encodeURIComponent(q.slice(0, 120))).replace(/\{[a-zA-Z:]+\?\}/g, '');
     } else {
       start = await shelf(f.signal);
@@ -407,7 +407,7 @@ export function createOpdsProvider(catalog: OpdsCatalog): OpdsProvider {
 
   const parseRef = (raw: string): BookRef => {
     const ref = JSON.parse(unb64(raw)) as BookRef;
-    if (typeof ref?.a !== 'string' || !FORMATS.some((f) => f.kind === ref.k)) throw new Error('capitulo invalido');
+    if (typeof ref?.a !== 'string' || !FORMATS.some((f) => f.kind === ref.k)) throw new Error('capítulo inválido');
     resolve(ref.a);
     return ref;
   };
@@ -432,7 +432,7 @@ export function createOpdsProvider(catalog: OpdsCatalog): OpdsProvider {
       const base: SeriesDetail = {
         id,
         provider: providerId,
-        title: ref.t || 'Sem titulo',
+        title: ref.t || 'Sem título',
         ...(ref.c ? { cover: coverUrl(ref.c) } : {}),
         contentType: kindType(ref.k),
         type: ref.k === 'epub' ? 'book' : catalog.contentType === 'hq' ? 'comic' : undefined,
@@ -442,7 +442,7 @@ export function createOpdsProvider(catalog: OpdsCatalog): OpdsProvider {
         chapters: [],
         availableLangs: [catalog.lang ?? 'local'],
       };
-      if (ref.k !== 'epub') return { ...base, chapters: [archiveChapter(ref, id, 0, ref.t || 'Edicao completa')] };
+      if (ref.k !== 'epub') return { ...base, chapters: [archiveChapter(ref, id, 0, ref.t || 'Edição completa')] };
       // livro avulso: os capitulos do proprio EPUB
       const book = await openEpub(ref.a);
       return {
@@ -453,11 +453,11 @@ export function createOpdsProvider(catalog: OpdsCatalog): OpdsProvider {
         chapters: book.chapters.map((c, i) => ({ id: `e.${b64(ref.a)}.${i}`, provider: providerId, seriesId: id, number: String(i + 1), title: c.title, lang: catalog.lang ?? 'local', text: true })),
       };
     }
-    if (kind !== 'n') throw new Error('obra invalida');
+    if (kind !== 'n') throw new Error('obra inválida');
     const nav = JSON.parse(unb64(raw)) as { h?: unknown; c?: unknown };
-    if (typeof nav?.h !== 'string') throw new Error('obra invalida');
+    if (typeof nav?.h !== 'string') throw new Error('obra inválida');
     let page = await feed(nav.h);
-    const title = page.feed.title ?? 'Serie';
+    const title = page.feed.title ?? 'Série';
     const entries: OpdsEntry[] = [...page.feed.entries];
     for (let n = 1; n < MAX_FEED_PAGES; n++) {
       const next = page.feed.links.find((l) => l.rel === 'next');
@@ -512,7 +512,7 @@ export function createOpdsProvider(catalog: OpdsCatalog): OpdsProvider {
       try {
         const head = await streamToFile(res, tmp, MAX_DOWNLOAD);
         // pagina de login em HTML com status 200 nao pode virar um CBZ corrompido no cache
-        if (!MAGIC[kind](head)) throw new Error(`o catalogo nao devolveu um arquivo ${kind.toUpperCase()} valido`);
+        if (!MAGIC[kind](head)) throw new Error(`o catálogo não devolveu um arquivo ${kind.toUpperCase()} válido`);
         await rename(tmp, path);
       } finally {
         await rm(tmp, { force: true });
@@ -536,9 +536,9 @@ export function createOpdsProvider(catalog: OpdsCatalog): OpdsProvider {
   }
 
   async function archive(chapterId: string): Promise<{ path: string; kind: ArchiveKind; names: string[] }> {
-    if (!chapterId.startsWith('a.')) throw new Error('capitulo invalido');
+    if (!chapterId.startsWith('a.')) throw new Error('capítulo inválido');
     const ref = parseRef(chapterId.slice(2));
-    if (ref.k === 'epub') throw new Error('este capitulo e texto, nao paginas');
+    if (ref.k === 'epub') throw new Error('este capítulo e texto, não páginas');
     const path = await download(ref.a, ref.k);
     if (ref.k === 'pdf') return { path, kind: 'pdf', names: Array.from({ length: await pdfPageCount(path) }, (_, i) => `${i + 1}.png`) };
     const names = ref.k === 'cbr' ? (await readRarIndex(path)).map((e) => e.name) : (await readZipIndex(path)).map((e) => e.name);
@@ -554,26 +554,26 @@ export function createOpdsProvider(catalog: OpdsCatalog): OpdsProvider {
     if (chapterId.startsWith('e.')) {
       const [, href = '', index = ''] = chapterId.split('.');
       const i = Number(index);
-      if (!Number.isInteger(i) || i < 0) throw new Error('capitulo invalido');
+      if (!Number.isInteger(i) || i < 0) throw new Error('capítulo inválido');
       const blocks = chapterBlocks((await openEpub(resolve(unb64(href)))).chapters[i]);
-      if (!blocks.length) throw new Error('capitulo inexistente neste livro');
+      if (!blocks.length) throw new Error('capítulo inexistente neste livro');
       return blocks;
     }
     if (chapterId.startsWith('a.')) {
       // volume EPUB dentro de uma serie: o livro inteiro, com os titulos como paragrafos
       const ref = parseRef(chapterId.slice(2));
-      if (ref.k !== 'epub') throw new Error('este capitulo e de paginas, nao texto');
+      if (ref.k !== 'epub') throw new Error('este capítulo e de páginas, não texto');
       const whole = (await openEpub(ref.a)).chapters.flatMap((c) => [c.title, ...c.paragraphs]);
       return whole.map((t, id) => ({ id, text: t }));
     }
-    throw new Error('capitulo invalido');
+    throw new Error('capítulo inválido');
   }
 
   async function cover(href: string): Promise<Response> {
     const res = await get(href, 'image/*', undefined, 20_000);
     if (!(res.headers.get('content-type') ?? '').toLowerCase().startsWith('image/')) {
       await res.body?.cancel().catch(() => undefined);
-      throw new Error('a capa do catalogo nao e uma imagem');
+      throw new Error('a capa do catálogo não é uma imagem');
     }
     return res;
   }

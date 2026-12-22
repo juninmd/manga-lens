@@ -61,6 +61,22 @@ describe('juntar duas maquinas', () => {
     expect(m.bookmarks.map((x) => [x.page, x.at])).toEqual([[2, now - 1]]);
   });
 
+  test('desmarcar "lido" numa maquina vale nas outras; reler vence a desmarcacao antiga', () => {
+    const now = Date.now();
+    const a = { ...empty(), read: { 'p:s': ['c2'] }, removed: { 'unread:p:s:c1': now } };
+    const b = { ...empty(), read: { 'p:s': ['c1', 'c2'] } };
+    expect(mergePayloads(a, b).read['p:s']).toEqual(['c2']);
+    expect(mergePayloads(b, a).read['p:s']).toEqual(['c2']);
+    const again = { ...b, removed: { 'reread:p:s:c1': now + 1 } };
+    expect(mergePayloads(a, again).read['p:s']?.sort()).toEqual(['c1', 'c2']);
+  });
+
+  test('progresso removido nao volta pela outra maquina', () => {
+    const now = Date.now();
+    const a = { ...empty(), removed: { 'prog:p:s': now } };
+    expect(mergePayloads(a, { ...empty(), progress: { 'p:s': prog(3, now - 1) } }).progress).toEqual({});
+  });
+
   test('arquivo remoto estranho e filtrado, nao corrompe', () => {
     expect(asPayload(null)).toBeNull();
     expect(asPayload({ version: 2 })).toBeNull();

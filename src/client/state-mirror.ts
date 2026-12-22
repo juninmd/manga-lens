@@ -1,6 +1,6 @@
 import { api } from './base.ts';
-import { loadedFromStorage, onStoreWritten, persist, resetReadCache, restoreSettings, store } from './state.ts';
-import { asPayload, localPayload, mergePayloads } from './sync.ts';
+import { loadedFromStorage, onStoreWritten, persist, restoreSettings, store } from './state.ts';
+import { adoptPayload, asPayload, localPayload, mergePayloads } from './sync.ts';
 
 /**
  * Espelho do estado no disco do servidor (`<CACHE_DIR>/state.json`). O
@@ -37,6 +37,13 @@ onStoreWritten((flush) => {
   timer = window.setTimeout(() => push(false), DEBOUNCE_MS);
 });
 
+// o localStorage ja' gravou, mas o envio ao disco ainda esperava o debounce: sai agora
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => {
+    if (timer !== undefined) push(true);
+  });
+}
+
 /** Quantos itens o usuario tem: o aviso "restaurado" so' aparece quando isto cresce. */
 const itemCount = (): number =>
   Object.keys(store.favorites).length +
@@ -54,13 +61,7 @@ export function applyMirror(raw: unknown, now = Date.now()): { changed: boolean;
   if (!remote) return { changed: false, restored: false };
   const before = JSON.stringify({ ...localPayload(0), settings: store.settings });
   const count = itemCount();
-  const merged = mergePayloads(localPayload(), remote, now);
-  store.favorites = merged.favorites;
-  store.progress = merged.progress;
-  store.read = merged.read;
-  resetReadCache();
-  store.bookmarks = merged.bookmarks;
-  store.removed = merged.removed;
+  adoptPayload(mergePayloads(localPayload(), remote, now));
   // preferencias sao uma escolha so': as do espelho valem quando o local nao tinha nada
   const settingsBack = !loadedFromStorage && isObj(raw) && isObj(raw.settings);
   if (settingsBack) restoreSettings(raw.settings as Record<string, unknown>);

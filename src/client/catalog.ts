@@ -10,7 +10,8 @@ import {
   type TagInfo,
 } from './api.ts';
 import { AiDrawer } from './ai-drawer.ts';
-import { debounce, el, langLabel, plural, STATUS_LABEL, toast, typeCover, TYPE_LABEL } from './ui.ts';
+import { plain } from '../shared/text.ts';
+import { debounce, el, langLabel, plural, saveBlob, STATUS_LABEL, toast, typeCover, TYPE_LABEL } from './ui.ts';
 import {
   bookmarks,
   exportStore,
@@ -20,7 +21,7 @@ import {
   readCount,
   recentReads,
   toggleFavorite,
-  updateStoredCover,
+  updateStoredSeries,
 } from './state.ts';
 
 export interface Filters {
@@ -61,13 +62,13 @@ export const emptyFilters = (): Filters => ({
 
 const LANGS = ['pt-br', 'en', 'ja', 'es-la', 'es', 'fr', 'it', 'de', 'ru', 'id', 'ko', 'zh'];
 const ORIGINS = [
-  ['ja', 'Japones (manga)'],
+  ['ja', 'Japonês (mangá)'],
   ['ko', 'Coreano (manhwa)'],
-  ['zh', 'Chines (manhua)'],
-  ['en', 'Ingles (HQ/OEL)'],
+  ['zh', 'Chinês (manhua)'],
+  ['en', 'Inglês (HQ/OEL)'],
 ];
 const TYPES = [
-  ['manga', 'Manga'],
+  ['manga', 'Mangá'],
   ['manhwa', 'Manhwa'],
   ['manhua', 'Manhua'],
   ['comic', 'HQ / OEL'],
@@ -82,27 +83,30 @@ const DEMOGRAPHICS = [
 const RATINGS = [
   ['safe', 'Seguro'],
   ['suggestive', 'Sugestivo'],
-  ['erotica', 'Erotico'],
+  ['erotica', 'Erótico'],
   ['pornographic', 'Adulto'],
 ];
 const TYPE_TABS: [ContentType, string][] = [
-  ['manga', 'Manga'],
+  ['manga', 'Mangá'],
   ['hq', 'HQ'],
   ['livro', 'Livro'],
 ];
 const SEARCH_HINT: Record<ContentType, string> = {
-  manga: 'Buscar manga, manhwa, manhua...',
+  manga: 'Buscar mangá, manhwa, manhua...',
   hq: 'Buscar HQ, comic...',
-  livro: 'Buscar livro por titulo ou autor...',
+  livro: 'Buscar livro por título ou autor...',
 };
 const SORTS = [
-  ['', 'Relevancia'],
+  ['', 'Relevância'],
   ['follows', 'Mais seguidos'],
   ['rating', 'Melhor nota'],
   ['latest', 'Atualizados agora'],
-  ['title', 'Titulo A-Z'],
+  ['title', 'Título A-Z'],
   ['year', 'Ano'],
 ];
+
+const newBadge = (count: number): HTMLElement =>
+  el('span', { class: 'ml-new-badge', title: 'capítulos novos desde a última visita' }, `+${count}`);
 
 export interface CatalogHandlers {
   onOpenSeries: (provider: string, id: string) => void;
@@ -188,7 +192,7 @@ export class Catalog {
         const row = this.grid.querySelector<HTMLElement>(`[data-fav="${CSS.escape(`${f.provider}:${f.id}`)}"]`);
         if (!row) continue;
         row.querySelector('.ml-new-badge')?.remove();
-        if (f.newChapters) row.append(el('span', { class: 'ml-new-badge', title: 'capitulos novos desde a ultima visita' }, `+${f.newChapters}`));
+        if (f.newChapters) row.append(newBadge(f.newChapters));
       }
     });
 
@@ -284,7 +288,7 @@ export class Catalog {
       class: 'ml-search',
       type: 'search',
       placeholder: SEARCH_HINT[this.activeType],
-      'aria-label': 'Buscar no catalogo',
+      'aria-label': 'Buscar no catálogo',
       value: this.filters.q,
       oninput: (e: Event) => {
         clearTimeout(typing);
@@ -351,7 +355,7 @@ export class Catalog {
           // acao rara: no celular sai da barra (CSS esconde `.ml-btn-rare`)
           class: 'ml-btn ml-btn-rare',
           'data-act': 'backup',
-          title: 'Baixar um arquivo com favoritos, progresso, marcadores e capitulos lidos',
+          title: 'Baixar um arquivo com favoritos, progresso, marcadores e capítulos lidos',
           'aria-label': 'Baixar backup',
           onclick: () => this.exportBackup(),
         },
@@ -364,7 +368,7 @@ export class Catalog {
         {
           class: 'ml-btn',
           'data-act': 'fav',
-          title: 'mostrar so os favoritos',
+          title: 'mostrar só os favoritos',
           'aria-pressed': 'false',
           onclick: () => {
             this.showFavorites = !this.showFavorites;
@@ -381,13 +385,7 @@ export class Catalog {
 
   /** Baixa favoritos/progresso/marcadores/lidos como um `.json` — para levar pra outra maquina. */
   private exportBackup(): void {
-    const blob = new Blob([exportStore()], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = el('a', { href: url, download: `manga-lens-backup-${Date.now()}.json` });
-    document.body.append(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    saveBlob(new Blob([exportStore()], { type: 'application/json' }), `manga-lens-backup-${Date.now()}.json`);
     toast('Backup baixado');
   }
 
@@ -402,13 +400,13 @@ export class Catalog {
         (e.target as HTMLInputElement).value = '';
         if (!file) return;
         // substitui o estado inteiro e recarrega: nao ha' desfazer
-        if (!confirm('Substituir favoritos, progresso, marcadores e capitulos lidos atuais pelo backup?')) return;
+        if (!confirm('Substituir favoritos, progresso, marcadores e capítulos lidos atuais pelo backup?')) return;
         const result = importStore(await file.text());
         if (result.ok) {
           toast('Backup importado — recarregando...');
           setTimeout(() => location.reload(), 600);
         } else {
-          toast(`Backup invalido: ${result.error}`, 'error');
+          toast(`Backup inválido: ${result.error}`, 'error');
         }
       },
     });
@@ -417,7 +415,7 @@ export class Catalog {
       {
         class: 'ml-btn ml-btn-rare',
         'data-act': 'import',
-        title: 'Restaurar favoritos, progresso, marcadores e capitulos lidos de um backup',
+        title: 'Restaurar favoritos, progresso, marcadores e capítulos lidos de um backup',
         'aria-label': 'Importar backup',
       },
       '⭱ ',
@@ -430,17 +428,21 @@ export class Catalog {
     return this.providers.filter((p) => p.contentType === type || p.mixed);
   }
 
-  /** Provider desconhecido (ex. antes dos providers carregarem) entra por padrão — nunca some da tela. */
-  private isActiveType(providerId: string): boolean {
-    const p = this.providers.find((x) => x.id === providerId);
-    return !p || p.contentType === this.activeType;
+  /**
+   * Item guardado (favorito, progresso, marcador) pertence a' aba ativa? A obra decide: a
+   * biblioteca local mistura os tres tipos. Entrada antiga, sem tipo, cai no do provider;
+   * provider desconhecido (ex. antes dos providers carregarem) entra — nunca some da tela.
+   */
+  private isActiveType(saved: { provider: string; contentType?: ContentType }): boolean {
+    const type = saved.contentType ?? this.providers.find((x) => x.id === saved.provider)?.contentType;
+    return !type || type === this.activeType;
   }
 
   /** Barra de abas Mangá/HQ/Livro — cada uma e' um catalogo independente. */
   private buildTypeTabs(): HTMLElement {
     return el(
       'div',
-      { class: 'ml-typetabs', role: 'tablist', 'aria-label': 'Tipo de conteudo' },
+      { class: 'ml-typetabs', role: 'tablist', 'aria-label': 'Tipo de conteúdo' },
       ...TYPE_TABS.map(([type, label]) =>
         el(
           'button',
@@ -639,7 +641,6 @@ export class Catalog {
   // ---------- filtros ----------
 
   private multi(label: string, options: [string, string][], key: keyof Filters): HTMLElement {
-    const current = this.filters[key] as string[];
     return el(
       'div',
       { class: 'ml-field' },
@@ -647,27 +648,37 @@ export class Catalog {
       el(
         'div',
         { class: 'ml-chips' },
-        ...options.map(([value, text]) =>
-          el(
-            'button',
-            {
-              class: `ml-chip ${current.includes(value) ? 'is-on' : ''}`,
-              'aria-pressed': String(current.includes(value)),
-              onclick: (e: Event) => {
-                const arr = this.filters[key] as string[];
-                const i = arr.indexOf(value);
-                if (i >= 0) arr.splice(i, 1);
-                else arr.push(value);
-                const on = (e.currentTarget as HTMLElement).classList.toggle('is-on');
-                (e.currentTarget as HTMLElement).setAttribute('aria-pressed', String(on));
-                this.filters.page = 1;
-                void this.run();
-              },
-            },
-            text,
-          ),
-        ),
+        ...options.map(([value, text]) => this.filterChip(key, value, text)),
       ),
+    );
+  }
+
+  /** Chip que liga/desliga `value` numa lista do filtro e refaz a busca. */
+  private filterChip(key: keyof Filters, value: string, text: string): HTMLElement {
+    const isOn = (): boolean => (this.filters[key] as string[]).includes(value);
+    return this.chip(text, isOn, () => {
+      const list = this.filters[key] as string[];
+      if (isOn()) list.splice(list.indexOf(value), 1);
+      else list.push(value);
+    });
+  }
+
+  private chip(text: string, isOn: () => boolean, toggle: () => void): HTMLElement {
+    return el(
+      'button',
+      {
+        class: `ml-chip ${isOn() ? 'is-on' : ''}`,
+        'aria-pressed': String(isOn()),
+        onclick: (e: Event) => {
+          toggle();
+          const chip = e.currentTarget as HTMLElement;
+          chip.classList.toggle('is-on', isOn());
+          chip.setAttribute('aria-pressed', String(isOn()));
+          this.filters.page = 1;
+          void this.run();
+        },
+      },
+      text,
     );
   }
 
@@ -710,7 +721,7 @@ export class Catalog {
     body.innerHTML = '';
     body.append(
       this.multi(
-        'Idioma da traducao',
+        'Idioma da tradução',
         LANGS.map((l) => [l, langLabel(l)] as [string, string]),
         'langs',
       ),
@@ -722,33 +733,13 @@ export class Catalog {
         'status',
       ),
       this.multi('Demografia', DEMOGRAPHICS as [string, string][], 'demographic'),
-      this.multi('Classificacao', RATINGS as [string, string][], 'contentRating'),
+      this.multi('Classificação', RATINGS as [string, string][], 'contentRating'),
       el(
         'div',
         { class: 'ml-field ml-field-row' },
         el('label', {}, 'Ano'),
-        el('input', {
-          class: 'ml-input',
-          type: 'number',
-          placeholder: 'de',
-          value: this.filters.yearFrom,
-          oninput: debounce((e: Event) => {
-            this.filters.yearFrom = (e.target as HTMLInputElement).value;
-            this.filters.page = 1;
-            void this.run();
-          }, 500),
-        }),
-        el('input', {
-          class: 'ml-input',
-          type: 'number',
-          placeholder: 'ate',
-          value: this.filters.yearTo,
-          oninput: debounce((e: Event) => {
-            this.filters.yearTo = (e.target as HTMLInputElement).value;
-            this.filters.page = 1;
-            void this.run();
-          }, 500),
-        }),
+        this.yearInput('yearFrom', 'de'),
+        this.yearInput('yearTo', 'até'),
       ),
       el(
         'div',
@@ -757,21 +748,12 @@ export class Catalog {
         el(
           'div',
           { class: 'ml-chips' },
-          el(
-            'button',
-            {
-              class: `ml-chip ${this.filters.order !== 'asc' ? 'is-on' : ''}`,
-              'aria-pressed': String(this.filters.order !== 'asc'),
-              onclick: (e: Event) => {
-                this.filters.order = this.filters.order === 'asc' ? 'desc' : 'asc';
-                const desc = this.filters.order !== 'asc';
-                (e.currentTarget as HTMLElement).classList.toggle('is-on', desc);
-                (e.currentTarget as HTMLElement).setAttribute('aria-pressed', String(desc));
-                this.filters.page = 1;
-                void this.run();
-              },
-            },
+          this.chip(
             'decrescente / crescente',
+            () => this.filters.order !== 'asc',
+            () => {
+              this.filters.order = this.filters.order === 'asc' ? 'desc' : 'asc';
+            },
           ),
         ),
       ),
@@ -779,6 +761,21 @@ export class Catalog {
       el('div', { class: 'ml-field', id: 'tags-exclude' }),
     );
     this.renderTagPickers();
+  }
+
+  private yearInput(key: 'yearFrom' | 'yearTo', placeholder: string): HTMLElement {
+    return el('input', {
+      class: 'ml-input',
+      type: 'number',
+      placeholder,
+      'aria-label': `Ano: ${placeholder}`,
+      value: this.filters[key],
+      oninput: debounce((e: Event) => {
+        this.filters[key] = (e.target as HTMLInputElement).value;
+        this.filters.page = 1;
+        void this.run();
+      }, 500),
+    });
   }
 
   private renderTagPickers(): void {
@@ -794,39 +791,17 @@ export class Catalog {
         class: 'ml-input',
         placeholder: 'filtrar tags...',
         oninput: (e: Event) => {
-          const term = (e.target as HTMLInputElement).value.toLowerCase();
+          const term = plain((e.target as HTMLInputElement).value.trim());
           for (const c of chips.children) {
-            (c as HTMLElement).hidden = Boolean(term) && !(c.textContent ?? '').toLowerCase().includes(term);
+            (c as HTMLElement).hidden = Boolean(term) && !plain(c.textContent ?? '').includes(term);
           }
         },
       });
-      for (const t of this.tags) {
-        const on = (this.filters[key] as string[]).includes(t.name);
-        chips.append(
-          el(
-            'button',
-            {
-              class: `ml-chip ${on ? 'is-on' : ''}`,
-              'aria-pressed': String(on),
-              onclick: (e: Event) => {
-                const arr = this.filters[key] as string[];
-                const i = arr.indexOf(t.name);
-                if (i >= 0) arr.splice(i, 1);
-                else arr.push(t.name);
-                const nowOn = (e.currentTarget as HTMLElement).classList.toggle('is-on');
-                (e.currentTarget as HTMLElement).setAttribute('aria-pressed', String(nowOn));
-                this.filters.page = 1;
-                void this.run();
-              },
-            },
-            t.name,
-          ),
-        );
-      }
+      chips.append(...this.tags.map((t) => this.filterChip(key, t.name, t.name)));
       // sem isso o campo aparecia vazio e nao dava para saber se ainda vinha algo
       if (!this.tags.length) {
         chips.append(
-          el('small', { class: 'ml-field-hint' }, this.tagsLoading ? 'carregando tags...' : 'esta fonte nao expoe tags'),
+          el('small', { class: 'ml-field-hint' }, this.tagsLoading ? 'carregando tags...' : 'esta fonte não expõe tags'),
         );
       }
       host.append(el('label', {}, label), filterInput, chips);
@@ -925,7 +900,6 @@ export class Catalog {
     }
   }
 
-  /** Listagem dos favoritos, montada do proprio armazenamento local. */
   private clearFilters(): void {
     this.filters = emptyFilters();
     this.syncToolbar();
@@ -944,8 +918,9 @@ export class Catalog {
     );
   }
 
+  /** Listagem dos favoritos, montada do proprio armazenamento local. */
   private renderFavorites(): void {
-    const list = favorites().filter((f) => this.isActiveType(f.provider));
+    const list = favorites().filter((f) => this.isActiveType(f));
     this.statusBar.innerHTML = '';
     this.statusBar.append(
       el('span', {}, list.length ? plural(list.length, 'favorito') : 'nenhum favorito ainda'),
@@ -955,7 +930,7 @@ export class Catalog {
     if (!list.length) {
       this.grid.append(
         this.emptyState('nenhum favorito ainda — toque na ★ de uma obra para ela aparecer aqui.', {
-          label: 'ver o catalogo',
+          label: 'ver o catálogo',
           onclick: () => this.favBtn?.click(),
         }),
       );
@@ -964,11 +939,57 @@ export class Catalog {
 
     const cards = el('div', { class: 'ml-cards' });
     for (const f of list) {
-      const card = this.card({ provider: f.provider, id: f.id, title: f.title, cover: f.cover } as SeriesCard);
-      if (f.newChapters) card.append(el('span', { class: 'ml-new-badge', title: 'capitulos novos desde a ultima visita' }, `+${f.newChapters}`));
+      const card = this.card({ provider: f.provider, id: f.id, title: f.title, cover: f.cover, contentType: f.contentType } as SeriesCard);
+      if (f.newChapters) card.append(newBadge(f.newChapters));
       cards.append(card);
     }
     this.grid.append(cards);
+  }
+
+  /** Atalhos da home: continuar lendo, marcadores e favoritos da aba ativa. */
+  private renderShelves(): void {
+    const recent = recentReads((r) => this.isActiveType(r));
+    const marks = bookmarks().filter((m) => this.isActiveType(m));
+    const favs = favorites().filter((f) => this.isActiveType(f));
+    const shelf = (heading: string, items: HTMLElement[]): void => {
+      if (items.length) this.grid.append(el('h2', { class: 'ml-section' }, heading), el('div', { class: 'ml-row' }, ...items));
+    };
+    shelf(
+      'Continuar lendo',
+      recent.map((r) =>
+        this.shelfItem({ ...r, id: r.seriesId }, `${r.chapterLabel} · pág. ${r.page + 1}`, `${r.title} — ${r.chapterLabel}, página ${r.page + 1}`, () =>
+          this.handlers.onResume(r.provider, r.seriesId),
+        ),
+      ),
+    );
+    shelf(
+      'Marcadores',
+      marks.slice(0, 16).map((m) =>
+        this.shelfItem({ ...m, id: m.seriesId }, `🔖 ${m.chapterLabel} · pág. ${m.page + 1}`, `${m.title} — ${m.chapterLabel}, página ${m.page + 1}`, () =>
+          this.handlers.onOpenBookmark(m.provider, m.seriesId, m.chapterId, m.page),
+        ),
+      ),
+    );
+    shelf(
+      'Favoritos',
+      favs.slice(0, 16).map((f) => {
+        const item = this.shelfItem(f, `★ ${f.provider}`, f.title, () => this.handlers.onOpenSeries(f.provider, f.id));
+        item.dataset['fav'] = `${f.provider}:${f.id}`;
+        if (f.newChapters) item.append(newBadge(f.newChapters));
+        return item;
+      }),
+    );
+    if (recent.length || marks.length || favs.length) this.grid.append(el('h2', { class: 'ml-section' }, 'Catálogo'));
+  }
+
+  private shelfItem(saved: { provider: string; id: string; title: string; cover?: string }, note: string, title: string, onclick: () => void): HTMLElement {
+    return el(
+      'button',
+      { class: 'ml-resume', title, onclick },
+      this.storedCover(saved.provider, saved.id, saved.cover, saved.title),
+      el('span', {}, saved.title),
+      el('small', {}, note),
+    );
   }
 
   private render(res: SearchResponse): void {
@@ -1011,79 +1032,7 @@ export class Catalog {
     // "continuar lendo"/marcadores/favoritos so' na home de verdade: com qualquer
     // filtro ativo eles empurravam o resultado para baixo da dobra
     const home = this.filters.page === 1 && this.isDefaultFilters();
-    const recent = home ? recentReads((r) => this.isActiveType(r.provider)) : [];
-    if (home) {
-      if (recent.length) {
-        this.grid.append(el('h2', { class: 'ml-section' }, 'Continuar lendo'));
-        const row = el('div', { class: 'ml-row' });
-        for (const r of recent) {
-          row.append(
-            el(
-              'button',
-              {
-                class: 'ml-resume',
-                title: `${r.title} — ${r.chapterLabel}, pagina ${r.page + 1}`,
-                onclick: () => this.handlers.onResume(r.provider, r.seriesId),
-              },
-              this.storedCover(r.provider, r.seriesId, r.cover, r.title),
-              el('span', {}, `${r.title}`),
-              el('small', {}, `${r.chapterLabel} · pag. ${r.page + 1}`),
-            ),
-          );
-        }
-        this.grid.append(row);
-      }
-
-      const marks = bookmarks().filter((m) => this.isActiveType(m.provider));
-      if (marks.length) {
-        this.grid.append(el('h2', { class: 'ml-section' }, 'Marcadores'));
-        const row = el('div', { class: 'ml-row' });
-        for (const m of marks.slice(0, 16)) {
-          row.append(
-            el(
-              'button',
-              {
-                class: 'ml-resume',
-                title: `${m.title} — ${m.chapterLabel}, pagina ${m.page + 1}`,
-                onclick: () => this.handlers.onOpenBookmark(m.provider, m.seriesId, m.chapterId, m.page),
-              },
-              this.storedCover(m.provider, m.seriesId, m.cover, m.title),
-              el('span', {}, m.title),
-              el('small', {}, `🔖 ${m.chapterLabel} · pag. ${m.page + 1}`),
-            ),
-          );
-        }
-        this.grid.append(row);
-      }
-
-      const favs = favorites().filter((f) => this.isActiveType(f.provider));
-      if (favs.length) {
-        this.grid.append(el('h2', { class: 'ml-section' }, 'Favoritos'));
-        const row = el('div', { class: 'ml-row' });
-        for (const f of favs.slice(0, 16)) {
-          row.append(
-            el(
-              'button',
-              {
-                class: 'ml-resume',
-                title: f.title,
-                'data-fav': `${f.provider}:${f.id}`,
-                onclick: () => this.handlers.onOpenSeries(f.provider, f.id),
-              },
-              this.storedCover(f.provider, f.id, f.cover, f.title),
-              el('span', {}, f.title),
-              el('small', {}, `★ ${f.provider}`),
-              f.newChapters ? el('span', { class: 'ml-new-badge', title: 'capitulos novos desde a ultima visita' }, `+${f.newChapters}`) : null,
-            ),
-          );
-        }
-        this.grid.append(row);
-      }
-
-      if (recent.length || marks.length || favs.length) {
-        this.grid.append(el('h2', { class: 'ml-section' }, 'Catalogo'));
-      }
-    }
+    if (home) this.renderShelves();
 
     if (!res.items.length) {
       const selected = this.activeProviders().length;
@@ -1096,8 +1045,8 @@ export class Catalog {
         );
       } else if (this.filters.page > 1) {
         this.grid.append(
-          this.emptyState('esta pagina esta vazia.', {
-            label: 'voltar ao inicio',
+          this.emptyState('esta página está vazia.', {
+            label: 'voltar ao início',
             onclick: () => {
               this.filters.page = 1;
               void this.run();
@@ -1136,21 +1085,19 @@ export class Catalog {
           },
           '‹ anterior',
         ),
-        el('span', {}, `pagina ${this.filters.page}`),
+        el('span', {}, `página ${this.filters.page}`),
         el(
           'button',
           {
             class: 'ml-btn',
-            // a busca nao devolve total e madara/mangapill nao respeitam `limit`:
-            // so' da' para desabilitar quando a pagina veio vazia
-            disabled: res.items.length === 0,
+            disabled: res.hasMore === undefined ? res.items.length === 0 : !res.hasMore,
             onclick: () => {
               this.filters.page++;
               void this.run();
               window.scrollTo({ top: 0, behavior: 'smooth' });
             },
           },
-          'proxima ›',
+          'próxima ›',
         ),
       ),
     );
@@ -1182,7 +1129,7 @@ export class Catalog {
     // a capa nova tambem pode falhar: sem este fallback o card ficava em branco
     img.addEventListener('error', () => img.replaceWith(typeCover(img.dataset['title'] || img.alt)), { once: true });
     img.src = fresh;
-    updateStoredCover(provider, id, fresh);
+    updateStoredSeries(provider, id, { cover: fresh });
   }
 
   private card(item: SeriesCard): HTMLElement {
@@ -1205,7 +1152,7 @@ export class Catalog {
         onclick: (e: Event) => {
           e.stopPropagation();
           const src = current();
-          const on = toggleFavorite({ provider: src.provider, id: src.id, title: item.title, cover: item.cover });
+          const on = toggleFavorite({ ...item, provider: src.provider, id: src.id });
           sync();
           toast(on ? `★ ${item.title} nos favoritos` : `☆ ${item.title} removido dos favoritos`);
           // na listagem de favoritos o card desfavoritado tem que sumir na hora

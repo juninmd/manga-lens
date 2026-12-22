@@ -2,7 +2,7 @@ import { humanizeError, removeGlossaryTerm, saveGlossaryTerm, seriesMemory, type
 import { el, plural, toast } from './ui.ts';
 
 const GENDERS: [GlossaryTerm['gender'], string][] = [
-  ['?', 'sem genero'],
+  ['?', 'sem gênero'],
   ['m', 'masculino'],
   ['f', 'feminino'],
 ];
@@ -24,10 +24,10 @@ export function openGlossary(series: string, target: string, opts: { usesAi: boo
   let terms: GlossaryTerm[] = [];
   let dirty = false;
 
-  const list = el('ul', { class: 'ml-gloss-list', 'aria-label': 'Termos do glossario' });
-  const count = el('span', { class: 'ml-popover-hint', role: 'status' }, 'lendo o glossario...');
+  const list = el('ul', { class: 'ml-gloss-list', 'aria-label': 'Termos do glossário' });
+  const count = el('span', { class: 'ml-popover-hint', role: 'status' }, 'lendo o glossário...');
   const origIn = el('input', { class: 'ml-input', placeholder: 'no original (ex.: 九尾)', maxlength: '40', 'aria-label': 'Termo no original' });
-  const ptIn = el('input', { class: 'ml-input', placeholder: 'na traducao (ex.: Kyuubi)', maxlength: '40', 'aria-label': 'Termo na traducao' });
+  const ptIn = el('input', { class: 'ml-input', placeholder: 'na tradução (ex.: Kyuubi)', maxlength: '40', 'aria-label': 'Termo na tradução' });
   const genderIn = genderSelect('?');
 
   const close = (): void => {
@@ -41,13 +41,13 @@ export function openGlossary(series: string, target: string, opts: { usesAi: boo
     try {
       terms = (await seriesMemory(series, target)).glossary;
     } catch (err) {
-      count.textContent = `glossario indisponivel: ${humanizeError(err)}`;
+      count.textContent = `glossário indisponível: ${humanizeError(err)}`;
       return;
     }
     const locked = terms.filter((t) => t.locked).length;
     const pending = terms.filter((t) => t.pending).length;
     count.textContent = terms.length
-      ? `${plural(terms.length, 'termo')} · ${locked ? `${plural(locked, 'fixado')} por voce` : 'todos aprendidos pela IA'}${pending ? ` · ${pending} a confirmar` : ''}`
+      ? `${plural(terms.length, 'termo')} · ${locked ? `${plural(locked, 'fixado')} por você` : 'todos aprendidos pela IA'}${pending ? ` · ${pending} a confirmar` : ''}`
       : 'nenhum termo ainda — a IA aprende ao traduzir, ou adicione abaixo';
     // salvar dispara no `change` (Tab): refazer a lista jogava o foco no <body>, onde as
     // teclas seguintes caiam nos atalhos do leitor. O foco volta ao mesmo campo do mesmo termo.
@@ -65,7 +65,7 @@ export function openGlossary(series: string, target: string, opts: { usesAi: boo
 
   const save = async (term: { orig: string; pt: string; gender: string; was?: string }): Promise<boolean> => {
     if (!term.orig.trim() || !term.pt.trim()) {
-      toast('preencha o termo no original e na traducao', 'error');
+      toast('preencha o termo no original e na tradução', 'error');
       return false;
     }
     try {
@@ -74,19 +74,19 @@ export function openGlossary(series: string, target: string, opts: { usesAi: boo
       await refresh();
       return true;
     } catch (err) {
-      toast(`nao consegui salvar o termo: ${humanizeError(err)}`, 'error');
+      toast(`não consegui salvar o termo: ${humanizeError(err)}`, 'error');
       return false;
     }
   };
 
   function genderSelect(value: string): HTMLSelectElement {
-    const select = el('select', { class: 'ml-select ml-select-sm', 'aria-label': 'Genero' });
+    const select = el('select', { class: 'ml-select ml-select-sm', 'aria-label': 'Gênero' });
     for (const [id, label] of GENDERS) select.append(el('option', { value: id, selected: id === value }, label));
     return select;
   }
 
   function row(term: GlossaryTerm): HTMLElement {
-    const pt = el('input', { class: 'ml-input', value: term.pt, maxlength: '40', 'aria-label': `Traducao de ${term.orig}` });
+    const pt = el('input', { class: 'ml-input', value: term.pt, maxlength: '40', 'aria-label': `Tradução de ${term.orig}` });
     const gender = genderSelect(term.gender);
     // termo pendente veio de um balao que o OCR leu mal: a grafia tambem pode estar errada
     const orig = el('input', { class: 'ml-input', value: term.orig, maxlength: '40', 'aria-label': `Grafia de ${term.orig} no original` });
@@ -100,7 +100,7 @@ export function openGlossary(series: string, target: string, opts: { usesAi: boo
     }
     const origCell = term.pending
       ? orig
-      : el('span', { class: 'ml-gloss-orig', title: term.locked ? 'fixado por voce: a IA nao altera' : 'aprendido pela IA — edite para fixar' }, term.locked ? '🔒 ' : '', term.orig);
+      : el('span', { class: 'ml-gloss-orig', title: term.locked ? 'fixado por você: a IA não altera' : 'aprendido pela IA — edite para fixar' }, term.locked ? '🔒 ' : '', term.orig);
     return el(
       'li',
       { class: `ml-gloss-row ${term.locked ? 'is-locked' : ''} ${term.pending ? 'is-pending' : ''}`, dataset: { orig: term.orig } },
@@ -110,7 +110,7 @@ export function openGlossary(series: string, target: string, opts: { usesAi: boo
       term.pending
         ? el(
             'button',
-            { class: 'ml-btn ml-btn-sm ml-btn-action-primary', type: 'button', title: 'o OCR leu este nome com pouca confianca: confirme a grafia para fixar', onclick: commit },
+            { class: 'ml-btn ml-btn-sm ml-btn-action-primary', type: 'button', title: 'o OCR leu este nome com pouca confiança: confirme a grafia para fixar', onclick: commit },
             'confirmar',
           )
         : null,
@@ -119,7 +119,7 @@ export function openGlossary(series: string, target: string, opts: { usesAi: boo
         {
           class: 'ml-btn ml-btn-sm ml-btn-ghost',
           type: 'button',
-          title: `remover "${term.orig}" do glossario`,
+          title: `remover "${term.orig}" do glossário`,
           'aria-label': `Remover ${term.orig}`,
           onclick: () => {
             void removeGlossaryTerm(series, target, term.orig)
@@ -127,7 +127,7 @@ export function openGlossary(series: string, target: string, opts: { usesAi: boo
                 dirty = true;
                 return refresh();
               })
-              .catch((err) => toast(`nao consegui remover: ${humanizeError(err)}`, 'error'));
+              .catch((err) => toast(`não consegui remover: ${humanizeError(err)}`, 'error'));
           },
         },
         '✕',
@@ -168,20 +168,20 @@ export function openGlossary(series: string, target: string, opts: { usesAi: boo
     el('div', { class: 'ml-pal-scrim', onclick: close }),
     el(
       'div',
-      { class: 'ml-pal ml-gloss', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Glossario de ${series}`, tabindex: '-1' },
+      { class: 'ml-pal ml-gloss', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Glossário de ${series}`, tabindex: '-1' },
       el(
         'header',
         { class: 'ml-gloss-head' },
-        el('div', {}, el('h2', {}, 'Glossario da obra'), el('p', { class: 'ml-popover-hint' }, series)),
-        el('button', { class: 'ml-btn ml-btn-ghost ml-btn-sm', type: 'button', onclick: close, 'aria-label': 'Fechar glossario' }, '✕'),
+        el('div', {}, el('h2', {}, 'Glossário da obra'), el('p', { class: 'ml-popover-hint' }, series)),
+        el('button', { class: 'ml-btn ml-btn-ghost ml-btn-sm', type: 'button', onclick: close, 'aria-label': 'Fechar glossário' }, '✕'),
       ),
       el(
         'p',
         { class: 'ml-gloss-help' },
-        'Nomes, lugares e termos que a traducao por IA usa sempre da mesma forma. Edite a traducao ou o genero de um termo para fixa-lo: termo fixado (🔒) a IA nao muda.',
+        'Nomes, lugares e termos que a tradução por IA usa sempre da mesma forma. Edite a tradução ou o gênero de um termo para fixa-lo: termo fixado (🔒) a IA não muda.',
       ),
       // os motores web traduzem frase a frase, sem contexto: avisar aqui evita a pessoa fixar termos e nao ver efeito
-      opts.usesAi ? null : el('p', { class: 'ml-gloss-warn', role: 'note' }, 'O Tradutor Web (Google/MyMemory) nao usa glossario. Troque para o modo IA nas opcoes de traducao para os termos valerem.'),
+      opts.usesAi ? null : el('p', { class: 'ml-gloss-warn', role: 'note' }, 'O Tradutor Web (Google/MyMemory) não usa glossário. Troque para o modo IA nas opções de tradução para os termos valerem.'),
       count,
       list,
       add,

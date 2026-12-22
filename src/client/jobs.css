@@ -28,6 +28,16 @@ body {
   border-right: 0;
   backdrop-filter: none;
 }
+/* aberto (ou barra de baixo, no celular) ele passa por cima do conteudo: precisa de fundo */
+.ml-rail:hover,
+.ml-rail:focus-within {
+  background: var(--bg-2);
+}
+@media (max-width: 760px) {
+  .ml-rail {
+    background: var(--bg-2);
+  }
+}
 .ml-rail-item {
   color: var(--fg-dim);
   font-weight: 500;

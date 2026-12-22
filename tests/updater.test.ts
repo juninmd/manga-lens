@@ -87,7 +87,7 @@ describe('download do instalador', () => {
     await startUpdateDownload(info());
     const s = await settle();
     expect(s.phase).toBe('error');
-    expect(s.error).toContain('nao confere com o hash');
+    expect(s.error).toContain('não confere com o hash');
     expect(s.file).toBeNull();
     expect(await readdir(updatesDir())).toEqual([]);
   });
@@ -107,7 +107,7 @@ describe('download do instalador', () => {
     await startUpdateDownload(info({ installerSha256: sha(html), installerSize: html.length }));
     const s = await settle();
     expect(s.phase).toBe('error');
-    expect(s.error).toContain('nao e um instalador');
+    expect(s.error).toContain('não é um instalador');
   });
 
   test('redirect para fora do GitHub nao e seguido', async () => {
@@ -140,7 +140,7 @@ describe('download do instalador', () => {
     ]) {
       const err = await refuse({ downloadUrl });
       expect(err).toBeInstanceOf(UpdateError);
-      expect(err.message).toContain('nao esta no repositorio');
+      expect(err.message).toContain('não está no repositório');
     }
     // sem hash publicado nao ha' como provar o arquivo: instalacao manual
     const noHash = await refuse({ installerSha256: null });
@@ -203,7 +203,7 @@ describe('download do instalador', () => {
   });
 });
 
-describe('so existe no app desktop', () => {
+describe('só existe no app desktop', () => {
   test('o shell avisa o sidecar por ambiente', () => {
     expect(isDesktopApp()).toBe(false);
     process.env['MANGA_LENS_DESKTOP'] = '1';

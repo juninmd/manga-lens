@@ -5,7 +5,7 @@ export async function normalizeProviderImage(response: Response, host: string): 
   if (!/^i[1-3]\.mangakatana\.com$/.test(host) || response.headers.get('content-type')?.split(';')[0] !== 'application/octet-stream') return response;
   const maxBytes = 32 * 1024 * 1024;
   const reader = response.body?.getReader();
-  if (!reader) throw new HttpError('imagem sem conteudo', 415);
+  if (!reader) throw new HttpError('imagem sem conteúdo', 415);
   const chunks: Uint8Array[] = [];
   let size = 0;
   try {
@@ -24,7 +24,7 @@ export async function normalizeProviderImage(response: Response, host: string): 
   const type = head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff ? 'image/jpeg'
     : head.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) ? 'image/png'
     : head.toString('ascii', 0, 4) === 'RIFF' && head.toString('ascii', 8, 12) === 'WEBP' ? 'image/webp' : undefined;
-  if (!type) throw new HttpError('conteudo de imagem invalido', 415);
+  if (!type) throw new HttpError('conteúdo de imagem inválido', 415);
   const headers = new Headers(response.headers);
   headers.set('Content-Type', type);
   headers.set('Content-Length', String(size));

@@ -159,9 +159,9 @@ describe('searchAll: provider lento', () => {
         },
         pages: async () => [],
       } satisfies Provider);
-      fake('rapido', [card({ provider: 'rapido', title: 'Bleach' })]);
+      fake('rápido', [card({ provider: 'rápido', title: 'Bleach' })]);
       const started = Date.now();
-      const res = await searchAll(['lento', 'rapido'], {});
+      const res = await searchAll(['lento', 'rápido'], {});
       expect(Date.now() - started).toBeLessThan(2000);
       expect(res.items).toHaveLength(1);
       expect(res.errors).toEqual([{ provider: 'lento', message: 'tempo esgotado (0s)' }]);

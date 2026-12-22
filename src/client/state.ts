@@ -1,4 +1,5 @@
-import type { TtsEngineId } from './api.ts';
+import type { ContentType, TtsEngineId } from './api.ts';
+import { plain } from '../shared/text.ts';
 
 export type ReadingMode = 'single' | 'double' | 'strip';
 export type FitMode = 'width' | 'page' | 'height' | 'free';
@@ -68,6 +69,8 @@ export interface Bookmark {
   page: number;
   title: string;
   cover?: string;
+  /** aba da obra; a biblioteca local mistura manga, HQ e livro na mesma fonte */
+  contentType?: ContentType;
   at: number;
 }
 
@@ -79,6 +82,7 @@ export interface Progress {
   title: string;
   provider: string;
   cover?: string;
+  contentType?: ContentType;
   at: number;
 }
 
@@ -92,8 +96,10 @@ interface Store {
   read: Record<string, string[]>;
   bookmarks: Bookmark[];
   /**
-   * Quando um favorito ou marcador foi removido (`fav:<obra>`, `bm:<fonte>:<cap>:<pag>`).
-   * Sem isto a sincronizacao traria de volta o que voce tirou nesta maquina.
+   * Lapides: quando algo foi removido (`fav:<obra>`, `prog:<obra>`, `bm:<fonte>:<cap>:<pag>`,
+   * `unread:<obra>:<cap>`). Sem isto o espelho em disco e a sincronizacao trariam de volta
+   * o que voce tirou nesta maquina. `reread:<obra>:<cap>` anula um `unread` mais antigo:
+   * lido nao tem data propria para comparar.
    */
   removed: Record<string, number>;
 }
@@ -241,6 +247,7 @@ export interface Favorite {
   id: string;
   title: string;
   cover?: string;
+  contentType?: ContentType;
   at: number;
   /** capitulos vistos na ultima vez que a obra foi aberta ou conferida */
   knownCount?: number;
@@ -250,7 +257,7 @@ export interface Favorite {
   checkedAt?: number;
 }
 
-export function toggleFavorite(s: { provider: string; id: string; title: string; cover?: string }): boolean {
+export function toggleFavorite(s: Pick<Favorite, 'provider' | 'id' | 'title' | 'cover' | 'contentType'>): boolean {
   const k = seriesKey(s.provider, s.id);
   if (store.favorites[k]) {
     delete store.favorites[k];
@@ -259,7 +266,8 @@ export function toggleFavorite(s: { provider: string; id: string; title: string;
     return false;
   }
   delete store.removed[`fav:${k}`];
-  store.favorites[k] = { ...s, at: Date.now() };
+  // quem chama passa a obra inteira: so' estes campos vao para o armazenamento
+  store.favorites[k] = { provider: s.provider, id: s.id, title: s.title, cover: s.cover, contentType: s.contentType, at: Date.now() };
   persist();
   return true;
 }
@@ -280,7 +288,7 @@ export function markChaptersSeen(provider: string, id: string, count: number): v
   window.dispatchEvent(new CustomEvent('ml:favorites-updated'));
 }
 
-export function saveProgress(p: Progress): void {
+export function saveProgress(p: Omit<Progress, 'at'>): void {
   store.progress[seriesKey(p.provider, p.seriesId)] = {
     seriesId: p.seriesId,
     chapterId: p.chapterId,
@@ -289,6 +297,7 @@ export function saveProgress(p: Progress): void {
     title: p.title,
     provider: p.provider,
     cover: p.cover,
+    contentType: p.contentType,
     at: Date.now(),
   };
   persist();
@@ -298,21 +307,32 @@ export const getProgress = (provider: string, seriesId: string): Progress | unde
   store.progress[seriesKey(provider, seriesId)];
 
 /**
- * Troca a capa guardada de uma obra em todos os lugares que a repetem. Capa e'
+ * Atualiza capa e aba de uma obra em todos os lugares que as repetem. Capa e'
  * salva ja' assinada; assinatura feita por um servidor antigo responde 403 para
  * sempre, e sem regravar a entrada o favorito ficaria sem imagem ate' o usuario
- * desfavoritar e favoritar de novo.
+ * desfavoritar e favoritar de novo. Entrada gravada antes de existir `contentType`
+ * ganha a aba certa na proxima vez que a obra abre.
  */
-export function updateStoredCover(provider: string, id: string, cover: string): void {
+export function updateStoredSeries(provider: string, id: string, patch: { cover?: string; contentType?: ContentType }): void {
   const key = seriesKey(provider, id);
-  const fav = store.favorites[key];
-  if (fav) fav.cover = cover;
-  const progress = store.progress[key];
-  if (progress) progress.cover = cover;
-  for (const mark of store.bookmarks) {
-    if (mark.provider === provider && mark.seriesId === id) mark.cover = cover;
+  const entries = [
+    store.favorites[key],
+    store.progress[key],
+    ...store.bookmarks.filter((m) => m.provider === provider && m.seriesId === id),
+  ];
+  let changed = false;
+  for (const entry of entries) {
+    if (!entry) continue;
+    if (patch.cover && entry.cover !== patch.cover) {
+      entry.cover = patch.cover;
+      changed = true;
+    }
+    if (patch.contentType && entry.contentType !== patch.contentType) {
+      entry.contentType = patch.contentType;
+      changed = true;
+    }
   }
-  persist();
+  if (changed) persist();
 }
 
 // ---------- capitulos lidos ----------
@@ -366,18 +386,24 @@ export function markChapterRead(provider: string, seriesId: string, chapterId: s
   markUpTo(provider, seriesId, [chapterId], read);
 }
 
-/** Marca o capitulo e todos os anteriores — como se pega uma serie no meio. */
 /** Volta so' as preferencias (modo, ajuste, motor, idiomas, letra) ao padrao; favoritos e progresso ficam. */
 export function resetSettings(): void {
   store.settings = structuredClone(DEFAULTS.settings);
   persist();
 }
 
+/** Marca (ou desmarca) varios capitulos de uma vez — como se pega uma serie no meio. */
 export function markUpTo(provider: string, seriesId: string, chapterIds: string[], read = true): void {
   const set = readSet(provider, seriesId);
+  const key = seriesKey(provider, seriesId);
   for (const id of chapterIds) {
+    if (set.has(id) === read) continue;
     if (read) set.add(id);
     else set.delete(id);
+    const [mine, other] = read ? ['reread', 'unread'] : ['unread', 'reread'];
+    const against = store.removed[`${other}:${key}:${id}`];
+    // sem lapide anterior, "lido" nao precisa anular nada
+    if (!read || against !== undefined) store.removed[`${mine}:${key}:${id}`] = Math.max(Date.now(), (against ?? 0) + 1);
   }
   store.read[seriesKey(provider, seriesId)] = [...set];
   persist();
@@ -385,12 +411,15 @@ export function markUpTo(provider: string, seriesId: string, chapterIds: string[
 
 // ---------- marcadores ----------
 
+/** Identidade de um marcador; a mesma chave serve de lapide em `removed`. */
+export const bookmarkKey = (m: Pick<Bookmark, 'provider' | 'chapterId' | 'page'>): string => `bm:${m.provider}:${m.chapterId}:${m.page}`;
+
 const sameSpot = (a: Bookmark, provider: string, chapterId: string, page: number): boolean =>
   a.provider === provider && a.chapterId === chapterId && a.page === page;
 
 export function toggleBookmark(mark: Omit<Bookmark, 'at'>): boolean {
   const i = store.bookmarks.findIndex((b) => sameSpot(b, mark.provider, mark.chapterId, mark.page));
-  const tomb = `bm:${mark.provider}:${mark.chapterId}:${mark.page}`;
+  const tomb = bookmarkKey(mark);
   if (i >= 0) {
     store.bookmarks.splice(i, 1);
     store.removed[tomb] = Date.now();
@@ -411,10 +440,7 @@ export const bookmarks = (): Bookmark[] => [...store.bookmarks].sort((a, b) => b
 
 /** Mesma obra em duas fontes: chave por titulo, sem pontuacao nem caixa. */
 export const titleKey = (title: string): string =>
-  title
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[^a-z0-9]/g, '');
+  plain(title).replace(/[^a-z0-9]/g, '');
 
 /**
  * Progresso mais recente por obra (a mesma obra em dois sites aparecia duas vezes).
@@ -450,7 +476,6 @@ export function exportStore(): string {
   return JSON.stringify(payload, null, 2);
 }
 
-/** Sobrescreve o estado a partir de um backup exportado por `exportStore`. Falha sem tocar no estado atual se o JSON for invalido ou incompleto. */
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
@@ -460,12 +485,44 @@ function onlyRecords(map: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(map).filter(([, v]) => isRecord(v)));
 }
 
+/**
+ * Faz o estado restaurado vencer as copias que ainda guardam o estado antigo (espelho em
+ * disco, pasta sincronizada): la' vale o mais recente por item, e o backup e' sempre o mais
+ * velho — sem isto a importacao era desfeita ja' no recarregar da pagina.
+ */
+function outrank(next: Store, now: number): void {
+  const removed: Store['removed'] = { ...next.removed, ...store.removed };
+  const settle = <T extends { at: number }>(tomb: (k: string) => string, old: Record<string, T>, fresh: Record<string, T>): void => {
+    for (const k of Object.keys(old)) if (!fresh[k]) removed[tomb(k)] = now;
+    for (const [k, v] of Object.entries(fresh)) {
+      const cur = old[k];
+      const at = v.at ?? 0;
+      v.at = Math.max(at, (removed[tomb(k)] ?? -1) + 1, cur && cur.at > at ? cur.at + 1 : 0);
+      delete removed[tomb(k)];
+    }
+  };
+  settle((k) => `fav:${k}`, store.favorites, next.favorites);
+  settle((k) => `prog:${k}`, store.progress, next.progress);
+  const byKey = (list: Bookmark[]): Record<string, Bookmark> => Object.fromEntries(list.map((m) => [bookmarkKey(m), m]));
+  settle((k) => k, byKey(store.bookmarks), byKey(next.bookmarks));
+  for (const key of new Set([...Object.keys(store.read), ...Object.keys(next.read)])) {
+    const fresh = new Set(next.read[key] ?? []);
+    for (const id of store.read[key] ?? []) if (!fresh.has(id)) removed[`unread:${key}:${id}`] = now;
+    for (const id of fresh) {
+      const gone = removed[`unread:${key}:${id}`];
+      if (gone !== undefined) removed[`reread:${key}:${id}`] = Math.max(now, gone + 1);
+    }
+  }
+  next.removed = removed;
+}
+
+/** Sobrescreve o estado a partir de um backup exportado por `exportStore`. Falha sem tocar no estado atual se o JSON for invalido ou incompleto. */
 export function importStore(json: string): { ok: true } | { ok: false; error: string } {
   let parsed: unknown;
   try {
     parsed = JSON.parse(json);
   } catch {
-    return { ok: false, error: 'arquivo nao e um JSON valido' };
+    return { ok: false, error: 'arquivo não é um JSON válido' };
   }
   const backup = parsed as Partial<StoreBackup> | null;
   const s = isRecord(backup) ? (backup.store as Partial<Store> | undefined) : undefined;
@@ -478,13 +535,18 @@ export function importStore(json: string): { ok: true } | { ok: false; error: st
     !isRecord(s.read) ||
     !Array.isArray(s.bookmarks)
   ) {
-    return { ok: false, error: 'arquivo nao parece um backup do MangaLens' };
+    return { ok: false, error: 'arquivo não parece um backup do MangaLens' };
   }
-  store.settings = { ...DEFAULTS.settings, ...s.settings };
-  store.favorites = onlyRecords(s.favorites) as Store['favorites'];
-  store.progress = onlyRecords(s.progress) as Store['progress'];
-  store.read = Object.fromEntries(Object.entries(s.read).filter(([, v]) => Array.isArray(v))) as Store['read'];
-  store.bookmarks = s.bookmarks.filter(isRecord) as unknown as Bookmark[];
+  const next: Store = {
+    settings: { ...DEFAULTS.settings, ...s.settings },
+    favorites: onlyRecords(s.favorites) as Store['favorites'],
+    progress: onlyRecords(s.progress) as Store['progress'],
+    read: Object.fromEntries(Object.entries(s.read).filter(([, v]) => Array.isArray(v))) as Store['read'],
+    bookmarks: s.bookmarks.filter(isRecord) as unknown as Bookmark[],
+    removed: isRecord(s.removed) ? (s.removed as Store['removed']) : {},
+  };
+  outrank(next, Date.now());
+  Object.assign(store, next);
   readCache.clear();
   persist();
   return { ok: true };

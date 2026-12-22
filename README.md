@@ -539,6 +539,11 @@ de `src/server/config.ts` e dos providers.
 | `LOCAL_LIBRARY` | pastas da biblioteca local, separadas por `;` | padrão vazio (desativada) | `LOCAL_LIBRARY=D:\Mangas;E:\HQ` |
 | `CACHE_DIR` | cache de páginas, memória da obra e modelos | padrão `.cache` | `CACHE_DIR=.cache` |
 | `IMAGE_CACHE_MB` | teto do cache de imagens das fontes online em disco (`<CACHE_DIR>/img`); a menos usada sai primeiro | padrão `512`, `0` desliga | `IMAGE_CACHE_MB=1024` |
+| `SYNC_DIR` | pasta sincronizada entre máquinas (também em Configurações › Dados) | padrão vazio (desligada) | `SYNC_DIR=D:\OneDrive\MangaLens` |
+| `TRANSLATE_CONCURRENCY` | traduções simultâneas nos motores web | padrão `5` | `TRANSLATE_CONCURRENCY=3` |
+| `HTTP_BACKOFF_MS` | espera base entre tentativas HTTP, em ms | padrão `400` | `HTTP_BACKOFF_MS=800` |
+| `UPDATE_CHECK` | `off` desliga a consulta de versão nova | padrão ligado | `UPDATE_CHECK=off` |
+| `MANGA_LENS_SECRET` | segredo que assina as URLs do proxy de imagem | padrão gerado e guardado no `CACHE_DIR` | — |
 | `MADARA_SITES` | sites Madara extras, no formato `nome\|título\|url\|idioma` | padrão vazio | `MADARA_SITES=meusite\|Meu Site\|https://exemplo.org\|pt-br` |
 | `ARCHIVE_SERIES` | séries extras do Internet Archive, separadas por `;` | padrão vazio | `ARCHIVE_SERIES=Serie Um;Serie Dois` |
 | `OPDS_CATALOGS` | [catálogos OPDS](#catálogo-opds-komga-kavita-calibre), no formato `id\|nome\|url\|usuario:senha\|tipo\|idioma` | padrão vazio | `OPDS_CATALOGS=komga\|Komga\|http://nas:25600/opds/v1.2/catalog\|eu:senha\|hq` |

@@ -14,23 +14,23 @@ export const GLOBAL_SHORTCUTS: ShortcutGroup = {
   title: 'Geral',
   rows: [
     ['Ctrl+K', 'paleta de comandos'],
-    ['/', 'buscar no catalogo'],
-    ['Ctrl+,', 'configuracoes'],
+    ['/', 'buscar no catálogo'],
+    ['Ctrl+,', 'configurações'],
     ['?', 'esta lista'],
     ['Esc', 'fechar painel'],
   ],
 };
 
 export const MANGA_SHORTCUTS: ShortcutGroup = {
-  title: 'Leitor de manga',
+  title: 'Leitor de mangá',
   rows: [
-    ['← → ↑ ↓ / espaco', 'virar pagina (setas seguem o sentido RTL)'],
-    ['R', 'traduzir o capitulo'],
-    ['O', 'so OCR nas paginas visiveis, sem traduzir'],
+    ['← → ↑ ↓ / espaço', 'virar página (setas seguem o sentido RTL)'],
+    ['R', 'traduzir o capítulo'],
+    ['O', 'só OCR nas páginas visíveis, sem traduzir'],
     ['T', 'mostrar/esconder o original'],
-    ['L', 'lente: segure o ponteiro para espiar a traducao'],
+    ['L', 'lente: segure o ponteiro para espiar a tradução'],
     ['F', 'tela cheia'],
-    ['0 / 1', 'ajustar a pagina / tamanho real'],
+    ['0 / 1', 'ajustar a página / tamanho real'],
     ['+ / −', 'zoom'],
     ['Shift+D', 'deslocar a dupla (capa sozinha)'],
     ['?', 'esta lista'],
@@ -41,11 +41,11 @@ export const MANGA_SHORTCUTS: ShortcutGroup = {
 export const BOOK_SHORTCUTS: ShortcutGroup = {
   title: 'Leitor de livro',
   rows: [
-    ['T', 'traduzir o capitulo'],
-    ['B', 'bilingue: original e traducao lado a lado'],
+    ['T', 'traduzir o capítulo'],
+    ['B', 'bilíngue: original e tradução lado a lado'],
     ['L', 'ler em voz alta'],
-    ['G', 'glossario da obra'],
-    ['[ / ]', 'capitulo anterior / proximo'],
+    ['G', 'glossário da obra'],
+    ['[ / ]', 'capítulo anterior / próximo'],
     ['?', 'esta lista'],
     ['Esc', 'sair do livro'],
   ],

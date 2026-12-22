@@ -11,7 +11,7 @@ const MAX_LINE_CHARS = 1_000;
 export class AiBodyError extends Error {}
 
 const record = (raw: unknown): Record<string, unknown> => {
-  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) throw new AiBodyError('corpo invalido');
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) throw new AiBodyError('corpo inválido');
   return raw as Record<string, unknown>;
 };
 
@@ -19,7 +19,7 @@ const record = (raw: unknown): Record<string, unknown> => {
 function text(o: Record<string, unknown>, key: string, max: number): string | undefined {
   const v = o[key];
   if (v === undefined || v === null) return undefined;
-  if (typeof v !== 'string' || v.length > max) throw new AiBodyError(`${key} invalido`);
+  if (typeof v !== 'string' || v.length > max) throw new AiBodyError(`${key} inválido`);
   return v;
 }
 
@@ -38,7 +38,7 @@ export function parseVisionBody(raw: unknown): VisionInput {
   const o = record(raw);
   const image = o['imageDataUrl'];
   if (typeof image !== 'string' || image.length > MAX_VISION_IMAGE || !PAGE_IMAGE_RE.test(image)) {
-    throw new AiBodyError('imagem da pagina invalida — recarregue a pagina e tente de novo');
+    throw new AiBodyError('imagem da página inválida — recarregue a página e tente de novo');
   }
   return { imageDataUrl: image, ...common(o) };
 }
@@ -54,7 +54,7 @@ export function parseExplainBody(raw: unknown): ExplainInput {
   if (o['pageText'] !== undefined) {
     const lines = o['pageText'];
     if (!Array.isArray(lines) || lines.length > MAX_PAGE_LINES || lines.some((l) => typeof l !== 'string' || l.length > MAX_LINE_CHARS)) {
-      throw new AiBodyError('pageText invalido');
+      throw new AiBodyError('pageText inválido');
     }
     out.pageText = lines as string[];
   }
@@ -64,7 +64,7 @@ export function parseExplainBody(raw: unknown): ExplainInput {
       const r = m as { role?: unknown; content?: unknown } | null;
       return !!r && (r.role === 'user' || r.role === 'assistant') && typeof r.content === 'string' && r.content.length <= MAX_HISTORY_CHARS;
     };
-    if (!Array.isArray(h) || h.length > MAX_HISTORY || !h.every(ok)) throw new AiBodyError('history invalido');
+    if (!Array.isArray(h) || h.length > MAX_HISTORY || !h.every(ok)) throw new AiBodyError('history inválido');
     out.history = h.map(({ role, content }) => ({ role, content }));
   }
   return out;

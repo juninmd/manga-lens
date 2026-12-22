@@ -43,13 +43,13 @@ export function container(html: string, classes: string[], id?: string): string 
 
 /** IDs are paths below a configured origin; never accept an arbitrary URL. */
 export function pathUrl(base: string, id: string): string {
-  if (!id || /[?#\\\\]/.test(id) || id.startsWith('/') || id.includes(':')) throw new Error('id de fonte invalido');
+  if (!id || /[?#\\\\]/.test(id) || id.startsWith('/') || id.includes(':')) throw new Error('id de fonte inválido');
   for (const part of id.split('/')) {
     let decoded = part;
     for (let i = 0; i < 3; i++) {
-      try { decoded = decodeURIComponent(decoded); } catch { throw new Error('id de fonte invalido'); }
+      try { decoded = decodeURIComponent(decoded); } catch { throw new Error('id de fonte inválido'); }
     }
-    if (!decoded || decoded === '.' || decoded === '..' || /[/?#\\\\]/.test(decoded)) throw new Error('id de fonte invalido');
+    if (!decoded || decoded === '.' || decoded === '..' || /[/?#\\\\]/.test(decoded)) throw new Error('id de fonte inválido');
   }
   const url = new URL(id, `${base.replace(/\/+$/, '')}/`);
   return url.href;

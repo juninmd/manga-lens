@@ -97,7 +97,7 @@ export function showTooltip(host: ReaderHost, block: OcrBlock, clientX: number, 
   const header = el(
     'div',
     { class: 'ml-tooltip-header' },
-    el('span', { class: 'ml-tooltip-tag' }, block.edited ? 'Original · editado por voce' : 'Texto original'),
+    el('span', { class: 'ml-tooltip-tag' }, block.edited ? 'Original · editado por você' : 'Texto original'),
     block.confidence ? el('span', { class: 'ml-tooltip-confidence' }, `${Math.round(block.confidence)}% conf.`) : el('span', {}),
     pin
       ? el('button', { class: 'ml-btn ml-btn-ghost ml-btn-sm', 'aria-label': 'fechar', onclick: () => hideTooltip(host) }, '✕')
@@ -110,7 +110,7 @@ export function showTooltip(host: ReaderHost, block: OcrBlock, clientX: number, 
     const transEl = el(
       'div',
       { class: 'ml-tooltip-translated' },
-      el('span', { class: 'ml-tooltip-subtag' }, 'Traducao:'),
+      el('span', { class: 'ml-tooltip-subtag' }, 'Tradução:'),
       block.pt.trim(),
     );
     host.tooltipEl.append(transEl);
@@ -170,12 +170,12 @@ export function editControls(host: ReaderHost, block: OcrBlock, page: number): H
     }
     hideTooltip(host);
     host.paintOverlays();
-    toast(pt === undefined ? 'correcao removida — vale a traducao automatica a partir da proxima traducao' : pt ? 'traducao corrigida' : 'balao mantido no original');
+    toast(pt === undefined ? 'correção removida — vale a tradução automática a partir da próxima tradução' : pt ? 'tradução corrigida' : 'balão mantido no original');
   };
-  const start = el('button', { class: 'ml-btn ml-btn-sm', type: 'button', title: 'Corrigir a traducao deste balao (fica guardada neste aparelho)' }, '✎ editar traducao');
+  const start = el('button', { class: 'ml-btn ml-btn-sm', type: 'button', title: 'Corrigir a tradução deste balão (fica guardada neste aparelho)' }, '✎ editar tradução');
   start.addEventListener('click', (e) => {
     e.stopPropagation();
-    const area = el('textarea', { class: 'ml-input ml-tooltip-textarea', rows: '3', maxlength: String(MAX_EDIT_CHARS), 'aria-label': 'Traducao do balao' });
+    const area = el('textarea', { class: 'ml-input ml-tooltip-textarea', rows: '3', maxlength: String(MAX_EDIT_CHARS), 'aria-label': 'Tradução do balão' });
     area.value = block.pt ?? '';
     const save = el('button', { class: 'ml-btn ml-btn-sm ml-btn-action-primary', type: 'button' }, 'salvar');
     save.addEventListener('click', (ev) => {
@@ -187,7 +187,7 @@ export function editControls(host: ReaderHost, block: OcrBlock, page: number): H
       ev.stopPropagation();
       hideTooltip(host);
     });
-    const reset = block.edited ? el('button', { class: 'ml-btn ml-btn-sm ml-btn-ghost', type: 'button', title: 'Esquece a correcao e volta a usar a traducao automatica' }, 'desfazer correcao') : null;
+    const reset = block.edited ? el('button', { class: 'ml-btn ml-btn-sm ml-btn-ghost', type: 'button', title: 'Esquece a correção e volta a usar a tradução automática' }, 'desfazer correção') : null;
     reset?.addEventListener('click', (ev) => {
       ev.stopPropagation();
       apply(undefined);
@@ -205,7 +205,7 @@ export function editControls(host: ReaderHost, block: OcrBlock, page: number): H
     });
     box.replaceChildren(
       area,
-      el('span', { class: 'ml-tooltip-hint' }, 'vazio = deixa o balao original · Ctrl+Enter salva'),
+      el('span', { class: 'ml-tooltip-hint' }, 'vazio = deixa o balão original · Ctrl+Enter salva'),
       el('div', { class: 'ml-tooltip-actions' }, save, cancel, reset),
     );
     area.focus();

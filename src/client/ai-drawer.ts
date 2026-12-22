@@ -102,7 +102,7 @@ export class AiDrawer {
             },
           },
           `${icon} ${p.name}`,
-          isActiveDefault ? el('span', { class: 'ml-ai-active-badge' }, 'Padrao') : '',
+          isActiveDefault ? el('span', { class: 'ml-ai-active-badge' }, 'Padrão') : '',
         );
       }),
     );
@@ -112,7 +112,7 @@ export class AiDrawer {
     const activeToggle = el(
       'div',
       { class: 'ml-ai-status-row' },
-      el('span', { class: 'ml-ai-subhead' }, `Configuracao: ${provConfig.name}`),
+      el('span', { class: 'ml-ai-subhead' }, `Configuração: ${provConfig.name}`),
       el(
         'button',
         {
@@ -262,13 +262,13 @@ export class AiDrawer {
       'button',
       {
         class: 'ml-btn ml-btn-sm',
-        title: 'Salva a configuracao deste provedor e testa o endpoint',
+        title: 'Salva a configuração deste provedor e testa o endpoint',
         onclick: async () => {
           testBtn.disabled = true;
-          testBtn.textContent = '⏳ testando conexao...';
+          testBtn.textContent = '⏳ testando conexão...';
           testResultEl.hidden = false;
           testResultEl.className = 'ml-ai-test-result ml-ai-testing';
-          testResultEl.textContent = 'enviando requisicao ao endpoint...';
+          testResultEl.textContent = 'enviando requisição ao endpoint...';
           try {
             await saveAiConfig({
               provider: this.selected,
@@ -282,7 +282,7 @@ export class AiDrawer {
             const elapsed = Math.round(performance.now() - start);
             if (health.ok) {
               testResultEl.className = 'ml-ai-test-result ml-ai-success';
-              testResultEl.textContent = `🟢 conexao OK (${elapsed}ms). Modelo: ${health.model} · ${plural(
+              testResultEl.textContent = `🟢 conexão OK (${elapsed}ms). Modelo: ${health.model} · ${plural(
                 health.models?.length ?? 0,
                 'modelo encontrado',
                 'modelos encontrados',
@@ -296,11 +296,11 @@ export class AiDrawer {
             testResultEl.textContent = `🔴 erro: ${(err as Error).message}`;
           } finally {
             testBtn.disabled = false;
-            testBtn.textContent = '⚡ testar conexao (salva antes)';
+            testBtn.textContent = '⚡ testar conexão (salva antes)';
           }
         },
       },
-      '⚡ testar conexao (salva antes)',
+      '⚡ testar conexão (salva antes)',
     );
 
     const saveBtn = el(
@@ -325,7 +325,7 @@ export class AiDrawer {
               store.settings.aiProvider = this.data.active;
               persist();
             }
-            toast('configuracoes de IA salvas');
+            toast('configurações de IA salvas');
             this.render();
           } catch (err) {
             toast(`Erro ao salvar: ${(err as Error).message}`, 'error');
@@ -352,10 +352,10 @@ export class AiDrawer {
           'small',
           { class: 'ml-field-hint' },
           provConfig.id === 'ollama'
-            ? 'Padrao Ollama local: http://127.0.0.1:11434/v1'
+            ? 'Padrão Ollama local: http://127.0.0.1:11434/v1'
             : provConfig.id === 'openrouter'
-            ? 'Padrao OpenRouter: https://openrouter.ai/api/v1'
-            : 'Qualquer API compativel com OpenAI (ex: vLLM, LMStudio, FastChat)',
+            ? 'Padrão OpenRouter: https://openrouter.ai/api/v1'
+            : 'Qualquer API compatível com OpenAI (ex: vLLM, LMStudio, FastChat)',
         ),
       ),
       // API Key / Token
@@ -369,14 +369,14 @@ export class AiDrawer {
           { class: 'ml-field-hint' },
           provConfig.id === 'openrouter'
             ? 'Precisa do token da sua conta em openrouter.ai'
-            : 'Opcional para servidores locais sem autenticacao',
+            : 'Opcional para servidores locais sem autenticação',
         ),
       ),
       // Modelo Principal
       el(
         'div',
         { class: 'ml-field' },
-        el('label', {}, 'Modelo principal (traducao e chat)'),
+        el('label', {}, 'Modelo principal (tradução e chat)'),
         el('div', { class: 'ml-input-with-btn' }, modelInput, fetchModelsBtn),
         modelSelect,
       ),
@@ -384,9 +384,9 @@ export class AiDrawer {
       el(
         'div',
         { class: 'ml-field' },
-        el('label', {}, 'Modelo de visao (opcional)'),
+        el('label', {}, 'Modelo de visão (opcional)'),
         visionModelInput,
-        el('small', { class: 'ml-field-hint' }, 'Usado pelo botao "Visao" do leitor (ex: llava, qwen2-vl)'),
+        el('small', { class: 'ml-field-hint' }, 'Usado pelo botão "Visão" do leitor (ex: llava, qwen2-vl)'),
       ),
       // Botões de Teste e Salvar
       el('div', { class: 'ml-ai-actions' }, testBtn, testResultEl, saveBtn),

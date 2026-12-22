@@ -62,7 +62,7 @@ export async function ask(host: ReaderHost, question: string): Promise<void> {
 }
 
 export function buildChatInput(host: ReaderHost): HTMLElement {
-  const input = el('textarea', { class: 'ml-chat-input', rows: '2', placeholder: 'pergunte sobre a cena, personagem, referencia...' });
+  const input = el('textarea', { class: 'ml-chat-input', rows: '2', placeholder: 'pergunte sobre a cena, personagem, referência...' });
   const send = (): void => {
     const q = input.value.trim();
     if (!q) return;
@@ -80,7 +80,7 @@ export function buildChatInput(host: ReaderHost): HTMLElement {
     { class: 'ml-chat-foot' },
     input,
     el('button', { class: 'ml-btn ml-btn-primary', onclick: send }, 'perguntar'),
-    el('button', { class: 'ml-btn ml-btn-ghost', onclick: () => void ask(host, 'Explique o que esta acontecendo nesta pagina.') }, 'explicar pagina'),
+    el('button', { class: 'ml-btn ml-btn-ghost', onclick: () => void ask(host, 'Explique o que está acontecendo nesta página.') }, 'explicar página'),
   );
 }
 

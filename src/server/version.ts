@@ -100,7 +100,7 @@ export async function checkForUpdate(
     if (!res.ok) throw new Error(`GitHub respondeu ${res.status}`);
     const rel = (await res.json()) as GhRelease;
     const latest = rel.tag_name?.replace(/^v/, '');
-    if (!latest || !parseVersion(latest) || rel.draft || rel.prerelease) throw new Error('release sem versao valida');
+    if (!latest || !parseVersion(latest) || rel.draft || rel.prerelease) throw new Error('release sem versão válida');
     const exe = rel.assets?.find((a) => a.name?.toLowerCase().endsWith('.exe'));
     cache = {
       ...base,

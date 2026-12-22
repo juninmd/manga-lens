@@ -100,14 +100,14 @@ describe('translateWithEngine', () => {
     stubTranslator(() => new Response('', { status: 429 }));
     expect(
       translateWithEngine('google', [{ id: 0, text: 'ALGUMA COISA' }], 'en'),
-    ).rejects.toThrow('google: limite de requisicoes (429)');
+    ).rejects.toThrow('google: limite de requisições (429)');
   });
 
   test('429 vira mensagem curta e acionavel, sem a URL (que levava o texto do balao)', async () => {
     stubTranslator(() => new Response('', { status: 429 }));
     const err = await translateWithEngine('google', [{ id: 0, text: 'TEXTO SECRETO' }], 'en').catch((e: Error) => e);
     expect(err).toBeInstanceOf(Error);
-    expect((err as Error).message).toBe('google: limite de requisicoes (429) — aguarde ~1 min ou use o motor Automatico');
+    expect((err as Error).message).toBe('google: limite de requisições (429) — aguarde ~1 min ou use o motor Automático');
     expect((err as Error).message).not.toContain('TEXTO');
     expect((err as Error).message).not.toContain('http');
   });

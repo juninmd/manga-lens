@@ -1,6 +1,7 @@
 import { errorStatus, getSeries, humanizeError, type ChapterRef, type SeriesDetail } from './api.ts';
-import { chapterLabel, chapterRange, downloadChapters } from './download-queue.ts';
-import { appendAll, el, langLabel, plural, STATUS_LABEL, toast, typeCover, TYPE_LABEL } from './ui.ts';
+import { plain } from '../shared/text.ts';
+import { canDownload, chapterLabel, chapterRange, downloadChapters } from './download-queue.ts';
+import { appendAll, el, langLabel, plural, STATUS_LABEL, toast, typeCover, typeLabel } from './ui.ts';
 import {
   getProgress,
   isChapterRead,
@@ -10,6 +11,7 @@ import {
   markChaptersSeen,
   markUpTo,
   toggleFavorite,
+  updateStoredSeries,
 } from './state.ts';
 
 export class SeriesPanel {
@@ -72,6 +74,7 @@ export class SeriesPanel {
       this.detail = detail;
       // abrir a obra e' "ver" os capitulos novos: some o selo do favorito
       markChaptersSeen(provider, id, this.detail.chapters.length);
+      updateStoredSeries(provider, id, { contentType: detail.contentType });
       const langs = this.detail.availableLangs ?? [];
       this.lang = langs.includes('pt-br') ? 'pt-br' : (langs[0] ?? '');
       this.render();
@@ -82,7 +85,7 @@ export class SeriesPanel {
       const status = errorStatus(err);
       const why =
         status === 404
-          ? 'serie nao encontrada nesta fonte'
+          ? 'série não encontrada nesta fonte'
           : status !== undefined && status >= 500
             ? 'fonte fora do ar'
             : humanizeError(err);
@@ -91,7 +94,7 @@ export class SeriesPanel {
         el(
           'div',
           { class: 'ml-loading', role: 'alert' },
-          el('span', {}, `obra nao carregou: ${why}`),
+          el('span', {}, `obra não carregou: ${why}`),
           el('button', { class: 'ml-btn ml-btn-sm', onclick: () => void this.open(provider, id) }, 'tentar de novo'),
         ),
       );
@@ -147,7 +150,7 @@ export class SeriesPanel {
             el('span', { class: 'ml-source-tag' }, d.provider),
             d.year ? el('span', {}, String(d.year)) : null,
             d.status ? el('span', {}, STATUS_LABEL[d.status] ?? d.status) : null,
-            d.type ? el('span', {}, TYPE_LABEL[d.type] ?? d.type) : null,
+            d.type || d.contentType === 'livro' ? el('span', {}, typeLabel(d)) : null,
             d.rating ? el('span', {}, `★ ${d.rating}`) : null,
           ),
           d.authors?.length ? el('p', { class: 'ml-authors' }, d.authors.join(', ')) : null,
@@ -173,7 +176,7 @@ export class SeriesPanel {
                     'button',
                     {
                       class: 'ml-btn ml-btn-ghost',
-                      onclick: () => toast('capitulo salvo nao esta mais disponivel nesta fonte', 'error'),
+                      onclick: () => toast('capítulo salvo não está mais disponível nesta fonte', 'error'),
                     },
                     `continuar: ${progress.chapterLabel}`,
                   )
@@ -195,7 +198,7 @@ export class SeriesPanel {
           {
             class: 'ml-btn ml-btn-sm ml-btn-ghost',
             onclick: () => {
-              if (!confirm('Desmarcar todos os capitulos lidos desta obra?')) return;
+              if (!confirm('Desmarcar todos os capítulos lidos desta obra?')) return;
               markUpTo(
                 d.provider,
                 d.id,
@@ -207,8 +210,7 @@ export class SeriesPanel {
           },
           'limpar leitura',
         ),
-        // biblioteca local ja' esta' no disco
-        d.provider === 'local'
+        !canDownload(d.provider)
           ? null
           : el(
               'button',
@@ -217,7 +219,7 @@ export class SeriesPanel {
                 'aria-expanded': 'false',
                 onclick: (e: Event) => this.toggleDownloadForm(e.currentTarget as HTMLButtonElement),
               },
-              'baixar capitulos',
+              'baixar capítulos',
             ),
       ),
       langs.length > 1
@@ -265,8 +267,8 @@ export class SeriesPanel {
     if (!d || !row || !chapters.length) return;
     const options = (): HTMLOptionElement[] =>
       chapters.map((c) => el('option', { value: c.id }, chapterLabel(c)) as HTMLOptionElement);
-    const from = el('select', { class: 'ml-select-sm', 'aria-label': 'do capitulo' }, ...options()) as HTMLSelectElement;
-    const to = el('select', { class: 'ml-select-sm', 'aria-label': 'ate o capitulo' }, ...options()) as HTMLSelectElement;
+    const from = el('select', { class: 'ml-select-sm', 'aria-label': 'do capítulo' }, ...options()) as HTMLSelectElement;
+    const to = el('select', { class: 'ml-select-sm', 'aria-label': 'até o capítulo' }, ...options()) as HTMLSelectElement;
     to.value = chapters[chapters.length - 1]!.id;
     const unread = el('input', { type: 'checkbox' }) as HTMLInputElement;
     const form = el(
@@ -276,7 +278,7 @@ export class SeriesPanel {
       from,
       el('span', {}, 'ao'),
       to,
-      el('label', {}, unread, ' so nao lidos'),
+      el('label', {}, unread, ' só não lidos'),
       el(
         'button',
         {
@@ -284,8 +286,8 @@ export class SeriesPanel {
           onclick: () => {
             let pick = chapterRange(chapters, from.value, to.value);
             if (unread.checked) pick = pick.filter((c) => !isChapterRead(d.provider, d.id, c.id));
-            if (!pick.length) return toast('nenhum capitulo nesse intervalo');
-            if (pick.length > 50 && !confirm(`Baixar ${pick.length} capitulos? Pode demorar.`)) return;
+            if (!pick.length) return toast('nenhum capítulo nesse intervalo');
+            if (pick.length > 50 && !confirm(`Baixar ${pick.length} capítulos? Pode demorar.`)) return;
             form.remove();
             btn.setAttribute('aria-expanded', 'false');
             void downloadChapters(d.title, pick);
@@ -308,7 +310,7 @@ export class SeriesPanel {
     const btn = el('button', {
       class: 'ml-btn',
       onclick: (e: Event) => {
-        const on = toggleFavorite({ provider: d.provider, id: d.id, title: d.title, cover: d.cover });
+        const on = toggleFavorite(d);
         paint(e.currentTarget as HTMLElement, on);
         toast(on ? 'adicionado aos favoritos' : 'removido dos favoritos');
       },
@@ -327,10 +329,11 @@ export class SeriesPanel {
   /**
    * Varios grupos lancam o mesmo capitulo: cada release e' uma linha, mas para o
    * usuario "12 de 10 capitulos lidos" nao faz sentido. Conta numeros distintos
-   * (e cai no id quando a fonte nao numera).
+   * (e cai no id quando a fonte nao numera). Na biblioteca local cada arquivo e' um
+   * capitulo: "Vol 1 Cap 01" e "Vol 2 Cap 01" tem o mesmo numero e sao dois.
    */
   private static chapterKey(c: ChapterRef): string {
-    return c.number ? `n:${c.number}` : `id:${c.id}`;
+    return c.number && c.provider !== 'local' ? `n:${c.number}` : `id:${c.id}`;
   }
 
   private distinctCount(chapters: ChapterRef[]): number {
@@ -350,7 +353,7 @@ export class SeriesPanel {
     const chapters = this.chaptersForLang();
     const read = chapters.filter((c) => isChapterRead(d.provider, d.id, c.id));
     const total = this.distinctCount(chapters);
-    this.readSummary.textContent = `${this.distinctCount(read).toLocaleString('pt-BR')} de ${total.toLocaleString('pt-BR')} ${total === 1 ? 'capitulo lido' : 'capitulos lidos'}`;
+    this.readSummary.textContent = `${this.distinctCount(read).toLocaleString('pt-BR')} de ${total.toLocaleString('pt-BR')} ${total === 1 ? 'capítulo lido' : 'capítulos lidos'}`;
   }
 
   private chapterList(currentId?: string): HTMLElement {
@@ -369,7 +372,7 @@ export class SeriesPanel {
         el(
           'div',
           { class: 'ml-empty-note' },
-          el('strong', {}, 'Nenhum capitulo legivel nesta pasta.'),
+          el('strong', {}, 'Nenhum capítulo legível nesta pasta.'),
           el('span', {}, 'Coloque imagens (PNG, JPG, WebP), um CBZ/CBR ou um PDF dentro dela e reabra a obra.'),
         ),
       );
@@ -378,8 +381,8 @@ export class SeriesPanel {
         el(
           'div',
           { class: 'ml-empty-note' },
-          el('strong', {}, 'Esta fonte nao tem capitulos legiveis aqui (obra licenciada ou so links externos).'),
-          el('span', {}, 'O site so lista edicoes que apontam para fora e abrem sem paginas.'),
+          el('strong', {}, 'Esta fonte não tem capítulos legíveis aqui (obra licenciada ou só links externos).'),
+          el('span', {}, 'O site só lista edições que apontam para fora e abrem sem páginas.'),
           el(
             'button',
             {
@@ -399,7 +402,7 @@ export class SeriesPanel {
         el(
           'div',
           { class: 'ml-empty-note' },
-          el('strong', {}, `Nenhum capitulo em ${langLabel(this.lang)}.`),
+          el('strong', {}, `Nenhum capítulo em ${langLabel(this.lang)}.`),
           el(
             'button',
             {
@@ -409,7 +412,7 @@ export class SeriesPanel {
                 this.replaceList();
               },
             },
-            `ver ${plural(total, 'capitulo')} de todos os idiomas`,
+            `ver ${plural(total, 'capítulo')} de todos os idiomas`,
           ),
         ),
       );
@@ -450,7 +453,7 @@ export class SeriesPanel {
           el(
             'small',
             {},
-            [c.group, relativeDate(c.publishedAt), c.pages ? `${c.pages} pag.` : ''].filter(Boolean).join(' · '),
+            [c.group, relativeDate(c.publishedAt), c.pages ? `${c.pages} pág.` : ''].filter(Boolean).join(' · '),
           ),
         ),
         el(
@@ -458,7 +461,7 @@ export class SeriesPanel {
           {
             class: 'ml-chapter-upto',
             title: 'marcar este e todos os anteriores como lidos',
-            'aria-label': `marcar ate ${c.number ? `capitulo ${c.number}` : 'aqui'} como lido`,
+            'aria-label': `marcar até ${c.number ? `capítulo ${c.number}` : 'aqui'} como lido`,
             onclick: (e: Event) => {
               e.stopPropagation();
               markUpTo(
@@ -476,7 +479,7 @@ export class SeriesPanel {
         const on = isChapterRead(d.provider, d.id, c.id);
         row.classList.toggle('is-read', on);
         check.textContent = on ? '✓' : '○';
-        check.title = on ? 'marcar como nao lido' : 'marcar como lido';
+        check.title = on ? 'marcar como não lido' : 'marcar como lido';
       });
       list.append(row);
     };
@@ -514,21 +517,18 @@ export class SeriesPanel {
   }
 }
 
-/** "ha 3 dias" para o que e' recente; data curta para o resto; vazio sem data. */
 /** "Cap. 12 · Chapter 12": o titulo so' repete o numero (mangapill/weebcentral/madara). */
 function redundantTitle(c: ChapterRef): boolean {
   if (!c.title || !c.number) return false;
   const num = c.number.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   // sites em portugues mandam "Capítulo 12" com acento: compara sem diacriticos
-  const title = c.title
-    .trim()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '');
+  const title = plain(c.title.trim());
   return new RegExp(`^(chapter|ch\\.?|cap\\.?|capitulo)\\s*0*${num}\\s*$`, 'i').test(title);
 }
 
 const startOfDay = (ms: number): number => new Date(ms).setHours(0, 0, 0, 0);
 
+/** "ha 3 dias" para o que e' recente; data curta para o resto; vazio sem data. */
 function relativeDate(iso?: string): string {
   if (!iso) return '';
   const t = Date.parse(iso);

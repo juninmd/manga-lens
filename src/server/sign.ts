@@ -49,7 +49,7 @@ export function verifyUrl(u: string, r: string, s: string): { url: string; refer
   const expected = Buffer.from(mac(`${u}.${r}`));
   const got = Buffer.from(s);
   if (expected.length !== got.length || !timingSafeEqual(expected, got)) {
-    throw new Error('assinatura invalida');
+    throw new Error('assinatura inválida');
   }
   return {
     url: Buffer.from(u, 'base64url').toString('utf8'),

@@ -1,3 +1,4 @@
+import { plain } from '../shared/text.ts';
 import { el, toast } from './ui.ts';
 import { BOOK_SHORTCUTS, GLOBAL_SHORTCUTS, MANGA_SHORTCUTS, toggleShortcutHelp } from './shortcuts.ts';
 import { openSettings } from './settings.ts';
@@ -34,7 +35,6 @@ const svg = (key: string): SVGSVGElement => {
   return s;
 };
 
-const norm = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 /** clica no controle real do catalogo; some em silencio se a tela ainda nao o montou */
 const press = (act: string): void => {
@@ -125,7 +125,7 @@ const ACTIONS: Action[] = [
 
 function renderPalette(query: string): void {
   if (!palette) return;
-  const q = norm(query.trim());
+  const q = plain(query.trim());
   const search: Action[] = q
     ? [
         {
@@ -141,7 +141,7 @@ function renderPalette(query: string): void {
         },
       ]
     : [];
-  paletteItems = [...ACTIONS.filter((a) => norm(a.label).includes(q)), ...search];
+  paletteItems = [...ACTIONS.filter((a) => plain(a.label).includes(q)), ...search];
   paletteSel = Math.min(paletteSel, Math.max(0, paletteItems.length - 1));
   const list = palette.querySelector('ul');
   if (!list) return;

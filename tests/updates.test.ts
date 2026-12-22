@@ -73,9 +73,9 @@ describe('capitulos novos nos favoritos', () => {
   });
 
   test('mensagem do aviso', () => {
-    expect(updatesMessage([{ provider: 'p', id: 'a', title: 'Naruto', count: 2 }])).toBe('capitulos novos em Naruto (+2)');
+    expect(updatesMessage([{ provider: 'p', id: 'a', title: 'Naruto', count: 2 }])).toBe('capítulos novos em Naruto (+2)');
     expect(updatesMessage([{ provider: 'p', id: 'a', title: 'X', count: 1 }, { provider: 'p', id: 'b', title: 'Y', count: 1 }])).toBe(
-      '2 obras favoritas com capitulos novos',
+      '2 obras favoritas com capítulos novos',
     );
   });
 });
@@ -85,8 +85,8 @@ describe('aviso do sistema de capitulo novo', () => {
 
   test('um aviso por obra, com o clique apontando para ela', () => {
     expect(chapterNotices([f(1, 2), f(2)])).toEqual([
-      { title: 'Obra 1', body: '2 capitulos novos', series: { provider: 'p', id: 's1' } },
-      { title: 'Obra 2', body: '1 capitulo novo', series: { provider: 'p', id: 's2' } },
+      { title: 'Obra 1', body: '2 capítulos novos', series: { provider: 'p', id: 's1' } },
+      { title: 'Obra 2', body: '1 capítulo novo', series: { provider: 'p', id: 's2' } },
     ]);
   });
 

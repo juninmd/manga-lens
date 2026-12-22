@@ -41,7 +41,7 @@ export function buildStoredZip(entries: ZipInput[]): Uint8Array<ArrayBuffer> {
     centrals.push(new Uint8Array(central.buffer), name);
 
     offset += 30 + name.length + entry.data.length;
-    if (offset > MAX_ZIP_BYTES) throw new Error('capitulo grande demais para um CBZ');
+    if (offset > MAX_ZIP_BYTES) throw new Error('capítulo grande demais para um CBZ');
   }
   const cenSize = centrals.reduce((n, b) => n + b.length, 0);
   const eocd = new DataView(new ArrayBuffer(22));
@@ -61,7 +61,7 @@ export function buildStoredZip(entries: ZipInput[]): Uint8Array<ArrayBuffer> {
 }
 
 /** Nome seguro para pasta/arquivo em Windows, macOS e Linux. */
-export function safeFileName(raw: string, fallback = 'sem titulo'): string {
+export function safeFileName(raw: string, fallback = 'sem título'): string {
   const clean = raw
     // biome-ignore lint/suspicious/noControlCharactersInRegex: controle nao entra em nome de arquivo
     .replace(/[\u0000-\u001f\u007f<>:"/\\|?*]/g, ' ')

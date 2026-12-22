@@ -29,13 +29,13 @@ describe('assinatura do proxy de imagem', () => {
   test('URL trocada com a mesma assinatura e recusada', () => {
     const { r, s } = parts(signUrl('https://uploads.mangadex.org/a.jpg'));
     const evil = Buffer.from('https://attacker.example/steal', 'utf8').toString('base64url');
-    expect(() => verifyUrl(evil, r, s)).toThrow('assinatura invalida');
+    expect(() => verifyUrl(evil, r, s)).toThrow('assinatura inválida');
   });
 
   test('referer trocado com a mesma assinatura e recusado', () => {
     const { u, s } = parts(signUrl('https://uploads.mangadex.org/a.jpg', 'https://mangadex.org/'));
     const other = Buffer.from('https://attacker.example/', 'utf8').toString('base64url');
-    expect(() => verifyUrl(u, other, s)).toThrow('assinatura invalida');
+    expect(() => verifyUrl(u, other, s)).toThrow('assinatura inválida');
   });
 
   test('assinatura de tamanho diferente nao explode em timingSafeEqual', () => {
@@ -43,7 +43,7 @@ describe('assinatura do proxy de imagem', () => {
     // timingSafeEqual lanca TypeError com buffers de tamanhos diferentes;
     // o guarda de comprimento tem de transformar isso em recusa normal
     for (const forged of ['', 'x', 'a'.repeat(1000)]) {
-      expect(() => verifyUrl(u, r, forged)).toThrow('assinatura invalida');
+      expect(() => verifyUrl(u, r, forged)).toThrow('assinatura inválida');
     }
   });
 

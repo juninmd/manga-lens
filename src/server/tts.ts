@@ -162,7 +162,7 @@ export function applyTtsPatch(engine: TtsEngine, patch: Partial<Record<keyof Tts
     const v = patch[f];
     if (typeof v !== 'string') continue;
     const clean = v.trim().slice(0, 500);
-    if (f === 'baseUrl' && clean && !/^https?:\/\//i.test(clean)) throw new Error('baseUrl precisa comecar com http:// ou https://');
+    if (f === 'baseUrl' && clean && !/^https?:\/\//i.test(clean)) throw new Error('baseUrl precisa começar com http:// ou https://');
     ttsConfig[engine][f] = f === 'baseUrl' ? clean.replace(/\/+$/, '') : clean;
   }
   if (persist) saveTtsConfig();
@@ -225,7 +225,7 @@ export interface SpeakResult {
 async function ok(res: Response, engine: string): Promise<Response> {
   if (res.ok) return res;
   const body = (await res.text().catch(() => '')).slice(0, 200);
-  const hint = res.status === 401 || res.status === 403 ? ' (chave invalida?)' : '';
+  const hint = res.status === 401 || res.status === 403 ? ' (chave inválida?)' : '';
   throw new Error(`${ENGINE_META[engine as TtsEngine]?.name ?? engine} respondeu ${res.status}${hint}${body ? `: ${body}` : ''}`);
 }
 
@@ -286,7 +286,7 @@ export async function speak(req: SpeakRequest): Promise<SpeakResult> {
       return audioOf(await ok(res, engine), 'audio/mpeg');
     }
     case 'azure': {
-      if (!/^[a-z0-9-]+$/i.test(c.region)) throw new Error('Azure Speech: regiao invalida');
+      if (!/^[a-z0-9-]+$/i.test(c.region)) throw new Error('Azure Speech: região inválida');
       const pct = Math.round((speed - 1) * 100);
       const rate = `${pct >= 0 ? '+' : ''}${pct}%`;
       const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="pt-BR"><voice name="${escapeXml(voice)}"><prosody rate="${rate}">${escapeXml(text)}</prosody></voice></speak>`;
@@ -311,7 +311,7 @@ export async function speak(req: SpeakRequest): Promise<SpeakResult> {
         signal,
       });
       const data = (await (await ok(res, engine)).json()) as { audioContent?: string };
-      if (!data.audioContent) throw new Error('Google Cloud TTS: resposta sem audio');
+      if (!data.audioContent) throw new Error('Google Cloud TTS: resposta sem áudio');
       const bytes = Buffer.from(data.audioContent, 'base64');
       return { audio: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer, type: 'audio/mpeg' };
     }

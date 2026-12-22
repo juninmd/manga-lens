@@ -136,7 +136,7 @@ async function run(info: UpdateInfo, name: string, sha256: string, abort: AbortC
     const hash = createHash('sha256');
     const writer = Bun.file(partPath).writer();
     const reader = res.body?.getReader();
-    if (!reader) throw new UpdateError('o GitHub nao enviou o arquivo', 502);
+    if (!reader) throw new UpdateError('o GitHub não enviou o arquivo', 502);
     let received = 0;
     try {
       for (;;) {
@@ -157,10 +157,10 @@ async function run(info: UpdateInfo, name: string, sha256: string, abort: AbortC
 
     state = { ...state, phase: 'verifying' };
     if (info.installerSize && received !== info.installerSize) throw new UpdateError(`o download veio incompleto (${received} de ${info.installerSize} bytes)`, 502);
-    if (hash.digest('hex') !== sha256) throw new UpdateError('o arquivo baixado nao confere com o hash publicado pela release — nao foi instalado', 422);
+    if (hash.digest('hex') !== sha256) throw new UpdateError('o arquivo baixado não confere com o hash publicado pela release — não foi instalado', 422);
     // MZ: um instalador do Windows; pagina de erro em HTML com status 200 nao passa nem com hash "certo"
     const head = new Uint8Array(await Bun.file(partPath).slice(0, 2).arrayBuffer());
-    if (head[0] !== 0x4d || head[1] !== 0x5a) throw new UpdateError('o arquivo baixado nao e um instalador do Windows', 422);
+    if (head[0] !== 0x4d || head[1] !== 0x5a) throw new UpdateError('o arquivo baixado não é um instalador do Windows', 422);
 
     await rename(partPath, finalPath);
     // so' a versao nova fica: instaladores velhos somem para nao acumular dezenas de MB por release
@@ -187,10 +187,10 @@ async function run(info: UpdateInfo, name: string, sha256: string, abort: AbortC
  * mesma versao, devolve o estado atual). Tudo sai de `info`, nunca do cliente.
  */
 export async function startUpdateDownload(info: UpdateInfo): Promise<UpdateState> {
-  if (!info.available || !info.latest || !info.downloadUrl) throw new UpdateError('nao ha atualizacao disponivel', 409);
+  if (!info.available || !info.latest || !info.downloadUrl) throw new UpdateError('não há atualização disponível', 409);
   const m = ASSET_URL.exec(info.downloadUrl);
-  if (!m || m[1] !== info.latest) throw new UpdateError('o instalador da release nao esta no repositorio do app', 422);
-  if (!info.installerSha256) throw new UpdateError('esta release nao publicou o hash do instalador: baixe e instale manualmente', 422);
+  if (!m || m[1] !== info.latest) throw new UpdateError('o instalador da release não está no repositório do app', 422);
+  if (!info.installerSha256) throw new UpdateError('esta release não publicou o hash do instalador: baixe e instale manualmente', 422);
   if (job && job.version === info.latest) return getUpdateState();
   if (job) await cancelUpdateDownload();
   if (state.phase === 'ready' && state.version === info.latest && state.file) return getUpdateState();

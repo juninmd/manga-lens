@@ -6,6 +6,8 @@ import { readRarEntry, readRarIndex } from '../rar.ts';
 import { COMIC_INFO_RE, parseComicInfo, type ComicInfo } from '../comic-info.ts';
 import { pdfInfo, pdfIsText, pdfOutline, pdfPageCount, pdfPageLines } from '../pdf.ts';
 import { epubChapters, readEpub, readEpubChapter, type TextBlock } from '../epub.ts';
+import { plain } from '../../shared/text.ts';
+import { stampedCache } from '../stamped.ts';
 import { chapterBlocks, linesToParagraphs, parsePdfRange, pdfSections, readTextBook, textFormatOf } from '../text-book.ts';
 import type { ChapterRef, ContentType, PageRef, Provider, SeriesCard, SeriesDetail } from './types.ts';
 
@@ -57,6 +59,18 @@ async function listChapterFiles(dir: string): Promise<{ dirs: string[]; archives
   };
 }
 
+/**
+ * Numero do capitulo no nome do arquivo. "Vol 1 Cap 02" e' o capitulo 02: o primeiro
+ * numero do nome era o do volume, e a obra inteira aparecia como "Cap. 1".
+ */
+export function chapterNumber(name: string): string | undefined {
+  const marked = /(?:^|[^a-z])(?:cap[ií]tulo|chapter|cap|chap|ch|c|epis[oó]dio|episode|ep|issue|#)[\s._-]*(\d+(?:\.\d+)?)/i.exec(name)?.[1];
+  if (marked) return marked;
+  const number = /\d+(?:\.\d+)?/;
+  const withoutVolume = name.replace(/(^|[^a-z])(?:volume|vol|v|tomo)[\s._-]*\d+(?:\.\d+)?/gi, '$1');
+  return (number.exec(withoutVolume) ?? number.exec(name))?.[0];
+}
+
 async function chaptersOf(seriesDir: string): Promise<ChapterRef[]> {
   const { dirs, archives, images } = await listChapterFiles(seriesDir);
   const out: ChapterRef[] = [];
@@ -66,7 +80,7 @@ async function chaptersOf(seriesDir: string): Promise<ChapterRef[]> {
       id: encodePath(p),
       provider: 'local',
       seriesId: encodePath(seriesDir),
-      number: /(\d+(?:\.\d+)?)/.exec(name)?.[1],
+      number: chapterNumber(name),
       title: name,
       lang: 'local',
     });
@@ -128,28 +142,23 @@ export async function localPagePaths(chapterId: string): Promise<{ kind: 'dir' |
     return { kind: 'zip', base: path, names: cover ? [cover] : [] };
   }
   const rar = RAR_RE.test(path);
-  const hit = archivePages.get(path);
-  if (hit && hit.mtimeMs === st.mtimeMs && hit.size === st.size) return hit.located;
-  const names = rar ? (await readRarIndex(path)).map((e) => e.name) : (await readZipIndex(path)).map((e) => e.name);
-  const located = {
-    kind: rar ? ('rar' as const) : ('zip' as const),
+  return archivePages(path, async () => ({
+    kind: rar ? 'rar' : 'zip',
     base: path,
     // o CBR guarda a pagina com o separador do Windows; a ordem e' a do nome cheio
-    names: names.filter((n) => IMAGE_RE.test(n)).sort(natural),
-  };
-  archivePages.delete(path);
-  archivePages.set(path, { mtimeMs: st.mtimeMs, size: st.size, located });
-  while (archivePages.size > 8) archivePages.delete(archivePages.keys().next().value as string);
-  return located;
+    names: (rar ? await readRarIndex(path) : await readZipIndex(path)).map((e) => e.name).filter((n) => IMAGE_RE.test(n)).sort(natural),
+  }));
 }
 
 /**
  * Lista de paginas ja' ordenada de cada CBZ/CBR recente. A rota de pagina chama
  * `localPagePaths` a cada imagem; sem isto, cada uma refazia a ordenacao natural
- * de todos os nomes do arquivo (o topo do perfil da rota). Carimbo de mtime e
- * tamanho: arquivo trocado no disco e' relido.
+ * de todos os nomes do arquivo (o topo do perfil da rota).
  */
-const archivePages = new Map<string, { mtimeMs: number; size: number; located: { kind: 'zip' | 'rar'; base: string; names: string[] } }>();
+const archivePages = stampedCache<{ kind: 'zip' | 'rar'; base: string; names: string[] }>(8);
+/** ComicInfo e "este PDF e' texto?" da grade: reabrir N arquivos a cada busca pesaria. */
+const gridInfo = stampedCache<ComicInfo | null>(5000);
+const textPdf = stampedCache<boolean>(1000);
 
 /**
  * Id de capitulo de livro: os dois base64url separados por ponto. Ponto nao
@@ -171,13 +180,13 @@ export async function localBookBlocks(chapterId: string): Promise<TextBlock[]> {
   const token = href ? decodePath(href) : '';
   if (PDF_RE.test(path)) {
     const range = parsePdfRange(token, await pdfPageCount(path), PDF_TEXT_PAGES);
-    if (!range) throw new Error('este capitulo nao pertence a um livro');
+    if (!range) throw new Error('este capítulo não pertence a um livro');
     return pdfTextBlocks(path, range.first, range.end);
   }
   const index = Number(token);
-  if (!token || !Number.isInteger(index) || index < 0) throw new Error('este capitulo nao pertence a um livro');
+  if (!token || !Number.isInteger(index) || index < 0) throw new Error('este capítulo não pertence a um livro');
   if (textFormatOf(path)) return chapterBlocks((await readTextBook(path)).chapters[index]);
-  throw new Error('este capitulo nao pertence a um livro');
+  throw new Error('este capítulo não pertence a um livro');
 }
 
 /** Um "capitulo" de PDF de texto: as paginas `[first, end)`, ja' em paragrafos. */
@@ -249,8 +258,8 @@ async function cardFor(path: string, info?: ComicInfo | null): Promise<SeriesCar
     };
   }
   if (TEXT_RE.test(path)) {
-    // so' o FB2 traz titulo dentro do arquivo; TXT e Markdown valem pelo nome
-    const book = /\.fb2$/i.test(path) ? await readTextBook(path).catch(() => null) : null;
+    // FB2 e Markdown trazem titulo dentro do arquivo, como no detalhe; TXT vale pelo nome
+    const book = /\.(fb2|md|markdown)$/i.test(path) ? await readTextBook(path).catch(() => null) : null;
     return {
       id: encodePath(path),
       provider: 'local',
@@ -285,6 +294,24 @@ async function cardFor(path: string, info?: ComicInfo | null): Promise<SeriesCar
 }
 
 /**
+ * Card da grade. O `Manga` do ComicInfo decide a aba, como no detalhe; o titulo continua o
+ * do arquivo — dois volumes soltos da mesma `Series` virariam o mesmo card. CBR fica de
+ * fora: abrir RAR passa por WASM e a extensao ja' acerta a aba dele.
+ */
+async function gridCard(path: string): Promise<SeriesCard> {
+  if (EPUB_RE.test(path) || TEXT_RE.test(path) || PDF_RE.test(path)) return cardFor(path);
+  const source = FILE_RE.test(path) ? path : (await listChapterFiles(path)).archives[0];
+  const info = source && /\.(cbz|zip)$/i.test(source) ? await gridInfo(source, () => comicInfoOf(source)).catch(() => null) : null;
+  return cardFor(path, info && { manga: info.manga, lang: info.lang });
+}
+
+/** PDF de texto nao tem imagem de capa: pedir so' rendia um 415 no console e a capa tipografica. */
+async function withRealCover(card: SeriesCard): Promise<SeriesCard> {
+  const path = decodePath(card.id);
+  return PDF_RE.test(path) && (await isTextPdf(path)) ? { ...card, cover: undefined } : card;
+}
+
+/**
  * O EPUB ja' traz titulo, autor, idioma e a ordem de leitura: aqui o spine vira
  * a lista de capitulos e cada item guarda seu proprio href. `text: true` e' o
  * que manda o app abrir o leitor de livro em vez do leitor de paginas.
@@ -297,7 +324,7 @@ async function epubDetail(path: string, id: string): Promise<SeriesDetail> {
     provider: 'local',
     seriesId: id,
     number: String(i + 1),
-    title: ref.title ?? `Capitulo ${i + 1}`,
+    title: ref.title ?? `Capítulo ${i + 1}`,
     // `lang` aqui e' o idioma da PUBLICACAO no painel, que filtra a lista por ele;
     // o idioma do livro vai em `origin`, que e' quem escolhe o pipeline de traducao
     lang: 'local',
@@ -347,13 +374,15 @@ async function textDetail(path: string, id: string): Promise<SeriesDetail> {
   };
 }
 
+const isTextPdf = (path: string): Promise<boolean> => textPdf(path, () => pdfIsText(path)).catch(() => false);
+
 /**
  * PDF de texto (livro exportado, nao escaneado): nao ha' bitmap para o leitor de
  * paginas mostrar, entao ele abre no leitor de livro, de `PDF_TEXT_PAGES` em
  * `PDF_TEXT_PAGES` paginas. `null` = PDF escaneado, que segue no leitor de paginas.
  */
 async function pdfTextDetail(path: string, id: string): Promise<SeriesDetail | null> {
-  if (!(await pdfIsText(path).catch(() => false))) return null;
+  if (!(await isTextPdf(path))) return null;
   const total = await pdfPageCount(path);
   // o sumario (marcadores) do PDF vira a lista de capitulos; sem ele, blocos de paginas
   const sections = pdfSections(await pdfOutline(path), total, PDF_TEXT_PAGES);
@@ -392,26 +421,27 @@ export const local: Provider = {
   supports: ['q', 'page'],
 
   async search(f) {
-    const dirs = await seriesDirs();
-    const q = (f.q ?? '').toLowerCase();
-    const matched = dirs.filter((d) => !q || basename(d).toLowerCase().includes(q));
+    const paths = await seriesDirs();
+    const q = plain(f.q ?? '').trim();
     const limit = f.limit ?? 24;
     const start = ((f.page ?? 1) - 1) * limit;
-    // a grade NAO le ComicInfo: seriam N arquivos abertos por pagina de busca.
-    // O palpite pela extensao ja' poe cada obra na aba certa; o detalhe refina.
-    // Numa aba especifica o corte vem ANTES da paginacao: cortar depois devolvia
-    // 3 livros numa pagina de 24 porque os outros 21 eram manga.
-    if (f.contentType) {
-      const all = await Promise.all(matched.map((d) => cardFor(d)));
-      const only = all.filter((c) => c.contentType === f.contentType);
-      return { items: only.slice(start, start + limit), total: only.length };
-    }
-    const items = await Promise.all(matched.slice(start, start + limit).map((d) => cardFor(d)));
-    return { items, total: matched.length };
+    // o corte por aba e por busca vem ANTES da paginacao: cortar depois devolvia 3 livros
+    // numa pagina de 24 porque os outros 21 eram manga. A busca olha tambem o titulo do
+    // card: o arquivo de um EPUB costuma ser um slug ("pg1234.epub").
+    const cards = q || f.contentType ? await Promise.all(paths.map(gridCard)) : null;
+    const matched = cards?.filter(
+      (c) =>
+        (!f.contentType || c.contentType === f.contentType) &&
+        (!q || plain(basename(decodePath(c.id))).includes(q) || plain(c.title).includes(q)),
+    );
+    const page = matched ? matched.slice(start, start + limit) : await Promise.all(paths.slice(start, start + limit).map(gridCard));
+    return { items: await Promise.all(page.map(withRealCover)), total: (matched ?? paths).length };
   },
 
   async series(id) {
     const path = assertInsideLibrary(decodePath(id));
+    // obra que saiu do disco: sem conferir, um favorito antigo abria um painel fantasma
+    await stat(path);
     if (EPUB_RE.test(path)) return epubDetail(path, id);
     if (TEXT_RE.test(path)) return textDetail(path, id);
     if (PDF_RE.test(path)) {

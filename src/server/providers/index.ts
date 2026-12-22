@@ -1,5 +1,6 @@
 import { HttpError } from '../http.ts';
 import { config } from '../config.ts';
+import { plain } from '../../shared/text.ts';
 import { mangadex } from './mangadex.ts';
 import { mangapill } from './mangapill.ts';
 import { weebcentral } from './weebcentral.ts';
@@ -53,6 +54,8 @@ export interface AggregatedSearch {
   perProvider: Record<string, number>;
   /** Fontes puladas por terem falhado ha' pouco (ver `cooldownUntil`). */
   skipped: string[];
+  /** Alguma fonte ainda tem (ou pode ter) resultado na pagina seguinte. */
+  hasMore: boolean;
 }
 
 /**
@@ -78,10 +81,7 @@ export function resetProviderCooldown(): void {
  * "Naruto - Rocket (Doujinshi)" e' outra obra. Juntar isso seria perder material.
  */
 function titleKey(title: string): string {
-  return title
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '') // acentos soltos pelo NFD
-    .toLowerCase()
+  return plain(title)
     .replace(/[‘’ʼ]/g, "'") // apostrofo curvo -> reto
     .replace(/[:‐-―-]+/g, ' ') // ":" e a familia do travessao -> espaco
     .replace(/[^a-z0-9' ]+/g, ' ')
@@ -158,6 +158,7 @@ export async function searchAll(ids: string[], filters: SearchFilters): Promise<
   const items: SeriesCard[] = [];
   const errors: AggregatedSearch['errors'] = [];
   const perProvider: Record<string, number> = {};
+  let hasMore = false;
 
   settled.forEach((r, i) => {
     const provider = chosen[i]!;
@@ -169,6 +170,9 @@ export async function searchAll(ids: string[], filters: SearchFilters): Promise<
         ? r.value.items.filter((it) => (it.contentType ?? provider.contentType) === filters.contentType)
         : r.value.items;
       perProvider[provider.id] = filtered.length;
+      // sem total declarado, so' uma pagina vazia diz que acabou
+      const seen = (filters.page ?? 1) * (filters.limit ?? 24);
+      if (r.value.total === undefined ? r.value.items.length : seen < r.value.total) hasMore = true;
       items.push(...filtered);
     } else {
       perProvider[provider.id] = 0;
@@ -191,7 +195,7 @@ export async function searchAll(ids: string[], filters: SearchFilters): Promise<
     for (const l of lists) if (l[i]) interleaved.push(l[i]!);
   }
 
-  return { items: interleaved, errors, perProvider, skipped };
+  return { items: interleaved, errors, perProvider, skipped, hasMore };
 }
 
 export type { ContentType, Provider, SearchFilters, SeriesCard };
