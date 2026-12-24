@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 
 // state.ts guarda tudo num modulo singleton (`store`) que le do localStorage no
 // import — precisa de um `localStorage` global antes de importar o modulo.
@@ -55,6 +55,9 @@ function clearAll(): void {
 
 describe('exportStore / importStore', () => {
   beforeEach(() => clearAll());
+  // o modulo `state` e' compartilhado entre arquivos de teste: o que sobra aqui
+  // contaminava o backup do state-mirror quando ele rodava depois
+  afterAll(() => clearAll());
 
   test('round-trip: exportar e importar num store limpo restaura tudo identico', () => {
     populate();

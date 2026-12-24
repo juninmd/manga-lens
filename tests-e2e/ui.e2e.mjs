@@ -143,6 +143,32 @@ describe('leitor', () => {
     await context.close();
   });
 
+  test('progresso por capítulo aparece na obra e em continuar lendo', async () => {
+    const { page, context, errors } = await open();
+    await openReader(page);
+    await page.keyboard.press('ArrowDown');
+    await page.waitForFunction(
+      () => {
+        const progress = JSON.parse(localStorage.getItem('manga-lens:v1') ?? '{}').progress ?? {};
+        return Object.values(progress).some((p) => p.page === 1 && p.pages === 3);
+      },
+      null,
+      { timeout: 5_000 },
+    );
+    await page.keyboard.press('Escape');
+    await page.locator('.ml-series.is-open').waitFor();
+    await page.waitForFunction(() => document.querySelector('.ml-series .ml-chapter.is-current small')?.textContent?.includes('lido até 2/3 (67%)'));
+    await page.locator('.ml-series .ml-chapter.is-current .ml-chapter-check').click();
+    await page.waitForFunction(() => document.querySelector('.ml-read-progress')?.getAttribute('aria-valuenow') === '50');
+    await page.goto(BASE);
+    const bar = page.locator('.ml-resume-progress').first();
+    await bar.waitFor({ timeout: 20_000 });
+    assert.equal(await bar.getAttribute('aria-valuenow'), '67');
+    assert.match(await page.locator('.ml-resume small').first().innerText(), /2\/3 · 67%/);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   test('? mostra os atalhos e Esc fecha so a lista', async () => {
     const { page, context } = await open();
     await openReader(page);

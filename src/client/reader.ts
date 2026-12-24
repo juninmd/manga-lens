@@ -1067,6 +1067,7 @@ export class Reader {
         title: this.detail.title,
         cover: this.detail.cover,
         contentType: this.detail.contentType,
+        pages: this.pages.length,
       });
       // chegou na ultima pagina: o capitulo conta como lido. No modo dupla `page`
       // e' a primeira da folha; a ultima folha [8,9] de 10 paginas nunca marcava.
