@@ -75,6 +75,32 @@ describe('numero do capitulo', () => {
   });
 });
 
+describe('capitulos em pastas com ponto no nome', () => {
+  test('o nome inteiro vale: numero certo, titulo completo e 10.5 depois do 10', async () => {
+    const dir = join(box, 'pontos', 'Obra');
+    const folders = ['Cap. 01', 'Cap. 2', 'Cap. 10', 'Cap. 10.5', 'Vol. 2 Cap. 11 - Fim'];
+    for (const f of folders) {
+      await mkdir(join(dir, f), { recursive: true });
+      await writeFile(join(dir, f, '001.jpg'), 'x');
+    }
+    await writeFile(join(dir, 'Cap. 03.cbz'), cbz());
+    config.localRoots.push(join(box, 'pontos'));
+    try {
+      const { chapters } = await local.series(encodePath(dir));
+      expect(chapters.map((c) => [c.number, c.title])).toEqual([
+        ['01', 'Cap. 01'],
+        ['2', 'Cap. 2'],
+        ['03', 'Cap. 03'],
+        ['10', 'Cap. 10'],
+        ['10.5', 'Cap. 10.5'],
+        ['11', 'Vol. 2 Cap. 11 - Fim'],
+      ]);
+    } finally {
+      config.localRoots.pop();
+    }
+  });
+});
+
 describe('arquivo que saiu da biblioteca', () => {
   test.each(['/api/series?provider=local&id=', '/api/pages?provider=local&chapter=', '/api/local/page?i=0&c='])('%s responde 404 sem mostrar o caminho', async (path) => {
     const res = await server.fetch(new Request(`http://127.0.0.1${path}${encodePath(join(root, 'sumiu.cbz'))}`));
