@@ -18,6 +18,7 @@ import {
   favorites,
   importStore,
   isFavorite,
+  progressPercent,
   readCount,
   recentReads,
   toggleFavorite,
@@ -956,11 +957,17 @@ export class Catalog {
     };
     shelf(
       'Continuar lendo',
-      recent.map((r) =>
-        this.shelfItem({ ...r, id: r.seriesId }, `${r.chapterLabel} · pág. ${r.page + 1}`, `${r.title} — ${r.chapterLabel}, página ${r.page + 1}`, () =>
-          this.handlers.onResume(r.provider, r.seriesId),
-        ),
-      ),
+      recent.map((r) => {
+        const pct = progressPercent(r.page, r.pages);
+        const where = pct === null ? `pág. ${r.page + 1}` : `pág. ${r.page + 1}/${r.pages} · ${pct}%`;
+        return this.shelfItem(
+          { ...r, id: r.seriesId },
+          `${r.chapterLabel} · ${where}`,
+          `${r.title} — ${r.chapterLabel}, página ${r.page + 1}${r.pages ? ` de ${r.pages}` : ''}`,
+          () => this.handlers.onResume(r.provider, r.seriesId),
+          pct === null ? null : { percent: pct, label: `progresso de ${r.title}` },
+        );
+      }),
     );
     shelf(
       'Marcadores',
@@ -982,13 +989,34 @@ export class Catalog {
     if (recent.length || marks.length || favs.length) this.grid.append(el('h2', { class: 'ml-section' }, 'Catálogo'));
   }
 
-  private shelfItem(saved: { provider: string; id: string; title: string; cover?: string }, note: string, title: string, onclick: () => void): HTMLElement {
+  private shelfItem(
+    saved: { provider: string; id: string; title: string; cover?: string },
+    note: string,
+    title: string,
+    onclick: () => void,
+    progress?: { percent: number; label: string } | null,
+  ): HTMLElement {
     return el(
       'button',
       { class: 'ml-resume', title, onclick },
       this.storedCover(saved.provider, saved.id, saved.cover, saved.title),
       el('span', {}, saved.title),
       el('small', {}, note),
+      progress
+        ? el(
+            'div',
+            {
+              class: 'ml-progress ml-resume-progress',
+              role: 'progressbar',
+              'aria-label': progress.label,
+              'aria-valuemin': '0',
+              'aria-valuemax': '100',
+              'aria-valuenow': String(progress.percent),
+              'aria-valuetext': `${progress.percent}%`,
+            },
+            el('div', { class: 'ml-progress-fill', style: { width: `${progress.percent}%` } }),
+          )
+        : null,
     );
   }
 

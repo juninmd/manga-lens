@@ -10,6 +10,7 @@ import {
   markChapterRead,
   markChaptersSeen,
   markUpTo,
+  progressPercent,
   toggleFavorite,
   updateStoredSeries,
 } from './state.ts';
@@ -19,6 +20,20 @@ export class SeriesPanel {
   private detail?: SeriesDetail;
   private lang = '';
   private readSummary = el('span', {});
+  private readFill = el('div', { class: 'ml-progress-fill' });
+  private readBar = el(
+    'div',
+    {
+      class: 'ml-progress ml-read-progress',
+      role: 'progressbar',
+      'aria-label': 'progresso da obra',
+      'aria-valuemin': '0',
+      'aria-valuemax': '100',
+      'aria-valuenow': '0',
+      hidden: true,
+    },
+    this.readFill,
+  );
   /** um atualizador por linha: marcar capitulo mexe na linha, nao na lista toda */
   private rowSyncs: (() => void)[] = [];
   /** lista atual, para o chip de idioma trocar so' ela e nao o painel inteiro */
@@ -193,6 +208,7 @@ export class SeriesPanel {
         'div',
         { class: 'ml-read-summary' },
         this.readSummary,
+        this.readBar,
         el(
           'button',
           {
@@ -353,7 +369,14 @@ export class SeriesPanel {
     const chapters = this.chaptersForLang();
     const read = chapters.filter((c) => isChapterRead(d.provider, d.id, c.id));
     const total = this.distinctCount(chapters);
-    this.readSummary.textContent = `${this.distinctCount(read).toLocaleString('pt-BR')} de ${total.toLocaleString('pt-BR')} ${total === 1 ? 'capítulo lido' : 'capítulos lidos'}`;
+    const done = this.distinctCount(read);
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    const label = `${done.toLocaleString('pt-BR')} de ${total.toLocaleString('pt-BR')} ${total === 1 ? 'capítulo lido' : 'capítulos lidos'}`;
+    this.readSummary.textContent = label;
+    this.readBar.hidden = total <= 0;
+    this.readFill.style.width = `${pct}%`;
+    this.readBar.setAttribute('aria-valuenow', String(pct));
+    this.readBar.setAttribute('aria-valuetext', `${label} (${pct}%)`);
   }
 
   private chapterList(currentId?: string): HTMLElement {
@@ -422,8 +445,10 @@ export class SeriesPanel {
     // clique no chip de idioma. Renderiza em blocos: o resto entra quando a
     // sentinela no fim da lista aparece na rolagem. Contadores e "ate aqui"
     // continuam usando `chapters` inteiro, nao so' as linhas em tela.
+    const saved = getProgress(d.provider, d.id);
     const renderRow = (i: number): void => {
       const c = chapters[i]!;
+      const pagePct = c.id === saved?.chapterId ? progressPercent(saved.page, saved.pages) : null;
       const check = el(
         'button',
         {
@@ -453,7 +478,14 @@ export class SeriesPanel {
           el(
             'small',
             {},
-            [c.group, relativeDate(c.publishedAt), c.pages ? `${c.pages} pág.` : ''].filter(Boolean).join(' · '),
+            [
+              c.group,
+              relativeDate(c.publishedAt),
+              c.pages ? `${c.pages} pág.` : '',
+              pagePct !== null ? `lido até ${Math.min(saved!.page + 1, saved!.pages!)}/${saved!.pages} (${pagePct}%)` : '',
+            ]
+              .filter(Boolean)
+              .join(' · '),
           ),
         ),
         el(

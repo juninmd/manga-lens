@@ -83,6 +83,8 @@ export interface Progress {
   provider: string;
   cover?: string;
   contentType?: ContentType;
+  /** total de páginas do capítulo; ausente em progresso salvo por versões antigas */
+  pages?: number;
   at: number;
 }
 
@@ -298,9 +300,17 @@ export function saveProgress(p: Omit<Progress, 'at'>): void {
     provider: p.provider,
     cover: p.cover,
     contentType: p.contentType,
+    pages: p.pages,
     at: Date.now(),
   };
   persist();
+}
+
+/** Fração lida (0..100) da página atual no capítulo; null sem total conhecido. */
+export function progressPercent(page: number, pages?: number): number | null {
+  if (!pages || !Number.isFinite(pages) || pages < 1) return null;
+  const clamped = Math.min(Math.max(Number.isFinite(page) ? page : 0, 0), pages - 1);
+  return Math.round(((clamped + 1) / pages) * 100);
 }
 
 export const getProgress = (provider: string, seriesId: string): Progress | undefined =>
