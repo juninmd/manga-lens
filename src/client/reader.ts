@@ -19,6 +19,7 @@ import { el, langLabel, saveBlob, toast } from './ui.ts';
 import { canDownload, chapterLabel } from './download-queue.ts';
 import { closeShortcutHelp, MANGA_SHORTCUTS, shortcutHelpOpen, toggleShortcutHelp } from './shortcuts.ts';
 import { edits } from './edits.ts';
+import { Film } from './film.ts';
 import {
   hasBookmark,
   isFavorite,
@@ -64,7 +65,10 @@ export class Reader {
   );
   /** @internal usado pelos modulos reader-* */
   viewer: Viewer;
-  private film = el('div', { class: 'ml-film' });
+  private film = new Film(
+    (page) => this.viewer.goToPage(page),
+    () => Promise.all(this.viewer.visibleSheets().map((s) => imageReady(s.img))),
+  );
   private zoomLabel = el('span', { class: 'ml-zoom-label' }, '100%');
   private zoomRange = el('input', {
     class: 'ml-range',
@@ -826,7 +830,7 @@ export class Reader {
     const nextBtn = el('button', { class: 'ml-btn ml-btn-ghost', onclick: () => this.turn(1), title: 'Próxima página', 'aria-label': 'Próxima página' }, '›');
     // celular: uma linha so' — setas nas bordas, filme no meio; capitulo troca pelo popover ou no fim da folha
     if (this.compact) {
-      return el('footer', { class: 'ml-reader-bottom is-compact' }, prevBtn, this.film, nextBtn);
+      return el('footer', { class: 'ml-reader-bottom is-compact' }, prevBtn, this.film.el, nextBtn);
     }
     return el(
       'footer',
@@ -837,7 +841,7 @@ export class Reader {
         el('button', { class: 'ml-btn ml-btn-ghost', onclick: () => this.prevChapter(), title: 'Capítulo anterior', 'aria-label': 'Capítulo anterior' }, '« cap'),
         prevBtn,
       ),
-      this.film,
+      this.film.el,
       el(
         'div',
         { class: 'ml-bottom-nav' },
@@ -953,7 +957,7 @@ export class Reader {
     void this.checkAi();
     clearInterval(this.aiTimer);
     this.aiTimer = window.setInterval(() => void this.checkAi(), 60_000);
-    this.film.innerHTML = '';
+    this.film.clear();
     this.pageLabel.textContent = 'carregando...';
     this.stageLoading.classList.add('is-visible');
 
@@ -968,7 +972,8 @@ export class Reader {
       // ajuste antes das paginas: aplicar depois zerava a rolagem da tira e perdia o startPage
       this.viewer.applyFit(store.settings.fit);
       this.viewer.setPages(pages, startPage);
-      this.buildFilm();
+      this.film.build(pages);
+      this.film.setCurrent(this.viewer.currentPage);
       this.paintOverlays();
       this.autoStartTranslate(gen);
     } catch (err) {
@@ -977,7 +982,7 @@ export class Reader {
       // anterior no palco faria o OCR gravar pagina velha sob a chave do novo
       this.pages = [];
       this.viewer.setPages([], 0);
-      this.film.innerHTML = '';
+      this.film.clear();
       this.pageLabel.textContent = 'falhou';
       toast(`capítulo não abriu: ${humanizeError(err)}`, 'error');
     } finally {
@@ -1027,21 +1032,6 @@ export class Reader {
     this.onExit();
   }
 
-  private buildFilm(): void {
-    this.film.innerHTML = '';
-    this.pages.forEach((p, i) => {
-      this.film.append(
-        el(
-          'button',
-          { class: 'ml-thumb', dataset: { page: String(i) }, onclick: () => this.viewer.goToPage(i) },
-          // mesmo CORS do sheet: resposta cacheada sem cabecalhos deixava o canvas do OCR tainted
-          el('img', { src: p.url, loading: 'lazy', decoding: 'async', crossorigin: 'anonymous', alt: `página ${i + 1}` }),
-          el('span', {}, String(i + 1)),
-        ),
-      );
-    });
-  }
-
   private onPageChange(page: number): void {
     // capitulo que nao abriu nao tem pagina: sem esta guarda o `page >= length-1`
     // abaixo daria verdadeiro em 0 >= -1 e marcaria como lido o que nunca abriu
@@ -1054,8 +1044,7 @@ export class Reader {
     // capitulo continua em fundo e pinta a pagina nova quando chegar nela
     if (this.runScope === 'page') this.ocrAbort?.abort();
     this.pageLabel.textContent = `${page + 1} / ${this.pages.length}`;
-    for (const t of this.film.children) t.classList.toggle('is-current', t.getAttribute('data-page') === String(page));
-    this.film.querySelector('.is-current')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    this.film.setCurrent(page);
     this.refreshBookmark();
     if (this.detail && this.chapter) {
       saveProgress({
