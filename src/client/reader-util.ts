@@ -98,5 +98,15 @@ export interface RunStats {
   failed: string[];
 }
 
+/** O tradutor (ou quem le) ja' decidiu este balao: com texto, ou vazio de proposito. */
+export const isSettled = (b: { pt?: string; edited?: boolean }): boolean => b.pt !== undefined || Boolean(b.edited);
+
+const count = <T>(list: T[], test: (item: T) => boolean): number => list.filter(test).length;
+
+/** Quantos baloes da pagina sairam, e quantos o tradutor deixou sem resposta. */
+export function tallyBalloons(blocks: { pt?: string; edited?: boolean }[]): { translated: number; failed: number } {
+  return { translated: count(blocks, (b) => Boolean(b.pt?.trim())), failed: count(blocks, (b) => !isSettled(b)) };
+}
+
 export const normalizeSame = (a: string, b: string): boolean => a.replace(/\s+/g, ' ').trim().toLowerCase() === b.replace(/\s+/g, ' ').trim().toLowerCase();
 

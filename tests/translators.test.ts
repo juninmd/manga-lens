@@ -130,8 +130,8 @@ describe('translateWithEngine', () => {
       ],
       'en',
     );
-    expect(out).toHaveLength(2);
-    expect(out.filter((o) => o.pt)).toHaveLength(1);
+    // o que falhou fica de fora: `pt` vazio e' reservado para "deixe a arte original"
+    expect(out).toEqual([{ id: 1, pt: 'traduzido' }]);
   });
 
   test('idioma de origem conhecido vai mapeado; desconhecido vira auto', async () => {

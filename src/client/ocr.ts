@@ -17,6 +17,7 @@ export interface BalloonMask {
 export interface OcrBlock {
   id: number;
   text: string;
+  /** ausente = ainda sem resposta do tradutor; vazio = ruido ou som, a arte original fica */
   pt?: string;
   confidence: number;
   x: number;
@@ -1102,7 +1103,8 @@ export async function translateBlocks(
   // motor de visao: o original so' existe na resposta — sem ele o "ver original" fica vazio
   return blocks.map((b) => {
     const t = map.get(b.id);
-    return { ...b, pt: t?.pt ?? '', text: t?.orig?.trim() || b.text };
+    // sem resposta fica `undefined`, e nao vazio: vazio e' o tradutor dizendo que ali nao ha' fala
+    return { ...b, pt: t?.pt, text: t?.orig?.trim() || b.text };
   });
 }
 
