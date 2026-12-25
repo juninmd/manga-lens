@@ -264,5 +264,6 @@ export async function translateWithEngine(
   // um bloco perdido e' aceitavel; o motor inteiro fora do ar precisa virar erro
   // para o modo automatico saber que tem de tentar o proximo
   if (attempted > 0 && failed === attempted) throw new Error(lastError || `${engine} indisponível`);
-  return results.map((r) => ({ id: r.id, pt: r.pt }));
+  // o bloco que falhou fica de fora: `pt` vazio quer dizer "deixe a arte original"
+  return results.filter((r) => !r.failed).map((r) => ({ id: r.id, pt: r.pt }));
 }

@@ -47,7 +47,7 @@ import { OcrModelError } from './ocr-worker.ts';
 import { numberedPage } from './page-image.ts';
 import { speakablePage } from './reader-speech.ts';
 import { Speaker } from './tts.ts';
-import { FITS, MODES, iconLabel, imageReady, loadPageImage, plural, type RunCtx, type RunStats } from './reader-util.ts';
+import { FITS, MODES, iconLabel, imageReady, isSettled, loadPageImage, plural, tallyBalloons, type RunCtx, type RunStats } from './reader-util.ts';
 import { buildChatInput, closeChat, openChat, pushMessage } from './reader-chat.ts';
 import { checkBalloonHover, editScope, findBlockAt, hideTooltip, scheduleHideTooltip, showTooltip } from './reader-tooltip.ts';
 import { Lens } from './lens.ts';
@@ -1500,8 +1500,8 @@ export class Reader {
     // o modelo de visao le a imagem: sem ela nao ha' traducao, cache ou nao
     const needsImage = ctx.mode === 'vision' || (ctx.mode === 'ai' && store.settings.aiSeesPage);
     // ja' traduzida com este motor/idioma e sem lote vazio: nem carrega a imagem
-    if (cached && this.translatedAs.get(key) === ctx.stamp && cached.every((b) => b.pt?.trim() || b.edited)) {
-      stats.translated += cached.length;
+    if (cached && this.translatedAs.get(key) === ctx.stamp && cached.every(isSettled)) {
+      stats.translated += tallyBalloons(cached).translated;
       return null;
     }
     let img = visibleImg.get(page);
@@ -1520,11 +1520,11 @@ export class Reader {
       this.translatedAs.set(key, ctx.stamp);
       return null;
     }
-    // ja' traduzida com este motor/idioma: so' refaz o que voltou vazio
+    // ja' traduzida com este motor/idioma: so' refaz o que ficou sem resposta
     // balao corrigido para vazio ("deixar o original") esta' resolvido: nao volta ao tradutor
-    const pending = this.translatedAs.get(key) === ctx.stamp ? blocks.filter((b) => !b.pt?.trim() && !b.edited) : blocks;
+    const pending = this.translatedAs.get(key) === ctx.stamp ? blocks.filter((b) => !isSettled(b)) : blocks;
     if (!pending.length) {
-      stats.translated += blocks.length;
+      stats.translated += tallyBalloons(blocks).translated;
       return null;
     }
     return { blocks, pending, img };
@@ -1569,10 +1569,10 @@ export class Reader {
     this.ocrCache.set(key, merged);
     this.trimCache();
     this.translatedAs.set(key, ctx.stamp);
-    // lote que o servidor nao conseguiu traduzir volta com `pt` vazio: nao e' sucesso
-    const ok = merged.filter((b) => b.pt?.trim()).length;
-    stats.translated += ok;
-    stats.failedBalloons += merged.length - ok;
+    // balao que o servidor nao conseguiu traduzir volta sem `pt`; vazio e' ruido ou som, nao falha
+    const tally = tallyBalloons(merged);
+    stats.translated += tally.translated;
+    stats.failedBalloons += tally.failed;
     this.paintOverlays();
   }
 
