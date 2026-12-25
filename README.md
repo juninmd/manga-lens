@@ -18,7 +18,7 @@ e um visualizador no estilo Picasa. Nada sai da sua máquina além do texto reco
 
 <br/>
 
-<img src=".github/assets/screenshots/home.png" alt="Tela principal do MangaLens com três obras da biblioteca local de teste" width="860" />
+<img src=".github/assets/screenshots/home.png" alt="Tela principal do MangaLens com a fileira Continuar lendo, com o progresso de cada obra, e o catálogo de capas" width="860" />
 
 </div>
 
@@ -65,17 +65,17 @@ e um visualizador no estilo Picasa. Nada sai da sua máquina além do texto reco
 
 <table>
 <tr>
-<td width="100%"><img src=".github/assets/screenshots/home.png" alt="Catálogo com três obras da biblioteca local de teste, com só a fonte local marcada" /><br/><b>Catálogo</b> &ndash; a busca percorre as fontes marcadas em <b>Fontes</b>; aqui, só a biblioteca local.</td>
+<td width="100%"><img src=".github/assets/screenshots/series.png" alt="Painel de uma obra com capa, resumo, botão continuar e a lista de capítulos com o progresso" /><br/><b>Obra</b> &ndash; resumo, capítulos lidos e o botão que continua de onde você parou.</td>
 </tr>
 </table>
 
 <table>
 <tr>
-<td width="50%"><img src=".github/assets/screenshots/reader-original.png" alt="Página de HQ de teste no leitor, com os balões em inglês" /><br/><b>Original</b> &ndash; a página como veio do arquivo.</td>
-<td width="50%"><img src=".github/assets/screenshots/reader-translated.png" alt="A mesma página com os balões e a legenda em português, na letra e na cor do balão original" /><br/><b>Traduzido</b> &ndash; a fala letreirada dentro do balão; a onomatopeia desenhada fica como arte.</td>
+<td width="50%"><img src=".github/assets/screenshots/reader-original.png" alt="Leitor com uma página de teste, balões em inglês e o filme de miniaturas no rodapé" /><br/><b>Original</b> &ndash; a página como veio do arquivo.</td>
+<td width="50%"><img src=".github/assets/screenshots/reader-translated.png" alt="A mesma página com os balões em português e o aviso de capítulo traduzido na barra" /><br/><b>Traduzido</b> &ndash; a fala letreirada dentro do balão, no capítulo inteiro.</td>
 </tr>
 <tr>
-<td width="50%"><img src=".github/assets/screenshots/books-shelf.png" alt="Aba Livro com títulos do Project Gutenberg em capas tipográficas" /><br/><b>Livros</b> &ndash; acervo em domínio público e a sua pasta, na aba <b>Livro</b>.</td>
+<td width="50%"><img src=".github/assets/screenshots/books-shelf.png" alt="Aba Livro com quatro livros da pasta local em capas tipográficas" /><br/><b>Livros</b> &ndash; acervo em domínio público e a sua pasta, na aba <b>Livro</b>.</td>
 <td width="50%"><img src=".github/assets/screenshots/book-bilingual.png" alt="Leitor de livro em papel sépia com o original à esquerda e a tradução à direita" /><br/><b>Bilíngue</b> &ndash; original e tradução lado a lado, parágrafo a parágrafo.</td>
 </tr>
 </table>
@@ -86,7 +86,7 @@ e um visualizador no estilo Picasa. Nada sai da sua máquina além do texto reco
 </tr>
 </table>
 
-<sub>Capturas do app em modo web (`bun run dev`). A primeira usa a biblioteca local de teste, com fontes online desligadas. A HQ e a tira das capturas do leitor são sintéticas (desenhadas para o teste, sem obra real); a HQ foi traduzida pelo motor Google; o livro é <i>Dracula</i> (1897), em domínio público, vindo do Project Gutenberg.</sub>
+<sub>Capturas do app em modo web (`bun run dev`), com uma biblioteca local de teste e as fontes online desligadas. As páginas e os livros foram inventados para as capturas, sem obra real. O OCR é o do app; a tradução veio de um servidor local de teste no lugar da IA.</sub>
 
 ## 🚀 Rodando
 
