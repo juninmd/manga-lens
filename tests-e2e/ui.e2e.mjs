@@ -209,6 +209,23 @@ describe('janelas globais', () => {
   });
 });
 describe('opcoes e IA', () => {
+  test('modelo de OCR que nao baixa para a traducao com aviso, em vez de travar em 0%', async () => {
+    const { page, context, errors } = await open();
+    let requests = 0;
+    await page.route('**/api/tessdata/**', (route) => {
+      requests++;
+      return route.fulfill({ status: 502, body: 'sem rede' });
+    });
+    await openReader(page);
+    await page.getByRole('button', { name: 'Traduzir', exact: true }).click();
+    await page.getByText(/o modelo de OCR \(.+\) não carregou/).first().waitFor({ timeout: 15_000 });
+    await page.getByRole('button', { name: 'Traduzir', exact: true }).waitFor();
+    // um lote so' (3 workers x 3 modelos): para na primeira pagina, sem repetir nas outras
+    assert.ok(requests <= 9, `${requests} pedidos do modelo`);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   test('popover de opcoes do leitor troca o modo de traducao', async () => {
     const { page, context, errors } = await open();
     await openReader(page);

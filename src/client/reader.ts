@@ -43,6 +43,7 @@ import {
   translateBlocks,
   type OcrBlock,
 } from './ocr.ts';
+import { OcrModelError } from './ocr-worker.ts';
 import { numberedPage } from './page-image.ts';
 import { speakablePage } from './reader-speech.ts';
 import { Speaker } from './tts.ts';
@@ -1407,6 +1408,7 @@ export class Reader {
   ): Promise<boolean> {
     let done = 0;
     let cancelled = false;
+    let modelError: OcrModelError | undefined;
     const inFlight = new Set<Promise<void>>();
     const pageTag = (page: number): string => (chapter.id === this.chapter?.id ? `pág. ${page + 1}` : `cap. ${chapter.number ?? '?'} pág. ${page + 1}`);
     const bump = (): void => {
@@ -1432,6 +1434,10 @@ export class Reader {
       } catch (err) {
         if (isAbortError(err)) {
           cancelled = true;
+          break;
+        }
+        if (err instanceof OcrModelError) {
+          modelError = err;
           break;
         }
         fail(page, err);
@@ -1460,6 +1466,13 @@ export class Reader {
     await Promise.all(inFlight);
     if (cancelled) {
       if (!ahead) this.setStatus(`tradução cancelada (${done} de ${plural(pages.length, 'página')})`);
+      return false;
+    }
+    if (modelError) {
+      if (!ahead) {
+        this.setStatus(modelError.message, true);
+        toast(`Tradução parou: ${modelError.message}`, 'error');
+      }
       return false;
     }
     return true;

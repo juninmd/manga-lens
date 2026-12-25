@@ -1,9 +1,9 @@
-import { createWorker, type Worker } from 'tesseract.js';
+import type { Worker } from 'tesseract.js';
 import { translate } from './api.ts';
-import { api } from './base.ts';
 import { langLabel } from './ui.ts';
 import { mergeOverlaps, planTargets, type Detection, type OcrTarget, type Rect } from './region-plan.ts';
 import { mangaReader } from './manga-ocr.ts';
+import { startOcrWorker } from './ocr-worker.ts';
 import { detectText } from './text-detector.ts';
 
 /** Mascara do balao em coordenadas reduzidas, relativa ao bbox do bloco. */
@@ -177,27 +177,28 @@ function getPool(lang: string): Promise<Worker>[] {
   let pool = pools.get(lang);
   if (!pool) {
     void evictLru(lang, POOL_SIZE);
-    pool = Array.from({ length: POOL_SIZE }, (_, i) =>
-      createWorker(lang, 1, {
-        workerPath: '/vendor/tesseract/worker.min.js',
-        corePath: '/vendor/tesseract/',
-        langPath: api('/api/tessdata'),
-        // so' o primeiro reporta: N workers baixando o mesmo modelo viram ruido na
-        // barra. Os outros levam um no-op — o tesseract chama o logger sempre, e
-        // `undefined` ali dispara TypeError a cada evento de progresso.
-        logger:
-          i === 0
-            ? (m: { status: string; progress: number }) =>
-                activeProgress?.({ stage: tessStageLabel(m.status), ratio: m.progress ?? 0 })
-            : () => undefined,
-      }).catch((err: unknown) => {
-        // sidecar ainda subindo ou rede fora: sem isto a promise rejeitada fica
-        // no cache e todo OCR desse idioma falha para sempre, ate' recarregar
+    const workers: Promise<Worker>[] = Array.from({ length: POOL_SIZE }, (_, i) => {
+      // so' o primeiro reporta: N workers baixando o mesmo modelo viram ruido na
+      // barra. Os outros levam um no-op — o tesseract chama o logger sempre, e
+      // `undefined` ali dispara TypeError a cada evento de progresso.
+      const worker = startOcrWorker(
+        lang,
+        effectiveOcrLang(lang),
+        i === 0
+          ? (m: { status: string; progress: number }) =>
+              activeProgress?.({ stage: tessStageLabel(m.status), ratio: m.progress ?? 0 })
+          : () => undefined,
+      );
+      // sidecar ainda subindo ou rede fora: sem isto a promise rejeitada fica
+      // no cache e todo OCR desse idioma falha para sempre, ate' recarregar
+      worker.catch(() => {
+        if (pools.get(lang) !== workers) return;
         pools.delete(lang);
         lastUsed.delete(lang);
-        throw err;
-      }),
-    );
+      });
+      return worker;
+    });
+    pool = workers;
     pools.set(lang, pool);
   }
   return pool;
