@@ -75,7 +75,8 @@ async function chaptersOf(seriesDir: string): Promise<ChapterRef[]> {
   const { dirs, archives, images } = await listChapterFiles(seriesDir);
   const out: ChapterRef[] = [];
   for (const p of [...archives, ...dirs]) {
-    const name = basename(p, extname(p));
+    // so' a extensao conhecida sai: numa pasta, `extname("Cap. 01")` e' ". 01" e todo capitulo virava "Cap"
+    const name = basename(p).replace(FILE_RE, '');
     out.push({
       id: encodePath(p),
       provider: 'local',
