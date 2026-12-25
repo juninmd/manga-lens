@@ -84,7 +84,9 @@ function titleKey(title: string): string {
   return plain(title)
     .replace(/[‘’ʼ]/g, "'") // apostrofo curvo -> reto
     .replace(/[:‐-―-]+/g, ' ') // ":" e a familia do travessao -> espaco
-    .replace(/[^a-z0-9' ]+/g, ' ')
+    // letra e numero de qualquer alfabeto: so' com a-z, "星の図書館" virava chave vazia e sumia da
+    // busca. `\p{M}` guarda o dakuten que o NFD separa ("バ" nao e' "パ").
+    .replace(/[^\p{L}\p{N}\p{M}' ]+/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }

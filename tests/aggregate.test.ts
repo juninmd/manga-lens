@@ -92,6 +92,21 @@ describe('searchAll: juncao da mesma obra em sites diferentes', () => {
     expect(item!.sources).toHaveLength(1);
   });
 
+  test.each([
+    ['japones, coreano e cirilico', ['星の図書館', '별의 도서관', 'Ночной поезд']],
+    ['obras diferentes que so tem em comum o numero', ['月の庭 1', '海の声 1']],
+    ['kana que so muda no dakuten', ['バス', 'パス']],
+  ])('titulo fora do alfabeto latino aparece e nao se junta a outra obra: %s', async (_, titles) => {
+    fake('a', titles.map((title) => card({ provider: 'a', title })));
+    expect((await searchAll(['a'], {})).items.map((i) => i.title)).toEqual(titles);
+  });
+
+  test('o mesmo titulo em japones em dois sites continua sendo um card so', async () => {
+    fake('a', [card({ provider: 'a', title: '星の図書館：序章' })]);
+    fake('b', [card({ provider: 'b', title: '星の図書館 — 序章' })]);
+    expect((await searchAll(['a', 'b'], {})).items).toHaveLength(1);
+  });
+
   test('titulo que vira chave vazia e descartado, nao quebra a lista', async () => {
     fake('a', [card({ provider: 'a', title: '???' }), card({ provider: 'a', title: 'Vagabond' })]);
     const res = await searchAll(['a'], {});

@@ -448,9 +448,9 @@ export const hasBookmark = (provider: string, chapterId: string, page: number): 
 
 export const bookmarks = (): Bookmark[] => [...store.bookmarks].sort((a, b) => b.at - a.at);
 
-/** Mesma obra em duas fontes: chave por titulo, sem pontuacao nem caixa. */
+/** Mesma obra em duas fontes: chave por titulo, sem pontuacao nem caixa, em qualquer alfabeto. */
 export const titleKey = (title: string): string =>
-  plain(title).replace(/[^a-z0-9]/g, '');
+  plain(title).replace(/[^\p{L}\p{N}\p{M}]/gu, '');
 
 /**
  * Progresso mais recente por obra (a mesma obra em dois sites aparecia duas vezes).
