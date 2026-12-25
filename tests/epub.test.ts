@@ -57,6 +57,12 @@ describe('xhtmlToBlocks', () => {
     expect(blocks.every((b) => b.text.trim())).toBe(true);
   });
 
+  test('acento escrito como entidade do HTML (comum em EPUB 2 em portugues) sai no texto', () => {
+    expect(xhtmlToBlocks('<body><p>O cora&ccedil;&atilde;o n&atilde;o p&aacute;ra &mdash; disse.</p></body>')[0]!.text).toBe(
+      'O coração não pára — disse.',
+    );
+  });
+
   test('bloco e a unidade que vai ao tradutor: um por linha logica', () => {
     const blocks = xhtmlToBlocks('<body><h1>T</h1><p>um<br/>dois</p><ul><li>tres</li></ul></body>');
     expect(blocks.map((b) => b.text)).toEqual(['T', 'um', 'dois', 'tres']);

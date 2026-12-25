@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { all, chunks, decodeEntities, first, stripTags } from '../src/server/scrape.ts';
+import { decodeEntities } from '../src/server/entities.ts';
+import { all, chunks, first, stripTags } from '../src/server/scrape.ts';
 
 describe('decodeEntities', () => {
   test('entidades nomeadas', () => {

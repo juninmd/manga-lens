@@ -12,6 +12,20 @@ describe('decodeEntities', () => {
   test('keeps out-of-range code points as text instead of throwing', () => {
     expect(decodeEntities('x &#99999999; y &#x110000; z')).toBe('x &#99999999; y &#x110000; z');
   });
+
+  test('nomes do HTML 4, inclusive os que terminam em numero', () => {
+    expect(decodeEntities('Cora&ccedil;&atilde;o &mdash; &frac12; m&sup2; &Omega; &rarr; &hearts; &OElig;uvre')).toBe(
+      'Coração — ½ m² Ω → ♥ Œuvre',
+    );
+  });
+
+  test('128 a 159 sao lidos como Windows-1252, como o navegador faz', () => {
+    expect(decodeEntities('d&#146;&aacute;gua &#x93;sim&#x94; &#133;')).toBe('d’água “sim” …');
+  });
+
+  test('nome desconhecido ou sem ponto e virgula fica como texto', () => {
+    expect(decodeEntities('&foo; &constructor; /p?a=1&copy=2')).toBe('&foo; &constructor; /p?a=1&copy=2');
+  });
 });
 
 describe('parseComicInfo entities', () => {
