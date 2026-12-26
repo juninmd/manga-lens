@@ -29,12 +29,17 @@ function watchSystem(): void {
   if (watching || typeof matchMedia !== 'function') return;
   watching = true;
   matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
-    if (getThemeMode() === 'system') document.documentElement.dataset.theme = systemTheme();
+    if (getThemeMode() !== 'system') return;
+    const theme = systemTheme();
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#151412' : '#f7f3ea');
   });
 }
 
 export function applyTheme(mode: ThemeMode): void {
-  document.documentElement.dataset.theme = mode === 'system' ? systemTheme() : mode;
+  const theme = mode === 'system' ? systemTheme() : mode;
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#151412' : '#f7f3ea');
   watchSystem();
   try {
     if (mode === 'system') localStorage.removeItem(KEY);

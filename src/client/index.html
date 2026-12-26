@@ -3,8 +3,34 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>MangaLens — leitor com OCR e traducao pt-BR</title>
+    <title>MangaLens — leitor com OCR e tradução pt-BR</title>
     <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#f7f3ea" id="theme-color" />
+    <script>
+      try {
+        const saved = localStorage.getItem('ml:theme');
+        const dark = saved === 'dark' || (saved !== 'light' && !matchMedia('(prefers-color-scheme: light)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        const meta = document.getElementById('theme-color');
+        if (meta) meta.setAttribute('content', dark ? '#151412' : '#f7f3ea');
+      } catch {
+        document.documentElement.dataset.theme = 'light';
+      }
+    </script>
+    <link
+      rel="preload"
+      href="/vendor/fonts/inter/files/inter-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/vendor/fonts/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="/vendor/fonts/inter/index.css" />
     <link rel="stylesheet" href="/vendor/fonts/bricolage-grotesque/index.css" />
     <link rel="stylesheet" href="/vendor/sonido/base.css" />
@@ -17,7 +43,9 @@
     />
   </head>
   <body class="sn-body">
+    <a class="ml-skip" href="#main">Pular para o catálogo</a>
     <div id="app"></div>
+    <div id="route-live" class="ml-sr-only" role="status" aria-live="polite"></div>
     <div id="toasts" role="status" aria-live="polite"></div>
     <script type="module" src="/app.js"></script>
   </body>

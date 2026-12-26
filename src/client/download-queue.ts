@@ -90,7 +90,7 @@ export async function downloadChapters(series: string, chapters: ChapterRef[]): 
       signal: ctrl.signal,
       onStep: (i) => {
         text.textContent = `baixando ${i + 1}/${jobs.length}: ${jobs[i]!.label}`;
-        bar.style.width = `${Math.round((i / jobs.length) * 100)}%`;
+        bar.style.transform = `scaleX(${i / jobs.length})`;
       },
       onFile: saveBlob,
     });

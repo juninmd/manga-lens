@@ -5,6 +5,7 @@ import { Reader } from './reader.ts';
 import { BookReader } from './book.ts';
 import { mountChrome } from './chrome.ts';
 import { el, qs, toast } from './ui.ts';
+import { readerHash as readerHref, seriesHash, setDocumentTitle } from './routes.ts';
 import { getProgress, nextUnreadChapter, store } from './state.ts';
 import { syncNow } from './sync.ts';
 import { restoreFromMirror } from './state-mirror.ts';
@@ -64,13 +65,11 @@ if (await restoreFromMirror()) toast('progresso e favoritos restaurados da cópi
 
 mountChrome();
 const app = qs<HTMLElement>('#app');
-const catalogRoot = el('main', { class: 'ml-main' });
+const catalogRoot = el('main', { class: 'ml-main', id: 'main', tabindex: '-1' });
 app.append(catalogRoot);
 
 /** ultima obra aberta no leitor — para voltar ao painel dela quando nao ha' historico */
 let current: { provider: string; id: string } | undefined;
-const seriesHash = (provider: string, id: string): string =>
-  `#/s/${encodeURIComponent(provider)}/${encodeURIComponent(id)}`;
 
 // Entrar por deep-link `#/r/...` numa aba nova nao tem entrada anterior:
 // `history.back()` nao faz nada, o leitor fecha mas a hash fica orfa e um
@@ -92,7 +91,7 @@ const book = new BookReader(leaveReader);
 const surfaceFor = (chapter: ChapterRef): Reader | BookReader => (chapter.text ? book : reader);
 
 const readerHash = (detail: SeriesDetail, chapter: ChapterRef): string =>
-  `#/r/${encodeURIComponent(detail.provider)}/${encodeURIComponent(detail.id)}/${encodeURIComponent(chapter.id)}`;
+  readerHref(detail.provider, detail.id, chapter.id);
 
 // "cap »", fim de capitulo e popover trocam o capitulo por dentro do leitor:
 // a hash ficava no anterior e reload/compartilhar/Back reabriam o errado.
@@ -189,6 +188,7 @@ function openReader(detail: SeriesDetail, chapter: ChapterRef): void {
   current = { provider: detail.provider, id: detail.id };
   seriesPanel.close();
   location.hash = readerHash(detail, chapter);
+  setDocumentTitle(`${detail.title} — ${chapter.number ? `Cap. ${chapter.number}` : (chapter.title ?? 'leitura')}`);
   void surfaceFor(chapter).open(detail, chapter, startPage);
 }
 
@@ -210,7 +210,8 @@ async function route(): Promise<void> {
     if (book.isOpen) book.close();
   }
   if (parts[0] === 's' && parts[1] && parts[2]) {
-    await seriesPanel.open(parts[1], parts.slice(2).join('/'));
+    const detail = await seriesPanel.open(parts[1], parts.slice(2).join('/'));
+    setDocumentTitle(detail?.title ?? 'Obra');
     return;
   }
   if (parts[0] === 'r' && parts[1] && parts[2] && parts[3]) {
@@ -220,6 +221,7 @@ async function route(): Promise<void> {
     const chapter = detail?.chapters.find((c) => c.id === parts[3]);
     if (detail && chapter) {
       current = { provider: detail.provider, id: detail.id };
+      setDocumentTitle(`${detail.title} — ${chapter.number ? `Cap. ${chapter.number}` : (chapter.title ?? 'leitura')}`);
       void surfaceFor(chapter).open(detail, chapter, resumePage(detail, chapter));
     } else {
       // link antigo ou arquivo que saiu da biblioteca: antes a tela ficava parada, sem aviso
@@ -230,6 +232,7 @@ async function route(): Promise<void> {
     return;
   }
   seriesPanel.close();
+  setDocumentTitle();
 }
 
 window.addEventListener('hashchange', () => void route());
@@ -238,7 +241,7 @@ window.addEventListener('hashchange', () => void route());
  * Badge de IA. Offline, o clique abre o painel de configuracao (a dica antiga
  * mandava editar um .env que nao existe no app instalado); saudavel, oculta.
  */
-const aiBadge = el('div', { class: 'ml-ai-badge', role: 'status' }, 'IA: verificando...');
+const aiBadge = el('button', { type: 'button', class: 'ml-ai-badge', 'aria-live': 'polite' }, 'IA: verificando...');
 let aiBadgeOk = false;
 /** dispensado pelo usuario: salvar config nao pode traze-lo de volta */
 let aiBadgeDismissed = false;
@@ -262,16 +265,17 @@ async function showAiStatus(): Promise<void> {
     aiBadgeOk = Boolean(h.ok);
     aiBadge.textContent = h.ok
       ? `IA: ${provPrefix}${h.model}${swapped ? ' (substituto)' : ''}${h.visionModel ? ` + visão (${h.visionModel})` : ''}`
-      : `IA offline ${provPrefix}— o Tradutor Web funciona sem IA; clique para configurar`;
+      : `IA offline ${provPrefix}— configurar`;
     aiBadge.classList.toggle('is-bad', !h.ok);
     aiBadge.title = h.ok
       ? swapped
         ? `modelo configurado "${h.configuredModel}" não existe em ${h.baseUrl}; usando ${h.model}. Clique para ocultar`
         : 'clique para ocultar'
-      : `${h.error ?? 'sem resposta'} (${h.baseUrl}). Clique para abrir o painel de IA`;
+      : `o Tradutor Web funciona sem IA; clique para configurar (${h.error ?? 'sem resposta'} · ${h.baseUrl})`;
   } catch {
     aiBadgeOk = false;
-    aiBadge.textContent = 'IA indisponível — clique para configurar';
+    aiBadge.textContent = 'IA indisponível — configurar';
+    aiBadge.title = 'o Tradutor Web funciona sem IA; clique para configurar';
     aiBadge.classList.add('is-bad');
   }
   clearTimeout(aiQuietTimer);

@@ -1,7 +1,7 @@
 import { errorStatus, getSeries, humanizeError, type ChapterRef, type SeriesDetail } from './api.ts';
 import { plain } from '../shared/text.ts';
 import { canDownload, chapterLabel, chapterRange, downloadChapters } from './download-queue.ts';
-import { appendAll, el, langLabel, plural, STATUS_LABEL, toast, typeCover, typeLabel } from './ui.ts';
+import { appendAll, el, langLabel, plural, STATUS_LABEL, toast, trapTab, typeCover, typeLabel } from './ui.ts';
 import {
   getProgress,
   isChapterRead,
@@ -48,7 +48,9 @@ export class SeriesPanel {
   constructor(private onRead: (detail: SeriesDetail, chapter: ChapterRef) => void) {
     document.body.append(this.host);
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.host.classList.contains('is-open')) this.close();
+      if (!this.host.classList.contains('is-open')) return;
+      if (e.key === 'Escape') this.close();
+      else trapTab(e, this.host);
     });
   }
 
@@ -147,13 +149,15 @@ export class SeriesPanel {
       // Escape sozinho nao basta: quem abre com o mouse nao tem como fechar
       el(
         'button',
-        { class: 'ml-series-close', title: 'fechar (Esc)', 'aria-label': 'fechar', onclick: () => this.close() },
+        { class: 'ml-series-close', type: 'button', title: 'fechar (Esc)', 'aria-label': 'fechar', onclick: () => this.close() },
         '✕',
       ),
       el(
         'div',
         { class: 'ml-series-head' },
-        d.cover ? el('img', { src: d.cover, alt: d.title }) : typeCover(d.title, d.authors?.slice(0, 2).join(', ')),
+        d.cover
+          ? el('img', { src: d.cover, alt: d.title, width: '600', height: '900', decoding: 'async' })
+          : typeCover(d.title, d.authors?.slice(0, 2).join(', ')),
         el(
           'div',
           {},
@@ -197,7 +201,7 @@ export class SeriesPanel {
                   )
                 : null,
             // o ✕ do canto ja' fecha: um segundo aqui confundia
-            d.url ? el('a', { class: 'ml-btn ml-btn-ghost', href: d.url, target: '_blank', rel: 'noreferrer' }, 'abrir no site') : null,
+            d.url ? el('a', { class: 'ml-btn ml-btn-ghost', href: d.url, target: '_blank', rel: 'noopener noreferrer' }, 'abrir no site') : null,
           ),
         ),
       ),
@@ -374,7 +378,7 @@ export class SeriesPanel {
     const label = `${done.toLocaleString('pt-BR')} de ${total.toLocaleString('pt-BR')} ${total === 1 ? 'capítulo lido' : 'capítulos lidos'}`;
     this.readSummary.textContent = label;
     this.readBar.hidden = total <= 0;
-    this.readFill.style.width = `${pct}%`;
+    this.readFill.style.transform = `scaleX(${pct / 100})`;
     this.readBar.setAttribute('aria-valuenow', String(pct));
     this.readBar.setAttribute('aria-valuetext', `${label} (${pct}%)`);
   }
@@ -449,10 +453,13 @@ export class SeriesPanel {
     const renderRow = (i: number): void => {
       const c = chapters[i]!;
       const pagePct = c.id === saved?.chapterId ? progressPercent(saved.page, saved.pages) : null;
+      const chapterName = c.number ? `capítulo ${c.number}` : (c.title ?? 'capítulo');
       const check = el(
         'button',
         {
           class: 'ml-chapter-check',
+          type: 'button',
+          'aria-label': `marcar ${chapterName} como lido`,
           onclick: (e: Event) => {
             e.stopPropagation();
             markChapterRead(d.provider, d.id, c.id, !isChapterRead(d.provider, d.id, c.id));
@@ -512,6 +519,7 @@ export class SeriesPanel {
         row.classList.toggle('is-read', on);
         check.textContent = on ? '✓' : '○';
         check.title = on ? 'marcar como não lido' : 'marcar como lido';
+        check.setAttribute('aria-label', on ? `desmarcar ${chapterName} como lido` : `marcar ${chapterName} como lido`);
       });
       list.append(row);
     };

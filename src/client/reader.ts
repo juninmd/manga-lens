@@ -793,7 +793,7 @@ export class Reader {
     this.runTotal = total;
     const pct = total > 0 ? Math.round((done / total) * 100) : 0;
     this.progressEl.hidden = total <= 0;
-    this.progressFill.style.width = `${pct}%`;
+    this.progressFill.style.transform = `scaleX(${pct / 100})`;
     this.progressBar.setAttribute('aria-valuenow', String(pct));
     const text = total > 0 ? `${label}${done}/${total} páginas` : '';
     this.progressText.textContent = text;

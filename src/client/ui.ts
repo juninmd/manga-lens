@@ -29,6 +29,32 @@ export function appendAll(node: ParentNode, ...children: Child[]): void {
   for (const child of children) if (child) node.append(child);
 }
 
+export const prefersReducedMotion = (): boolean =>
+  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Mantem o foco dentro de um dialogo/drawer modal enquanto o Tab anda. */
+export function trapTab(event: KeyboardEvent, container: HTMLElement): void {
+  if (event.key !== 'Tab') return;
+  const nodes = [
+    ...container.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    ),
+  ].filter((node) => node.getClientRects().length > 0 && !node.closest('[hidden], [inert]'));
+  if (!nodes.length) return;
+  const first = nodes[0]!;
+  const last = nodes[nodes.length - 1]!;
+  const active = document.activeElement;
+  if (event.shiftKey) {
+    if (active === first || !container.contains(active)) {
+      event.preventDefault();
+      last.focus();
+    }
+  } else if (active === last || !container.contains(active)) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
 export const qs = <T extends Element>(sel: string, root: ParentNode = document): T => {
   const found = root.querySelector<T>(sel);
   if (!found) throw new Error(`elemento não encontrado: ${sel}`);

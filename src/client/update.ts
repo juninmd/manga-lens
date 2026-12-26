@@ -296,7 +296,7 @@ export async function runUpdate(opts: { auto: boolean }): Promise<void> {
   };
   const setBar = (fraction: number | null): void => {
     barHost.classList.toggle('is-indeterminate', fraction === null);
-    bar.style.width = fraction === null ? '' : `${Math.round(fraction * 100)}%`;
+    bar.style.transform = fraction === null ? '' : `scaleX(${fraction})`;
     if (fraction !== null) barHost.setAttribute('aria-valuenow', String(Math.round(fraction * 100)));
     else barHost.removeAttribute('aria-valuenow');
   };

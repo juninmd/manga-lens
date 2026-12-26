@@ -62,7 +62,13 @@ export async function ask(host: ReaderHost, question: string): Promise<void> {
 }
 
 export function buildChatInput(host: ReaderHost): HTMLElement {
-  const input = el('textarea', { class: 'ml-chat-input', rows: '2', placeholder: 'pergunte sobre a cena, personagem, referência...' });
+  const input = el('textarea', {
+    class: 'ml-chat-input',
+    rows: '2',
+    placeholder: 'pergunte sobre a cena, personagem, referência...',
+    'aria-label': 'Pergunta sobre a página',
+    enterkeyhint: 'send',
+  });
   const send = (): void => {
     const q = input.value.trim();
     if (!q) return;

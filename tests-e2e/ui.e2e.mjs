@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 
-const PORT = 7700 + Math.floor(Math.random() * 200);
+const PORT = Number(process.env.E2E_PORT) || 7700 + Math.floor(Math.random() * 200);
 const BASE = `http://127.0.0.1:${PORT}`;
 const SERIES = 'Obra E2E';
 const BOOK = 'Coração de Papel';
@@ -102,10 +102,10 @@ async function open() {
 }
 
 async function openSeries(page, title = SERIES) {
-  // foco + Enter em vez de clique: o trilho lateral expande sob o ponteiro e,
-  // conforme a fonte/viewport do runner, cobre o card (o clique cai no trilho)
-  const card = page.locator('.ml-card', { hasText: title }).first();
-  await card.focus();
+  // foco + Enter no link real do card: o trilho lateral expande sob o ponteiro e
+  // cobriria o card no clique; o titulo e' link de navegacao (Enter/middle-click)
+  const link = page.locator('.ml-card', { hasText: title }).first().locator('a.ml-card-link');
+  await link.focus();
   await page.keyboard.press('Enter');
   await page.locator('.ml-series .ml-chapter').first().waitFor();
 }
@@ -124,6 +124,9 @@ describe('catálogo', () => {
   test('lista a obra da biblioteca local e abre o painel com os capitulos', async () => {
     const { page, context, errors } = await open();
     await page.locator('.ml-card', { hasText: SERIES }).first().waitFor({ timeout: 20_000 });
+    const link = page.locator('.ml-card', { hasText: SERIES }).first().locator('a.ml-card-link');
+    assert.equal(await link.count(), 1);
+    assert.match((await link.getAttribute('href')) ?? '', /^#\/s\/local\//);
     await openSeries(page);
     assert.equal(await page.locator('.ml-series .ml-chapter').count(), 2);
     assert.match(await page.locator('.ml-series h2').innerText(), /Obra E2E/);
@@ -391,6 +394,31 @@ describe('regressoes de uso', () => {
     assert.equal(await shelf.count(), 0);
     await page.locator('.ml-typetab-livro').click();
     await shelf.waitFor();
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  test('configuracoes no celular cabem na tela sem overflow horizontal', async () => {
+    const { page, context, errors } = await open();
+    await page.locator('.ml-card').first().waitFor({ timeout: 20_000 });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.keyboard.press('Control+,');
+    await page.locator('.ml-set-card').waitFor();
+    const fit = await page.evaluate(() => {
+      const panel = document.querySelector('.ml-set-panel');
+      const body = document.querySelector('.ml-set-body');
+      const rect = panel.getBoundingClientRect();
+      return {
+        overflow: document.documentElement.scrollWidth - innerWidth,
+        cols: getComputedStyle(body).gridTemplateColumns.split(' ').filter(Boolean).length,
+        panelWidth: Math.round(rect.width),
+        panelScroll: panel.scrollWidth - panel.clientWidth,
+      };
+    });
+    assert.equal(fit.overflow, 0);
+    assert.equal(fit.cols, 1);
+    assert.ok(fit.panelWidth >= 320, `painel estreito: ${fit.panelWidth}px`);
+    assert.equal(fit.panelScroll, 0);
     assert.deepEqual(errors, []);
     await context.close();
   });
