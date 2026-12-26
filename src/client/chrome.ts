@@ -75,28 +75,36 @@ function buildVersionItem(): HTMLElement {
 }
 
 function buildRail(): HTMLElement {
-  const item = (icon: string, label: string, run: () => void, act?: string): HTMLButtonElement =>
+  const item = (icon: string, label: string, run: () => void, act?: string, short?: string): HTMLButtonElement =>
     el(
       'button',
       { class: 'ml-rail-item', type: 'button', 'data-nav': act ?? icon, 'aria-label': label, onclick: run },
       svg(icon),
-      el('span', {}, label),
+      el('span', { class: 'ml-rail-label-full' }, label),
+      el('span', { class: 'ml-rail-label-short' }, short ?? label),
     );
   const rail = el(
     'nav',
     { class: 'ml-rail', 'aria-label': 'Principal' },
     el('div', { class: 'ml-rail-logo' }, el('i', { class: 'ml-lens' }), el('span', {}, 'MangaLens')),
-    item('explore', 'Explorar', focusSearch),
-    item('fav', 'Favoritos', () => press('fav')),
-    item('resume', 'Continuar lendo', resume),
-    item('sources', 'Fontes', () => press('sources')),
+    item('explore', 'Explorar', focusSearch, 'explore', 'Explorar'),
+    item('fav', 'Favoritos', () => press('fav'), 'fav', 'Favoritos'),
+    item('resume', 'Continuar lendo', resume, 'resume', 'Continuar'),
+    item('sources', 'Fontes', () => press('sources'), 'sources', 'Fontes'),
     item('ai', 'IA e motores', () => press('ai')),
     item('backup', 'Backup', () => press('backup')),
     item('restore', 'Importar backup', () => press('import')),
     el('div', { class: 'ml-rail-grow' }),
-    item('settings', 'Configurações', () => openSettings()),
+    item('settings', 'Configurações', () => openSettings(), 'settings', 'Ajustes'),
     buildVersionItem(),
-    el('button', { class: 'ml-rail-item', type: 'button', 'aria-label': 'Paleta de comandos', onclick: openPalette }, svg('palette'), el('kbd', {}, 'Ctrl K'), el('span', {}, 'Comandos')),
+    el(
+      'button',
+      { class: 'ml-rail-item', type: 'button', 'data-nav': 'palette', 'aria-label': 'Paleta de comandos', onclick: openPalette },
+      svg('palette'),
+      el('kbd', {}, 'Ctrl K'),
+      el('span', { class: 'ml-rail-label-full' }, 'Comandos'),
+      el('span', { class: 'ml-rail-label-short' }, 'Comandos'),
+    ),
   );
   return rail;
 }

@@ -799,7 +799,7 @@ textarea:focus-visible {
   width: 120px;
   height: 6px;
   border-radius: 999px;
-  background: rgb(255 255 255 / 12%);
+  background: color-mix(in srgb, var(--fg) 50%, transparent);
   overflow: hidden;
 }
 .ml-progress-fill {
@@ -1518,9 +1518,21 @@ textarea:focus-visible {
 .ml-reader-title {
   flex: 1 1 140px;
   min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-weight: 600;
   overflow: hidden;
+  white-space: nowrap;
+}
+.ml-reader-series {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ml-reader-chapter {
+  flex: 0 0 auto;
   white-space: nowrap;
 }
 .ml-page-label {
@@ -1791,15 +1803,22 @@ textarea:focus-visible {
 
 /* ---------- avisos ---------- */
 
+.ml-ai-slot {
+  display: flex;
+  justify-content: flex-start;
+  padding: 8px 2px 0;
+  min-width: 0;
+}
+.ml-ai-slot:empty {
+  display: none;
+}
 .ml-ai-badge {
-  position: fixed;
-  right: 14px;
-  bottom: calc(14px + env(safe-area-inset-bottom));
-  max-width: 60vw;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  z-index: var(--z-badge);
   background: var(--bg-3);
   cursor: pointer;
   border: 1px solid var(--line);
@@ -1817,15 +1836,6 @@ textarea:focus-visible {
 }
 .ml-ai-badge:hover {
   opacity: 1;
-}
-/* o leitor tem seu proprio indicador de IA na barra de status (ml-statusbar):
-   o badge global fixo so' atrapalha, sobrepondo miniaturas e o botao "auto" */
-.ml-reader.is-open ~ .ml-ai-badge {
-  display: none;
-}
-body.is-reading .ml-ai-badge {
-  top: calc(56px + env(safe-area-inset-top));
-  bottom: auto;
 }
 /* no leitor o toast sentava em cima da barra de navegacao inferior */
 body.is-reading #toasts {

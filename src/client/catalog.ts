@@ -169,6 +169,7 @@ export class Catalog {
     root.append(
       this.buildToolbar(),
       (this.typeTabs = this.buildTypeTabs()),
+      el('div', { class: 'ml-ai-slot', id: 'ai-status-slot' }),
       this.buildDrawer(),
       this.drawerBackdrop,
       this.buildProviderModal(),
@@ -715,6 +716,20 @@ export class Catalog {
     );
   }
 
+  private chooseOrder(order: 'asc' | 'desc', clicked: HTMLElement): void {
+    const current = this.filters.order === 'asc' ? 'asc' : 'desc';
+    if (current === order) return;
+    this.filters.order = order;
+    this.filters.page = 1;
+    const host = clicked.closest<HTMLElement>('.ml-order-segmented');
+    for (const btn of host?.querySelectorAll<HTMLButtonElement>('button[data-order]') ?? []) {
+      const on = btn.dataset['order'] === order;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', String(on));
+    }
+    void this.run();
+  }
+
   private buildDrawer(): HTMLElement {
     this.drawerBackdrop = el('div', {
       class: 'ml-drawer-backdrop',
@@ -780,14 +795,26 @@ export class Catalog {
         el('span', { class: 'ml-field-label' }, 'Ordem'),
         el(
           'div',
-          { class: 'ml-chips' },
-          this.chip(
-            'decrescente / crescente',
-            () => this.filters.order !== 'asc',
-            () => {
-              this.filters.order = this.filters.order === 'asc' ? 'desc' : 'asc';
-            },
-          ),
+          { class: 'ml-segmented ml-order-segmented', role: 'group', 'aria-label': 'Direção da ordenação' },
+          ...(
+            [
+              ['desc', 'Decrescente'],
+              ['asc', 'Crescente'],
+            ] as const
+          ).map(([value, text]) => {
+            const on = (this.filters.order === 'asc' ? 'asc' : 'desc') === value;
+            return el(
+              'button',
+              {
+                class: `ml-segmented-btn ${on ? 'is-active' : ''}`,
+                type: 'button',
+                'data-order': value,
+                'aria-pressed': String(on),
+                onclick: (e: Event) => this.chooseOrder(value, e.currentTarget as HTMLElement),
+              },
+              text,
+            );
+          }),
         ),
       ),
       el('div', { class: 'ml-field', id: 'tags-include', role: 'group', 'aria-label': 'Incluir tags' }),
@@ -1198,41 +1225,44 @@ export class Catalog {
     });
     this.grid.append(cards);
 
-    this.grid.append(
-      el(
-        'div',
-        { class: 'ml-pager' },
+    const showPager = res.items.length > 0 && (this.filters.page > 1 || res.hasMore === true);
+    if (showPager) {
+      this.grid.append(
         el(
-          'button',
-          {
-            class: 'ml-btn',
-            type: 'button',
-            disabled: this.filters.page <= 1,
-            onclick: () => {
-              this.filters.page--;
-              void this.run();
-              window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+          'div',
+          { class: 'ml-pager' },
+          el(
+            'button',
+            {
+              class: 'ml-btn',
+              type: 'button',
+              disabled: this.filters.page <= 1,
+              onclick: () => {
+                this.filters.page--;
+                void this.run();
+                window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+              },
             },
-          },
-          '‹ anterior',
-        ),
-        el('span', {}, `página ${this.filters.page}`),
-        el(
-          'button',
-          {
-            class: 'ml-btn',
-            type: 'button',
-            disabled: res.hasMore === undefined ? res.items.length === 0 : !res.hasMore,
-            onclick: () => {
-              this.filters.page++;
-              void this.run();
-              window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+            '‹ anterior',
+          ),
+          el('span', {}, `página ${this.filters.page}`),
+          el(
+            'button',
+            {
+              class: 'ml-btn',
+              type: 'button',
+              disabled: res.hasMore === undefined ? res.items.length === 0 : !res.hasMore,
+              onclick: () => {
+                this.filters.page++;
+                void this.run();
+                window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+              },
             },
-          },
-          'próxima ›',
+            'próxima ›',
+          ),
         ),
-      ),
-    );
+      );
+    }
   }
 
   /**

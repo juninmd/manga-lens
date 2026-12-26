@@ -435,4 +435,51 @@ describe('regressoes de uso', () => {
     assert.deepEqual(errors, []);
     await context.close();
   });
+
+  test('paginação some em resultado único/vazio, ordem é explícita e rail mobile tem 5 destinos', async () => {
+    const { page, context, errors } = await open();
+    await page.locator('.ml-card').first().waitFor({ timeout: 20_000 });
+
+    await page.locator('input.ml-search').fill('Obra E2E');
+    await page.locator('input.ml-search').press('Enter');
+    await page.waitForFunction(() => document.querySelector('.ml-status')?.textContent?.includes('1 resultado'));
+    assert.equal(await page.locator('.ml-pager').count(), 0);
+
+    await page.locator('input.ml-search').fill('obra inexistente');
+    await page.locator('input.ml-search').press('Enter');
+    await page.locator('.ml-empty').waitFor();
+    assert.equal(await page.locator('.ml-pager').count(), 0);
+
+    await page.locator('[data-act="filters"]').click();
+    await page.locator('.ml-drawer.is-open').waitFor();
+    const desc = page.locator('.ml-order-segmented [data-order="desc"]');
+    const asc = page.locator('.ml-order-segmented [data-order="asc"]');
+    assert.equal(await desc.getAttribute('aria-pressed'), 'true');
+    await asc.click();
+    await page.waitForFunction(() => document.querySelector('.ml-order-segmented [data-order="asc"]')?.classList.contains('is-active'));
+    assert.equal(await asc.getAttribute('aria-pressed'), 'true');
+    assert.equal(await desc.getAttribute('aria-pressed'), 'false');
+    // paginação continua ausente depois de reordenar o resultado vazio
+    assert.equal(await page.locator('.ml-pager').count(), 0);
+    await page.keyboard.press('Escape');
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const shell = await page.evaluate(() => {
+      const badge = document.querySelector('.ml-ai-badge');
+      const railItems = [...document.querySelectorAll('.ml-rail .ml-rail-item')].filter((el) => el.getClientRects().length > 0);
+      const palette = document.querySelector('.ml-rail [data-nav="palette"]');
+      return {
+        rail: railItems.length,
+        labels: railItems.every((el) => el.textContent?.trim().length),
+        paletteVisible: palette ? getComputedStyle(palette).display !== 'none' : false,
+        badgePosition: badge ? getComputedStyle(badge).position : 'missing',
+      };
+    });
+    assert.ok(shell.rail <= 5, `rail mobile com ${shell.rail} destinos`);
+    assert.equal(shell.labels, true);
+    assert.equal(shell.paletteVisible, false);
+    assert.equal(shell.badgePosition, 'static');
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
 });
