@@ -199,6 +199,31 @@ describe('leitor', () => {
     await context.close();
   });
 
+  test('home mostra o destaque e o botao retoma a leitura', async () => {
+    const { page, context, errors } = await open();
+    await page.locator('.ml-card').first().waitFor({ timeout: 20_000 });
+    await page.locator('.ml-hero').waitFor();
+    assert.match(await page.locator('.ml-hero').innerText(), /Só mais um capítulo/);
+    await openReader(page);
+    await page.keyboard.press('ArrowDown');
+    await page.waitForFunction(
+      () => {
+        const progress = JSON.parse(localStorage.getItem('manga-lens:v1') ?? '{}').progress ?? {};
+        return Object.values(progress).some((p) => p.page === 1 && p.pages === 3);
+      },
+      null,
+      { timeout: 5_000 },
+    );
+    await page.keyboard.press('Escape');
+    await page.goto(BASE);
+    const cta = page.locator('.ml-hero-cta');
+    await page.waitForFunction(() => document.querySelector('.ml-hero-cta')?.textContent?.includes('Continuar lendo'));
+    await cta.click();
+    await page.locator('.ml-reader.is-open').waitFor();
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   test('? mostra os atalhos e Esc fecha so a lista', async () => {
     const { page, context } = await open();
     await openReader(page);
@@ -250,8 +275,12 @@ describe('opcoes e IA', () => {
     await page.getByRole('button', { name: 'Traduzir', exact: true }).click();
     await page.getByText(/o modelo de OCR \(.+\) não carregou/).first().waitFor({ timeout: 15_000 });
     await page.getByRole('button', { name: 'Traduzir', exact: true }).waitFor();
-    // um lote so' (3 workers x 3 modelos): para na primeira pagina, sem repetir nas outras
-    assert.ok(requests <= 9, `${requests} pedidos do modelo`);
+    // um lote so' (pool de workers x 3 modelos do idioma padrao): para na
+    // primeira pagina, sem repetir nas outras. O tamanho do pool depende dos
+    // nucleos da maquina (teto 4), entao o limite acompanha o navegador.
+    const cores = await page.evaluate(() => navigator.hardwareConcurrency || 4);
+    const workers = Math.min(4, Math.max(1, cores - 1));
+    assert.ok(requests <= workers * 3, `${requests} pedidos do modelo (limite ${workers * 3})`);
     assert.deepEqual(errors, []);
     await context.close();
   });

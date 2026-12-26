@@ -156,7 +156,7 @@ export const TYPE_LABEL: Record<string, string> = {
   comic: 'HQ / OEL',
   oel: 'HQ / OEL',
   book: 'Livro',
-  local: 'arquivo local',
+  local: 'Biblioteca local',
 };
 
 /** PDF escaneado vem como `comic` (le da esquerda para a direita), mas para quem le e' um livro. */
