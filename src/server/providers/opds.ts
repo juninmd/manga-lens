@@ -7,6 +7,7 @@ import { epubToTextBook, readEpub, type TextBlock } from '../epub.ts';
 import { discardBody, httpFetch } from '../http.ts';
 import { pdfPageCount } from '../pdf.ts';
 import { readRarIndex } from '../rar.ts';
+import { isSystemJunk } from '../system-junk.ts';
 import { chapterBlocks, type TextBook } from '../text-book.ts';
 import { readZipIndex } from '../zip.ts';
 import type { ChapterRef, ContentType, PageRef, Provider, SearchFilters, SeriesCard, SeriesDetail } from './types.ts';
@@ -542,7 +543,7 @@ export function createOpdsProvider(catalog: OpdsCatalog): OpdsProvider {
     const path = await download(ref.a, ref.k);
     if (ref.k === 'pdf') return { path, kind: 'pdf', names: Array.from({ length: await pdfPageCount(path) }, (_, i) => `${i + 1}.png`) };
     const names = ref.k === 'cbr' ? (await readRarIndex(path)).map((e) => e.name) : (await readZipIndex(path)).map((e) => e.name);
-    return { path, kind: ref.k, names: names.filter((n) => IMAGE_RE.test(n) && !/(^|\/)__MACOSX\//.test(n)).sort(collator.compare) };
+    return { path, kind: ref.k, names: names.filter((n) => IMAGE_RE.test(n) && !isSystemJunk(n)).sort(collator.compare) };
   }
 
   async function pages(chapterId: string): Promise<PageRef[]> {

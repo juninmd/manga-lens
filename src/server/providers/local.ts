@@ -8,6 +8,7 @@ import { pdfInfo, pdfIsText, pdfOutline, pdfPageCount, pdfPageLines } from '../p
 import { epubChapters, readEpub, readEpubChapter, type TextBlock } from '../epub.ts';
 import { plain } from '../../shared/text.ts';
 import { stampedCache } from '../stamped.ts';
+import { isSystemJunk } from '../system-junk.ts';
 import { chapterBlocks, linesToParagraphs, parsePdfRange, pdfSections, readTextBook, textFormatOf } from '../text-book.ts';
 import type { ChapterRef, ContentType, PageRef, Provider, SeriesCard, SeriesDetail } from './types.ts';
 
@@ -45,7 +46,7 @@ const collator = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base'
 const natural = (a: string, b: string): number => collator.compare(a, b);
 
 async function listChapterFiles(dir: string): Promise<{ dirs: string[]; archives: string[]; images: string[] }> {
-  const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
+  const entries = (await readdir(dir, { withFileTypes: true }).catch(() => [])).filter((e) => !isSystemJunk(e.name));
   return {
     dirs: entries.filter((e) => e.isDirectory()).map((e) => join(dir, e.name)).sort(natural),
     archives: entries
@@ -109,13 +110,13 @@ async function chaptersOf(seriesDir: string): Promise<ChapterRef[]> {
 export async function comicInfoOf(path: string): Promise<ComicInfo | null> {
   try {
     if (RAR_RE.test(path)) {
-      const entry = (await readRarIndex(path)).find((e) => COMIC_INFO_RE.test(e.name));
+      const entry = (await readRarIndex(path)).find((e) => COMIC_INFO_RE.test(e.name) && !isSystemJunk(e.name));
       if (!entry) return null;
       return parseComicInfo(new TextDecoder().decode(await readRarEntry(path, entry.name)));
     }
     if (!ARCHIVE_RE.test(path)) return null;
     const entries = await readZipIndex(path);
-    const entry = entries.find((e) => COMIC_INFO_RE.test(e.name));
+    const entry = entries.find((e) => COMIC_INFO_RE.test(e.name) && !isSystemJunk(e.name));
     if (!entry) return null;
     return parseComicInfo((await readZipEntry(path, entry)).toString('utf8'));
   } catch {
@@ -147,7 +148,7 @@ export async function localPagePaths(chapterId: string): Promise<{ kind: 'dir' |
     kind: rar ? 'rar' : 'zip',
     base: path,
     // o CBR guarda a pagina com o separador do Windows; a ordem e' a do nome cheio
-    names: (rar ? await readRarIndex(path) : await readZipIndex(path)).map((e) => e.name).filter((n) => IMAGE_RE.test(n)).sort(natural),
+    names: (rar ? await readRarIndex(path) : await readZipIndex(path)).map((e) => e.name).filter((n) => IMAGE_RE.test(n) && !isSystemJunk(n)).sort(natural),
   }));
 }
 
@@ -206,6 +207,7 @@ async function seriesDirs(): Promise<string[]> {
   for (const root of config.localRoots) {
     const entries = await readdir(root, { withFileTypes: true }).catch(() => []);
     for (const e of entries) {
+      if (isSystemJunk(e.name)) continue;
       if (e.isDirectory()) out.push(join(root, e.name));
       else if (FILE_RE.test(e.name) || TEXT_RE.test(e.name)) out.push(join(root, e.name));
     }
