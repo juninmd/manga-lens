@@ -256,7 +256,10 @@ aiBadge.addEventListener('click', () => {
 
 async function showAiStatus(): Promise<void> {
   if (aiBadgeDismissed) return;
-  if (!aiBadge.isConnected) document.body.append(aiBadge);
+  if (!aiBadge.isConnected) {
+    const slot = document.getElementById('ai-status-slot');
+    (slot ?? document.body).append(aiBadge);
+  }
   aiBadge.classList.remove('is-quiet');
   try {
     const h = await aiHealth();

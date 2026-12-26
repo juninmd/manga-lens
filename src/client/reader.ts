@@ -645,7 +645,7 @@ export class Reader {
   private buildTopBar(): HTMLElement {
     const back = el(
       'button',
-      { class: 'ml-btn ml-btn-ghost', onclick: () => this.close(), title: 'Voltar ao catálogo', 'aria-label': 'Voltar' },
+      { class: 'ml-btn ml-btn-ghost ml-reader-back', onclick: () => this.close(), title: 'Voltar ao catálogo', 'aria-label': 'Voltar' },
       '‹ Voltar',
     );
     const title = el('div', { class: 'ml-reader-title', id: 'reader-title' });
@@ -896,8 +896,16 @@ export class Reader {
       }
     }
     const title = this.host.querySelector<HTMLElement>('#reader-title')!;
-    title.textContent = this.titleText();
-    title.title = this.titleText();
+    const full = this.titleText();
+    title.title = full;
+    title.replaceChildren();
+    if (this.detail && this.chapter) {
+      const lang = this.chapter.lang ? ` (${langLabel(this.chapter.lang)})` : '';
+      title.append(
+        el('span', { class: 'ml-reader-series' }, `${this.detail.title}${lang}`),
+        el('span', { class: 'ml-reader-chapter' }, this.chapterLabel()),
+      );
+    }
   }
 
   // ---------- ciclo de leitura ----------

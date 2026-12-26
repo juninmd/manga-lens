@@ -102,9 +102,10 @@ function syncRow(): HTMLElement {
 // ---------- controles ----------
 
 function row(label: string, hint: string | undefined, control: HTMLElement | HTMLElement[]): HTMLElement {
+  const isSwitch = !Array.isArray(control) && control.classList.contains('ml-switch');
   return el(
     'div',
-    { class: 'ml-set-row' },
+    { class: `ml-set-row${isSwitch ? ' is-switch' : ''}` },
     el('div', { class: 'ml-set-text' }, el('b', {}, label), hint ? el('small', {}, hint) : null),
     el('div', { class: 'ml-set-control' }, ...(Array.isArray(control) ? control : [control])),
   );
