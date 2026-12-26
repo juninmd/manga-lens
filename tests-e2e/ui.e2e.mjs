@@ -17,6 +17,8 @@ const PORT = 7700 + Math.floor(Math.random() * 200);
 const BASE = `http://127.0.0.1:${PORT}`;
 const SERIES = 'Obra E2E';
 const BOOK = 'Coração de Papel';
+const LONG = 'Obra Longa';
+const LONG_PAGES = 60;
 let root;
 let server;
 let browser;
@@ -34,6 +36,11 @@ async function makeLibrary(dir) {
       await writeFile(join(folder, `${String(i).padStart(3, '0')}.png`), await page.screenshot());
     }
   }
+  // capitulo comprido: mais miniaturas do que cabem no filme do rodape
+  const long = join(dir, LONG, 'Capitulo 01');
+  await mkdir(long, { recursive: true });
+  const blank = await page.screenshot();
+  for (let i = 1; i <= LONG_PAGES; i++) await writeFile(join(long, `${String(i).padStart(3, '0')}.png`), blank);
   await page.close();
   // paragrafos de sobra: o livro precisa rolar para "chegou ao fim" fazer sentido
   const body = Array.from({ length: 60 }, (_, i) => `Paragrafo ${i + 1} do livro, com texto suficiente para ocupar mais de uma linha na tela.`).join('\n\n');
@@ -103,8 +110,8 @@ async function openSeries(page, title = SERIES) {
   await page.locator('.ml-series .ml-chapter').first().waitFor();
 }
 
-async function openReader(page) {
-  await openSeries(page);
+async function openReader(page, title = SERIES) {
+  await openSeries(page, title);
   await page.locator('.ml-series .ml-chapter-open').first().click();
   await page.locator('.ml-reader.is-open').waitFor();
   await page.waitForFunction(() => {
@@ -139,6 +146,29 @@ describe('leitor', () => {
     assert.equal(await page.locator('.ml-reader.is-open').count(), 0);
     // persist() grava com debounce: espera o progresso aparecer no storage
     await page.waitForFunction(() => /"page":1\b/.test(localStorage.getItem('manga-lens:v1') ?? ''), null, { timeout: 5_000 });
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  test('filme baixa so as miniaturas que aparecem, inclusive ao rolar ate o fim', async () => {
+    const { page, context, errors } = await open();
+    await openReader(page, LONG);
+    const ready = () => page.evaluate(() => [...document.querySelectorAll('.ml-thumb img')].map((i) => i.complete && i.naturalWidth > 0));
+    const visible = (first, last) =>
+      page.waitForFunction(
+        ([a, b]) => [...document.querySelectorAll('.ml-thumb img')].slice(a, b).every((i) => i.complete && i.naturalWidth > 0),
+        [first, last],
+        { timeout: 10_000 },
+      );
+    await visible(0, 8);
+    await page.waitForLoadState('networkidle');
+    const opened = (await ready()).filter(Boolean).length;
+    assert.ok(opened < LONG_PAGES / 2, `abrir o capitulo baixou ${opened} de ${LONG_PAGES} miniaturas`);
+    await page.evaluate(() => document.querySelector('.ml-film').scrollTo({ left: 1e6 }));
+    await visible(LONG_PAGES - 8, LONG_PAGES);
+    await page.locator('.ml-thumb').last().click();
+    await page.waitForFunction((n) => document.querySelector('.ml-page-label')?.textContent?.startsWith(`${n} `), LONG_PAGES);
+    assert.equal((await ready())[LONG_PAGES / 2], false, 'miniatura do meio, nunca vista, foi baixada');
     assert.deepEqual(errors, []);
     await context.close();
   });

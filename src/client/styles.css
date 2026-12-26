@@ -1679,6 +1679,10 @@ textarea:focus-visible {
   height: 100%;
   object-fit: cover;
 }
+/* ainda na fila: sem isto o navegador desenha a moldura de imagem vazia */
+.ml-thumb img:not([src]) {
+  visibility: hidden;
+}
 .ml-thumb span {
   position: absolute;
   left: 0;
