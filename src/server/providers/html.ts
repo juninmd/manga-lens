@@ -1,4 +1,5 @@
-import { all, decodeEntities } from '../scrape.ts';
+import { decodeEntities } from '../entities.ts';
+import { all } from '../scrape.ts';
 
 /** Attributes may be reordered, single quoted, or lazy loaded by WordPress. */
 export function attr(tag: string, name: string): string | undefined {
