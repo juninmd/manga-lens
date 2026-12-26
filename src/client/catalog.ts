@@ -955,38 +955,80 @@ export class Catalog {
     const shelf = (heading: string, items: HTMLElement[]): void => {
       if (items.length) this.grid.append(el('h2', { class: 'ml-section' }, heading), el('div', { class: 'ml-row' }, ...items));
     };
-    shelf(
-      'Continuar lendo',
-      recent.map((r) => {
-        const pct = progressPercent(r.page, r.pages);
-        const where = pct === null ? `pág. ${r.page + 1}` : `pág. ${r.page + 1}/${r.pages} · ${pct}%`;
-        return this.shelfItem(
-          { ...r, id: r.seriesId },
-          `${r.chapterLabel} · ${where}`,
-          `${r.title} — ${r.chapterLabel}, página ${r.page + 1}${r.pages ? ` de ${r.pages}` : ''}`,
-          () => this.handlers.onResume(r.provider, r.seriesId),
-          pct === null ? null : { percent: pct, label: `progresso de ${r.title}` },
-        );
-      }),
-    );
-    shelf(
-      'Marcadores',
-      marks.slice(0, 16).map((m) =>
-        this.shelfItem({ ...m, id: m.seriesId }, `🔖 ${m.chapterLabel} · pág. ${m.page + 1}`, `${m.title} — ${m.chapterLabel}, página ${m.page + 1}`, () =>
-          this.handlers.onOpenBookmark(m.provider, m.seriesId, m.chapterId, m.page),
+    if (recent.length || marks.length || favs.length) {
+      shelf(
+        'Continuar lendo',
+        recent.map((r) => {
+          const pct = progressPercent(r.page, r.pages);
+          const where = pct === null ? `pág. ${r.page + 1}` : `pág. ${r.page + 1}/${r.pages} · ${pct}%`;
+          return this.shelfItem(
+            { ...r, id: r.seriesId },
+            `${r.chapterLabel} · ${where}`,
+            `${r.title} — ${r.chapterLabel}, página ${r.page + 1}${r.pages ? ` de ${r.pages}` : ''}`,
+            () => this.handlers.onResume(r.provider, r.seriesId),
+            pct === null ? null : { percent: pct, label: `progresso de ${r.title}` },
+          );
+        }),
+      );
+      shelf(
+        'Marcadores',
+        marks.slice(0, 16).map((m) =>
+          this.shelfItem({ ...m, id: m.seriesId }, `🔖 ${m.chapterLabel} · pág. ${m.page + 1}`, `${m.title} — ${m.chapterLabel}, página ${m.page + 1}`, () =>
+            this.handlers.onOpenBookmark(m.provider, m.seriesId, m.chapterId, m.page),
+          ),
         ),
+      );
+      shelf(
+        'Favoritos',
+        favs.slice(0, 16).map((f) => {
+          const item = this.shelfItem(f, `★ ${f.provider}`, f.title, () => this.handlers.onOpenSeries(f.provider, f.id));
+          item.dataset['fav'] = `${f.provider}:${f.id}`;
+          if (f.newChapters) item.append(newBadge(f.newChapters));
+          return item;
+        }),
+      );
+    }
+    this.grid.append(el('h2', { class: 'ml-section' }, 'Catálogo'));
+  }
+
+  /**
+   * Destaque da home: banner largo com a chamada de leitura e uma colagem das
+   * capas do acervo. Funciona sem estado salvo (so' o catalogo local) e sem
+   * repetir a obra em destaque quando ha' um "continuar lendo".
+   */
+  private hero(res: SearchResponse): HTMLElement | null {
+    if (!res.items.length) return null;
+    const recent = recentReads((r) => this.isActiveType(r))[0];
+    const covers: string[] = [];
+    for (const item of res.items) {
+      if (item.cover && !covers.includes(item.cover)) covers.push(item.cover);
+      if (covers.length === 3) break;
+    }
+    const art = el(
+      'div',
+      { class: 'ml-hero-art', 'aria-hidden': 'true' },
+      ...covers.map((src, i) => el('div', { class: `ml-hero-cover ml-hero-cover-${i + 1}` }, el('img', { src, alt: '', loading: 'eager' }))),
+    );
+    const openRecent = (): void => {
+      if (recent) this.handlers.onResume(recent.provider, recent.seriesId);
+      else this.grid.querySelector<HTMLElement>('.ml-cards')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    const sub = recent
+      ? `${recent.title} · ${recent.chapterLabel} · página ${recent.page + 1}${recent.pages ? `/${recent.pages}` : ''}`
+      : `${plural(res.items.length, 'obra', 'obras')} prontas para ler`;
+    return el(
+      'section',
+      { class: 'ml-hero', 'aria-label': 'Destaque da biblioteca' },
+      el(
+        'div',
+        { class: 'ml-hero-copy' },
+        el('span', { class: 'ml-hero-kicker' }, el('i', { 'aria-hidden': 'true' }), 'Biblioteca local'),
+        el('h1', { class: 'ml-hero-title' }, 'Só mais um capítulo.'),
+        el('p', { class: 'ml-hero-sub' }, sub),
+        el('button', { class: 'ml-hero-cta', type: 'button', onclick: openRecent }, recent ? 'Continuar lendo' : 'Explorar catálogo', el('span', { 'aria-hidden': 'true' }, '→')),
       ),
+      art,
     );
-    shelf(
-      'Favoritos',
-      favs.slice(0, 16).map((f) => {
-        const item = this.shelfItem(f, `★ ${f.provider}`, f.title, () => this.handlers.onOpenSeries(f.provider, f.id));
-        item.dataset['fav'] = `${f.provider}:${f.id}`;
-        if (f.newChapters) item.append(newBadge(f.newChapters));
-        return item;
-      }),
-    );
-    if (recent.length || marks.length || favs.length) this.grid.append(el('h2', { class: 'ml-section' }, 'Catálogo'));
   }
 
   private shelfItem(
@@ -1060,7 +1102,11 @@ export class Catalog {
     // "continuar lendo"/marcadores/favoritos so' na home de verdade: com qualquer
     // filtro ativo eles empurravam o resultado para baixo da dobra
     const home = this.filters.page === 1 && this.isDefaultFilters();
-    if (home) this.renderShelves();
+    if (home) {
+      const hero = this.hero(res);
+      if (hero) this.grid.append(hero);
+      this.renderShelves();
+    }
 
     if (!res.items.length) {
       const selected = this.activeProviders().length;
