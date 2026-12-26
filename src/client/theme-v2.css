@@ -73,7 +73,7 @@ body.ml-v2 {
   backdrop-filter: blur(18px);
   border-right: 1px solid var(--line);
   overflow: hidden;
-  transition: width 0.35s var(--v2-ease), box-shadow 0.35s;
+  transition: box-shadow 0.25s var(--v2-ease), background 0.2s;
 }
 .ml-rail:hover,
 .ml-rail:focus-within {
@@ -217,7 +217,7 @@ body.ml-v2 .ml-typetabs::before {
   border-radius: 12px;
   background: var(--bg-3);
   box-shadow: inset 0 0 0 1px var(--line-strong);
-  transition: transform 0.4s var(--v2-ease), width 0.4s var(--v2-ease);
+  transition: transform 0.25s var(--v2-ease);
 }
 body.ml-v2 .ml-typetab {
   position: relative;
@@ -305,7 +305,7 @@ body.ml-v2 .ml-toast {
 
 /* ---------- leitor: abre como um circulo ---------- */
 body.ml-v2 .ml-reader.is-open {
-  animation: ml-iris 0.7s var(--v2-ease);
+  animation: ml-iris 0.32s var(--v2-ease);
 }
 @keyframes ml-iris {
   from {
@@ -364,6 +364,10 @@ body.ml-v2 .ml-popover {
 }
 .ml-pal-input:focus {
   outline: 0;
+}
+.ml-pal-input:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: -2px;
 }
 .ml-pal ul {
   list-style: none;
@@ -599,18 +603,22 @@ body.ml-v2 .ml-popover {
 }
 .ml-upd-bar-fill {
   height: 100%;
-  width: 0;
+  width: 100%;
   border-radius: inherit;
   background: linear-gradient(90deg, var(--accent), var(--accent-2));
-  transition: width 0.3s ease-out;
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 180ms var(--v2-ease);
 }
 /* sem tamanho conhecido: faixa que corre, em vez de uma barra parada em 0% */
 .ml-upd-bar.is-indeterminate .ml-upd-bar-fill {
   width: 35%;
+  transform: none;
   animation: ml-upd-slide 1.2s ease-in-out infinite;
 }
 .ml-upd-bar.is-error .ml-upd-bar-fill {
   width: 100%;
+  transform: scaleX(1);
   background: var(--bad);
 }
 @keyframes ml-upd-slide {
@@ -630,6 +638,7 @@ body.ml-v2 .ml-popover {
   .ml-upd-bar.is-indeterminate .ml-upd-bar-fill {
     animation: none;
     width: 100%;
+    transform: scaleX(1);
     opacity: 0.5;
   }
   .ml-upd-overlay {

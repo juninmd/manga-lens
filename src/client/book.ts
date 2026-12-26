@@ -347,7 +347,7 @@ export class BookReader {
   private setProgress(done: number, total: number): void {
     const pct = total > 0 ? Math.round((done / total) * 100) : 0;
     this.progressBar.hidden = total <= 0;
-    this.progressFill.style.width = `${pct}%`;
+    this.progressFill.style.transform = `scaleX(${pct / 100})`;
     this.progressBar.setAttribute('aria-valuenow', String(pct));
     this.progressBar.setAttribute('aria-valuetext', total > 0 ? `${done}/${total} trechos` : '');
   }
@@ -837,7 +837,8 @@ export class BookReader {
 
   private paintReadProgress(): void {
     const max = this.article.scrollHeight - this.article.clientHeight;
-    this.readFill.style.width = `${max > 0 ? Math.min(100, (this.article.scrollTop / max) * 100) : 0}%`;
+    const pct = max > 0 ? Math.min(100, (this.article.scrollTop / max) * 100) : 0;
+    this.readFill.style.transform = `scaleX(${pct / 100})`;
   }
 
   /** Chegou ao fim do texto: capitulo lido. Traduzir nao conta como ler. */

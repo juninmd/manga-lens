@@ -24,6 +24,7 @@ const ICONS: Record<string, string> = {
   restore: '<path d="M12 21V9m0 0-4 4m4-4 4 4M4 7V4h16v3"/>',
   update: '<circle cx="12" cy="12" r="9"/><path d="m8 12 4-4 4 4M12 8v8"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+  palette: '<path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z"/>',
 };
 
 const svg = (key: string): SVGSVGElement => {
@@ -95,7 +96,7 @@ function buildRail(): HTMLElement {
     el('div', { class: 'ml-rail-grow' }),
     item('settings', 'Configurações', () => openSettings()),
     buildVersionItem(),
-    el('button', { class: 'ml-rail-item', type: 'button', 'aria-label': 'Paleta de comandos', onclick: openPalette }, el('kbd', {}, 'Ctrl K'), el('span', {}, 'Comandos')),
+    el('button', { class: 'ml-rail-item', type: 'button', 'aria-label': 'Paleta de comandos', onclick: openPalette }, svg('palette'), el('kbd', {}, 'Ctrl K'), el('span', {}, 'Comandos')),
   );
   return rail;
 }
@@ -150,6 +151,7 @@ function renderPalette(query: string): void {
       el(
         'li',
         {
+          id: `ml-pal-opt-${i}`,
           class: i === paletteSel ? 'is-sel' : '',
           role: 'option',
           'aria-selected': String(i === paletteSel),
@@ -160,6 +162,11 @@ function renderPalette(query: string): void {
       ),
     ),
   );
+  const input = palette.querySelector<HTMLInputElement>('.ml-pal-input');
+  if (input) {
+    if (paletteItems.length) input.setAttribute('aria-activedescendant', `ml-pal-opt-${paletteSel}`);
+    else input.removeAttribute('aria-activedescendant');
+  }
 }
 
 function runPalette(i: number): void {
@@ -182,12 +189,20 @@ function openPalette(): void {
     class: 'ml-pal-input',
     placeholder: 'Digite um comando ou o nome de uma obra…',
     'aria-label': 'Paleta de comandos',
+    role: 'combobox',
+    'aria-expanded': 'true',
+    'aria-controls': 'ml-pal-list',
+    'aria-autocomplete': 'list',
+    autocomplete: 'off',
+    spellcheck: 'false',
     oninput: () => {
       paletteSel = 0;
       renderPalette(input.value);
     },
     onkeydown: (e: KeyboardEvent) => {
-      if (e.key === 'ArrowDown') {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+      } else if (e.key === 'ArrowDown') {
         e.preventDefault();
         paletteSel = Math.min(paletteSel + 1, paletteItems.length - 1);
         renderPalette(input.value);
@@ -209,7 +224,7 @@ function openPalette(): void {
     'div',
     { class: 'ml-pal-wrap' },
     el('div', { class: 'ml-pal-scrim', onclick: () => closePalette() }),
-    el('div', { class: 'ml-pal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Paleta de comandos' }, input, el('ul', { role: 'listbox' })),
+    el('div', { class: 'ml-pal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Paleta de comandos' }, input, el('ul', { id: 'ml-pal-list', role: 'listbox' })),
   );
   document.body.append(palette);
   renderPalette('');
@@ -220,38 +235,34 @@ function openPalette(): void {
 
 function wireTilt(): void {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let frame = 0;
+  let latest: { cover: HTMLElement; cx: number; cy: number } | null = null;
+  const flush = (): void => {
+    frame = 0;
+    const item = latest;
+    if (!item) return;
+    const r = item.cover.getBoundingClientRect();
+    const x = (item.cx - r.left) / r.width;
+    const y = (item.cy - r.top) / r.height;
+    item.cover.style.setProperty('--ry', `${(x - 0.5) * 12}deg`);
+    item.cover.style.setProperty('--rx', `${(0.5 - y) * 12}deg`);
+    item.cover.style.setProperty('--gx', `${x * 100}%`);
+    item.cover.style.setProperty('--gy', `${y * 100}%`);
+  };
   document.addEventListener('pointermove', (e) => {
     if (reduced.matches || e.pointerType !== 'mouse') return;
     const cover = (e.target as Element | null)?.closest?.('.ml-card .ml-cover') as HTMLElement | null;
     if (!cover) return;
-    const r = cover.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width;
-    const y = (e.clientY - r.top) / r.height;
-    cover.style.setProperty('--ry', `${(x - 0.5) * 12}deg`);
-    cover.style.setProperty('--rx', `${(0.5 - y) * 12}deg`);
-    cover.style.setProperty('--gx', `${x * 100}%`);
-    cover.style.setProperty('--gy', `${y * 100}%`);
+    latest = { cover, cx: e.clientX, cy: e.clientY };
+    if (!frame) frame = requestAnimationFrame(flush);
   });
   document.addEventListener('pointerout', (e) => {
     const cover = (e.target as Element | null)?.closest?.('.ml-card .ml-cover') as HTMLElement | null;
     if (!cover || cover.contains(e.relatedTarget as Node | null)) return;
+    if (latest?.cover === cover) latest = null;
     cover.style.removeProperty('--rx');
     cover.style.removeProperty('--ry');
   });
-}
-
-/** indicador deslizante sob a aba ativa (Manga / HQ / Livro) */
-function wireTabPill(): void {
-  const place = (): void => {
-    const bar = document.querySelector<HTMLElement>('.ml-typetabs');
-    const on = bar?.querySelector<HTMLElement>('.ml-typetab.is-on');
-    if (!bar || !on) return;
-    bar.style.setProperty('--pill-x', `${on.offsetLeft}px`);
-    bar.style.setProperty('--pill-w', `${on.offsetWidth}px`);
-  };
-  new MutationObserver(place).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
-  addEventListener('resize', place);
-  place();
 }
 
 export function mountChrome(): void {
@@ -261,7 +272,6 @@ export function mountChrome(): void {
   document.body.prepend(el('div', { class: 'ml-aurora', 'aria-hidden': 'true' }, el('i', {}), el('i', {})));
   document.body.append(buildRail());
   wireTilt();
-  wireTabPill();
   startUpdateChecks();
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === ',') {

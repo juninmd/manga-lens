@@ -146,6 +146,7 @@ export class AiDrawer {
       class: 'ml-input',
       type: 'text',
       value: provConfig.baseUrl,
+      'aria-label': 'URL do endpoint',
       placeholder: provConfig.id === 'ollama' ? 'http://127.0.0.1:11434/v1' : 'https://openrouter.ai/api/v1',
     }) as HTMLInputElement;
 
@@ -153,6 +154,8 @@ export class AiDrawer {
       class: 'ml-input',
       type: 'password',
       value: '',
+      'aria-label': 'Chave da API',
+      autocomplete: 'off',
       // a chave nao volta do servidor: campo vazio mantem a salva
       placeholder: provConfig.hasKey
         ? `chave salva${provConfig.keyHint ? ` (${provConfig.keyHint})` : ''} — deixe vazio para manter`
@@ -165,7 +168,9 @@ export class AiDrawer {
       'button',
       {
         class: 'ml-btn ml-btn-ghost ml-btn-sm',
+        type: 'button',
         title: 'Remover a chave salva deste provedor',
+        'aria-label': 'Remover a chave salva deste provedor',
         disabled: !provConfig.hasKey,
         onclick: async (e: MouseEvent) => {
           e.preventDefault();
@@ -182,7 +187,9 @@ export class AiDrawer {
       'button',
       {
         class: 'ml-btn ml-btn-ghost ml-btn-sm',
+        type: 'button',
         title: 'Mostrar / Ocultar chave',
+        'aria-label': 'Mostrar ou ocultar a chave',
         onclick: (e: MouseEvent) => {
           e.preventDefault();
           apiKeyInput.type = apiKeyInput.type === 'password' ? 'text' : 'password';
@@ -195,6 +202,7 @@ export class AiDrawer {
       class: 'ml-input',
       type: 'text',
       value: provConfig.model,
+      'aria-label': 'Modelo de texto',
       placeholder: 'ex: qwen2.5:7b-instruct, meta-llama/llama-3.3-70b-instruct',
     }) as HTMLInputElement;
 
@@ -253,6 +261,7 @@ export class AiDrawer {
       class: 'ml-input',
       type: 'text',
       value: provConfig.visionModel ?? '',
+      'aria-label': 'Modelo de visão',
       placeholder: 'ex: llava, qwen2-vl (opcional)',
     }) as HTMLInputElement;
 

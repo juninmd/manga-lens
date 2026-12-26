@@ -11,7 +11,8 @@ import {
 } from './api.ts';
 import { AiDrawer } from './ai-drawer.ts';
 import { plain } from '../shared/text.ts';
-import { debounce, el, langLabel, plural, saveBlob, STATUS_LABEL, toast, typeCover, TYPE_LABEL } from './ui.ts';
+import { debounce, el, langLabel, plural, prefersReducedMotion, saveBlob, STATUS_LABEL, toast, trapTab, typeCover, TYPE_LABEL } from './ui.ts';
+import { seriesHash } from './routes.ts';
 import {
   bookmarks,
   exportStore,
@@ -174,7 +175,7 @@ export class Catalog {
       this.ai.build(),
       this.ai.backdrop,
       (this.statusBar = el('div', { class: 'ml-status', role: 'status', 'aria-live': 'polite' })),
-      (this.grid = el('div', { class: 'ml-grid' })),
+      (this.grid = el('div', { class: 'ml-grid', id: 'ml-grid' })),
     );
 
     this.providers = await getProviders().catch((e) => {
@@ -220,6 +221,12 @@ export class Catalog {
     document.addEventListener(
       'keydown',
       (e) => {
+        if (e.key === 'Tab') {
+          if (this.ai.isOpen) trapTab(e, this.ai.drawer);
+          else if (this.providerModal.classList.contains('is-open')) trapTab(e, this.providerModal);
+          else if (this.drawer.classList.contains('is-open')) trapTab(e, this.drawer);
+          return;
+        }
         if (e.key !== 'Escape') return;
         // leitor e painel de serie ficam por cima: o Esc deles nao pode fechar o que esta' atras
         if (document.body.classList.contains('is-reading') || document.querySelector('.ml-series.is-open')) return;
@@ -290,6 +297,9 @@ export class Catalog {
       type: 'search',
       placeholder: SEARCH_HINT[this.activeType],
       'aria-label': 'Buscar no catálogo',
+      enterkeyhint: 'search',
+      autocomplete: 'off',
+      spellcheck: 'false',
       value: this.filters.q,
       oninput: (e: Event) => {
         clearTimeout(typing);
@@ -441,6 +451,24 @@ export class Catalog {
 
   /** Barra de abas Mangá/HQ/Livro — cada uma e' um catalogo independente. */
   private buildTypeTabs(): HTMLElement {
+    const order = TYPE_TABS.map(([type]) => type);
+    const move = (type: ContentType, e: KeyboardEvent): void => {
+      const at = order.indexOf(type);
+      const next =
+        e.key === 'ArrowRight' || e.key === 'ArrowDown'
+          ? order[(at + 1) % order.length]
+          : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
+            ? order[(at - 1 + order.length) % order.length]
+            : e.key === 'Home'
+              ? order[0]
+              : e.key === 'End'
+                ? order[order.length - 1]
+                : undefined;
+      if (!next) return;
+      e.preventDefault();
+      this.switchType(next);
+      this.typeTabs.querySelector<HTMLElement>(`[data-type="${next}"]`)?.focus();
+    };
     return el(
       'div',
       { class: 'ml-typetabs', role: 'tablist', 'aria-label': 'Tipo de conteúdo' },
@@ -449,8 +477,11 @@ export class Catalog {
           'button',
           {
             class: `ml-typetab ml-typetab-${type}`,
+            type: 'button',
             role: 'tab',
             'data-type': type,
+            'aria-controls': 'ml-grid',
+            onkeydown: (e: KeyboardEvent) => move(type, e),
             onclick: () => this.switchType(type),
           },
           label,
@@ -464,6 +495,7 @@ export class Catalog {
       const on = (btn as HTMLElement).dataset['type'] === this.activeType;
       (btn as HTMLElement).classList.toggle('is-on', on);
       btn.setAttribute('aria-selected', String(on));
+      (btn as HTMLElement).tabIndex = on ? 0 : -1;
     }
   }
 
@@ -644,8 +676,8 @@ export class Catalog {
   private multi(label: string, options: [string, string][], key: keyof Filters): HTMLElement {
     return el(
       'div',
-      { class: 'ml-field' },
-      el('label', {}, label),
+      { class: 'ml-field', role: 'group', 'aria-label': label },
+      el('span', { class: 'ml-field-label' }, label),
       el(
         'div',
         { class: 'ml-chips' },
@@ -737,15 +769,15 @@ export class Catalog {
       this.multi('Classificação', RATINGS as [string, string][], 'contentRating'),
       el(
         'div',
-        { class: 'ml-field ml-field-row' },
-        el('label', {}, 'Ano'),
+        { class: 'ml-field ml-field-row', role: 'group', 'aria-label': 'Ano' },
+        el('span', { class: 'ml-field-label' }, 'Ano'),
         this.yearInput('yearFrom', 'de'),
         this.yearInput('yearTo', 'até'),
       ),
       el(
         'div',
-        { class: 'ml-field' },
-        el('label', {}, 'Ordem'),
+        { class: 'ml-field', role: 'group', 'aria-label': 'Ordem' },
+        el('span', { class: 'ml-field-label' }, 'Ordem'),
         el(
           'div',
           { class: 'ml-chips' },
@@ -758,8 +790,8 @@ export class Catalog {
           ),
         ),
       ),
-      el('div', { class: 'ml-field', id: 'tags-include' }),
-      el('div', { class: 'ml-field', id: 'tags-exclude' }),
+      el('div', { class: 'ml-field', id: 'tags-include', role: 'group', 'aria-label': 'Incluir tags' }),
+      el('div', { class: 'ml-field', id: 'tags-exclude', role: 'group', 'aria-label': 'Excluir tags' }),
     );
     this.renderTagPickers();
   }
@@ -768,6 +800,7 @@ export class Catalog {
     return el('input', {
       class: 'ml-input',
       type: 'number',
+      inputmode: 'numeric',
       placeholder,
       'aria-label': `Ano: ${placeholder}`,
       value: this.filters[key],
@@ -791,6 +824,7 @@ export class Catalog {
       const filterInput = el('input', {
         class: 'ml-input',
         placeholder: 'filtrar tags...',
+        'aria-label': `${label}: filtrar`,
         oninput: (e: Event) => {
           const term = plain((e.target as HTMLInputElement).value.trim());
           for (const c of chips.children) {
@@ -805,7 +839,7 @@ export class Catalog {
           el('small', { class: 'ml-field-hint' }, this.tagsLoading ? 'carregando tags...' : 'esta fonte não expõe tags'),
         );
       }
-      host.append(el('label', {}, label), filterInput, chips);
+      host.append(el('span', { class: 'ml-field-label' }, label), filterInput, chips);
     }
   }
 
@@ -871,10 +905,11 @@ export class Catalog {
     // resultado anterior fica visivel (so' esmaece) — sem o susto do grid vazio
     // toda vez que um filtro e' clicado
     this.grid.classList.add('is-loading');
+    this.grid.setAttribute('aria-busy', 'true');
     this.statusBar.innerHTML = '';
     const q = this.filters.q.trim();
     this.statusBar.append(
-      el('div', { class: 'ml-spinner ml-spinner-sm' }),
+      el('div', { class: 'ml-spinner ml-spinner-sm', 'aria-hidden': 'true' }),
       el('span', {}, q ? `buscando "${q}"...` : 'buscando...'),
     );
     try {
@@ -894,6 +929,7 @@ export class Catalog {
     } finally {
       this.loading = false;
       this.grid.classList.remove('is-loading');
+      this.grid.removeAttribute('aria-busy');
       if (this.pending) {
         this.pending = false;
         void this.run();
@@ -922,6 +958,7 @@ export class Catalog {
   /** Listagem dos favoritos, montada do proprio armazenamento local. */
   private renderFavorites(): void {
     const list = favorites().filter((f) => this.isActiveType(f));
+    this.grid.removeAttribute('aria-busy');
     this.statusBar.innerHTML = '';
     this.statusBar.append(
       el('span', {}, list.length ? plural(list.length, 'favorito') : 'nenhum favorito ainda'),
@@ -939,11 +976,11 @@ export class Catalog {
     }
 
     const cards = el('div', { class: 'ml-cards' });
-    for (const f of list) {
-      const card = this.card({ provider: f.provider, id: f.id, title: f.title, cover: f.cover, contentType: f.contentType } as SeriesCard);
+    list.forEach((f, i) => {
+      const card = this.card({ provider: f.provider, id: f.id, title: f.title, cover: f.cover, contentType: f.contentType } as SeriesCard, i === 0 ? 'high' : i < 6 ? 'auto' : 'lazy');
       if (f.newChapters) card.append(newBadge(f.newChapters));
       cards.append(card);
-    }
+    });
     this.grid.append(cards);
   }
 
@@ -1007,11 +1044,28 @@ export class Catalog {
     const art = el(
       'div',
       { class: 'ml-hero-art', 'aria-hidden': 'true' },
-      ...covers.map((src, i) => el('div', { class: `ml-hero-cover ml-hero-cover-${i + 1}` }, el('img', { src, alt: '', loading: 'eager' }))),
+      ...covers.map((src, i) =>
+        el(
+          'div',
+          { class: `ml-hero-cover ml-hero-cover-${i + 1}` },
+          el('img', {
+            src,
+            alt: '',
+            loading: 'eager',
+            decoding: i === 0 ? 'sync' : 'async',
+            fetchpriority: i === 0 ? 'high' : 'auto',
+            width: '600',
+            height: '900',
+          }),
+        ),
+      ),
     );
     const openRecent = (): void => {
       if (recent) this.handlers.onResume(recent.provider, recent.seriesId);
-      else this.grid.querySelector<HTMLElement>('.ml-cards')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      else
+        this.grid
+          .querySelector<HTMLElement>('.ml-cards')
+          ?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
     };
     const sub = recent
       ? `${recent.title} · ${recent.chapterLabel} · página ${recent.page + 1}${recent.pages ? `/${recent.pages}` : ''}`
@@ -1056,7 +1110,7 @@ export class Catalog {
               'aria-valuenow': String(progress.percent),
               'aria-valuetext': `${progress.percent}%`,
             },
-            el('div', { class: 'ml-progress-fill', style: { width: `${progress.percent}%` } }),
+            el('div', { class: 'ml-progress-fill', style: { transform: `scaleX(${progress.percent / 100})` } }),
           )
         : null,
     );
@@ -1139,7 +1193,9 @@ export class Catalog {
     }
 
     const cards = el('div', { class: 'ml-cards' });
-    for (const item of res.items) cards.append(this.card(item));
+    res.items.forEach((item, i) => {
+      cards.append(this.card(item, i === 0 ? 'high' : i < 6 ? 'auto' : 'lazy'));
+    });
     this.grid.append(cards);
 
     this.grid.append(
@@ -1150,11 +1206,12 @@ export class Catalog {
           'button',
           {
             class: 'ml-btn',
+            type: 'button',
             disabled: this.filters.page <= 1,
             onclick: () => {
               this.filters.page--;
               void this.run();
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
             },
           },
           '‹ anterior',
@@ -1164,11 +1221,12 @@ export class Catalog {
           'button',
           {
             class: 'ml-btn',
+            type: 'button',
             disabled: res.hasMore === undefined ? res.items.length === 0 : !res.hasMore,
             onclick: () => {
               this.filters.page++;
               void this.run();
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
             },
           },
           'próxima ›',
@@ -1185,7 +1243,7 @@ export class Catalog {
    */
   private storedCover(provider: string, id: string, cover: string | undefined, title = ''): HTMLElement {
     if (!cover) return typeCover(title);
-    const img = el('img', { src: cover, loading: 'lazy', alt: '', dataset: { title } });
+    const img = el('img', { src: cover, loading: 'lazy', decoding: 'async', width: '46', height: '66', alt: '', dataset: { title } });
     img.addEventListener('error', () => void this.healCover(provider, id, img), { once: true });
     return img;
   }
@@ -1206,7 +1264,7 @@ export class Catalog {
     updateStoredSeries(provider, id, { cover: fresh });
   }
 
-  private card(item: SeriesCard): HTMLElement {
+  private card(item: SeriesCard, priority: 'high' | 'auto' | 'lazy' = 'lazy'): HTMLElement {
     // a busca agregada junta a mesma obra de varios sites; sem `sources` (favoritos,
     // continuar lendo) o proprio card e' a unica origem
     const sources = item.sources?.length
@@ -1214,14 +1272,16 @@ export class Catalog {
       : [{ provider: item.provider, id: item.id, title: item.title }];
     let active = 0;
     const current = (): { provider: string; id: string; title: string } => sources[active]!;
+    const favLabel = (on: boolean): string => `${on ? 'Desfavoritar' : 'Favoritar'} ${item.title}`;
 
     const favOn = isFavorite(current().provider, current().id);
     const fav = el(
       'button',
       {
         class: `ml-fav ${favOn ? 'is-on' : ''}`,
+        type: 'button',
         title: favOn ? 'desfavoritar' : 'favoritar',
-        'aria-label': favOn ? 'desfavoritar' : 'favoritar',
+        'aria-label': favLabel(favOn),
         'aria-pressed': String(favOn),
         onclick: (e: Event) => {
           e.stopPropagation();
@@ -1245,6 +1305,7 @@ export class Catalog {
         'button',
         {
           class: `ml-tab ${i === active ? 'is-on' : ''}`,
+          type: 'button',
           'aria-pressed': String(i === active),
           // o titulo exato daquele site: e' o que explica por que os dois casaram
           title: src.title,
@@ -1257,6 +1318,11 @@ export class Catalog {
         src.provider,
       ),
     );
+    const titleLink = el(
+      'a',
+      { class: 'ml-card-link', href: seriesHash(current().provider, current().id) },
+      item.title,
+    ) as HTMLAnchorElement;
 
     const sync = (): void => {
       const src = current();
@@ -1264,8 +1330,9 @@ export class Catalog {
       const on = isFavorite(src.provider, src.id);
       fav.classList.toggle('is-on', on);
       fav.title = on ? 'desfavoritar' : 'favoritar';
-      fav.setAttribute('aria-label', fav.title);
+      fav.setAttribute('aria-label', favLabel(on));
       fav.setAttribute('aria-pressed', String(on));
+      titleLink.href = seriesHash(src.provider, src.id);
       const read = readCount(src.provider, src.id);
       readFlag.textContent = read ? plural(read, 'lido') : '';
       readFlag.hidden = !read;
@@ -1282,8 +1349,12 @@ export class Catalog {
     if (item.cover) {
       const img = el('img', {
         src: item.cover,
-        loading: 'lazy',
-        alt: item.title,
+        loading: priority === 'lazy' ? 'lazy' : 'eager',
+        fetchpriority: priority,
+        decoding: 'async',
+        width: '600',
+        height: '900',
+        alt: '',
         // onda no lugar da capa ate' a imagem chegar; some com um fade suave
         onload: (e: Event) => {
           (e.currentTarget as HTMLElement).classList.add('is-loaded');
@@ -1315,19 +1386,14 @@ export class Catalog {
       'article',
       {
         class: 'ml-card',
-        tabindex: '0',
         title: [item.title, ...alt].join('\n'),
-        onclick: open,
-        onkeydown: (e: KeyboardEvent) => {
-          // `article` nao e' botao: Espaco rolaria a pagina em vez de abrir
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            open();
-          }
+        onclick: (e: Event) => {
+          if ((e.target as Element | null)?.closest?.('a, button')) return;
+          open();
         },
       },
       cover,
-      el('h3', {}, item.title),
+      el('h3', {}, titleLink),
       alt.length ? el('p', { class: 'ml-alt' }, alt[0]!) : null,
       el(
         'div',

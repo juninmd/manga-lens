@@ -39,7 +39,7 @@ export class Film {
     pages.forEach((p, i) => {
       // mesmo CORS do sheet: resposta cacheada sem cabecalhos deixava o canvas do OCR tainted
       // alt vazio: sem src, um alt com texto aparece com o icone de imagem quebrada; o nome fica no botao
-      const img = el('img', { decoding: 'async', crossorigin: 'anonymous', fetchpriority: 'low', alt: '' });
+      const img = el('img', { decoding: 'async', crossorigin: 'anonymous', fetchpriority: 'low', width: '46', height: '66', alt: '' });
       this.urls.set(img, p.url);
       const thumb = el('button', { class: 'ml-thumb', dataset: { page: String(i) }, 'aria-label': `página ${i + 1}`, onclick: () => this.pick(i) }, img, el('span', {}, String(i + 1)));
       this.el.append(thumb);

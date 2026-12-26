@@ -326,10 +326,19 @@ textarea:focus-visible {
 }
 .ml-card {
   cursor: pointer;
-  outline: none;
 }
-.ml-card:focus-visible .ml-cover {
+.ml-card:focus-within .ml-cover {
   outline: 2px solid var(--accent-2);
+  outline-offset: 3px;
+}
+.ml-card-link {
+  color: inherit;
+  text-decoration: none;
+}
+.ml-card-link:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 .ml-card h3 {
   margin: 9px 0 2px;
@@ -666,7 +675,7 @@ textarea:focus-visible {
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  transition: all 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   text-align: center;
 }
 .ml-ai-tab:hover {
@@ -709,9 +718,9 @@ textarea:focus-visible {
 }
 
 .ml-field-hint {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--fg-dim);
-  opacity: 0.8;
+  opacity: 1;
   line-height: 1.4;
 }
 
@@ -795,10 +804,12 @@ textarea:focus-visible {
 }
 .ml-progress-fill {
   height: 100%;
-  width: 0;
+  width: 100%;
   border-radius: 999px;
   background: var(--accent);
-  transition: width 200ms ease;
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 180ms var(--j-ease, ease-out);
 }
 .ml-progress-text {
   white-space: nowrap;
@@ -965,7 +976,8 @@ textarea:focus-visible {
   grid-template-columns: minmax(0, 1fr);
   gap: 7px;
 }
-.ml-field > label {
+.ml-field > label,
+.ml-field > .ml-field-label {
   font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -974,7 +986,8 @@ textarea:focus-visible {
 .ml-field-row {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.ml-field-row > label {
+.ml-field-row > label,
+.ml-field-row > .ml-field-label {
   grid-column: 1 / -1;
 }
 
@@ -1468,7 +1481,7 @@ textarea:focus-visible {
   font-weight: 600;
   color: var(--fg-dim);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   text-align: center;
 }
 .ml-segmented-btn.is-active {
@@ -1703,6 +1716,7 @@ textarea:focus-visible {
 }
 .ml-range {
   width: 150px;
+  height: 24px;
   accent-color: var(--accent);
 }
 .ml-zoom-label {
@@ -1793,13 +1807,13 @@ textarea:focus-visible {
   padding: 6px 13px;
   font-size: 12px;
   color: var(--ok);
-  transition: opacity 0.4s;
+  transition: opacity 0.2s ease;
 }
 .ml-ai-badge.is-bad {
   color: var(--bad);
 }
 .ml-ai-badge.is-quiet {
-  opacity: 0.6;
+  opacity: 1;
 }
 .ml-ai-badge:hover {
   opacity: 1;
@@ -1838,7 +1852,7 @@ body.is-reading #toasts {
   border-radius: 8px;
   padding: 9px 14px;
   box-shadow: 0 10px 30px rgb(0 0 0 / 50%);
-  transition: opacity 0.5s, transform 0.5s;
+  transition: opacity 0.2s ease, transform 0.2s ease;
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -2050,7 +2064,7 @@ body.is-reading #toasts {
   margin-top: 8px;
 }
 
-/* dedo: alvo minimo de 40px (WCAG 2.5.8) */
+/* dedo: alvo minimo de 44px */
 @media (pointer: coarse) {
   .ml-btn-sm,
   .ml-chip,
@@ -2061,12 +2075,12 @@ body.is-reading #toasts {
   .ml-chapter-check,
   .ml-chapter-upto,
   .ml-toast-close {
-    min-height: 40px;
-    min-width: 40px;
+    min-height: 44px;
+    min-width: 44px;
   }
   .ml-fav {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
   }
 }
 
@@ -2234,9 +2248,11 @@ body.is-reading #toasts {
 }
 .ml-book-read-fill {
   height: 100%;
-  width: 0;
+  width: 100%;
   background: var(--accent-2);
-  transition: width 120ms linear;
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 120ms linear;
 }
 
 .ml-book-row {
@@ -2589,9 +2605,11 @@ body > .ml-help {
 .ml-dl-bar i {
   display: block;
   height: 100%;
-  width: 0;
+  width: 100%;
   background: var(--accent-2);
-  transition: width 0.3s ease;
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 180ms var(--j-ease, ease-out);
 }
 .ml-dl-form {
   display: flex;

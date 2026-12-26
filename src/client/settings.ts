@@ -8,7 +8,7 @@ import { getSyncConfig, setSyncConfig, syncNow } from './sync.ts';
 import { aiUsageBlock } from './ai-usage-settings.ts';
 import { mangaOcrRow } from './manga-ocr-settings.ts';
 import { storageBlock } from './storage-settings.ts';
-import { el, plural, toast } from './ui.ts';
+import { el, plural, toast, trapTab } from './ui.ts';
 import { notificationsSupported } from './updates.ts';
 import {
   REPO_URL,
@@ -429,7 +429,8 @@ function paint(): void {
     tab.setAttribute('aria-selected', String(on));
     tab.tabIndex = on ? 0 : -1;
   }
-  panel.setAttribute('aria-label', section.label);
+  panel.setAttribute('aria-labelledby', `set-tab-${section.id}`);
+  panel.removeAttribute('aria-label');
   panel.replaceChildren(el('h3', {}, section.label), ...section.render().filter((n): n is HTMLElement => n !== null));
 }
 
@@ -458,6 +459,8 @@ export function openSettings(section?: SectionId): void {
         class: 'ml-set-tab',
         type: 'button',
         role: 'tab',
+        id: `set-tab-${s.id}`,
+        'aria-controls': 'set-panel',
         'data-id': s.id,
         onclick: () => {
           active = s.id;
@@ -483,6 +486,7 @@ export function openSettings(section?: SectionId): void {
       class: 'ml-pal-wrap ml-settings',
       onkeydown: (e: KeyboardEvent) => {
         // o leitor/catalogo por baixo tambem ouvem teclas: nada daqui vaza para eles
+        if (root) trapTab(e, root);
         e.stopPropagation();
         if (e.key === 'Escape') closeSettings();
       },
@@ -492,7 +496,7 @@ export function openSettings(section?: SectionId): void {
       'div',
       { class: 'ml-pal ml-set-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Configurações', tabindex: '-1' },
       el('header', { class: 'ml-set-head' }, el('h2', {}, 'Configurações'), version, el('button', { class: 'ml-btn ml-btn-ghost ml-btn-sm', type: 'button', 'aria-label': 'Fechar configurações', onclick: closeSettings }, '✕')),
-      el('div', { class: 'ml-set-body' }, nav, el('section', { class: 'ml-set-panel', role: 'tabpanel' })),
+      el('div', { class: 'ml-set-body' }, nav, el('section', { class: 'ml-set-panel', role: 'tabpanel', id: 'set-panel' })),
     ),
   );
   document.body.append(root);
